@@ -524,6 +524,18 @@ class DatabaseHelper {
     });
   }
 
+  /// "Reset wallet": no positions, no orders, the starting balance again.
+  Future<void> resetPortfolio() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.rawDelete('DELETE FROM orders');
+      await txn.rawDelete('DELETE FROM positions');
+      await txn.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
+        Wallet.startingBalance,
+      ]);
+    });
+  }
+
   /// Replaces the wallet and positions with the copy from the cloud.
   Future<void> replacePortfolio(Wallet wallet, List<Position> positions) async {
     String describe(Wallet w, List<Position> list) =>

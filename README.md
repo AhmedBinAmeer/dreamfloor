@@ -1,17 +1,138 @@
-# dreamfloor
+# Dreamfloor
 
-A new Flutter project.
+**Trade in the dream. Win in reality.**
 
-## Getting Started
+Dreamfloor is a beginner-friendly **paper trading and strategy backtesting** app for Android.
+You trade live crypto prices with virtual money and test trading strategies on historical data.
+No real money is ever involved. *Virtual money only. Not financial advice.*
 
-This project is a starting point for a Flutter application.
+Built as the semester project for **CS-281 Mobile Computing (Air University)** with Flutter and Dart.
 
-A few resources to get you started if this is your first Flutter project:
+## Screenshots
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+| Introduction | The Dream | Reality Check |
+|---|---|---|
+| ![Introduction](docs/screenshots/onboarding.png) | ![The Dream](docs/screenshots/the-dream.png) | ![Reality Check](docs/screenshots/reality-check.png) |
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+| Totem | Settings | Light theme |
+|---|---|---|
+| ![Totem](docs/screenshots/totem.png) | ![Settings](docs/screenshots/settings.png) | ![Light theme](docs/screenshots/the-dream-light.png) |
+
+## Features
+
+| In-app name | What it does |
+|---|---|
+| **The Dream** | Watchlist with live prices (BTC, ETH, BNB, SOL, XRP). Buy and sell with a virtual wallet of 100,000 USDT, market and limit orders, 0.1% simulated fee. Long-press a coin to make it a favourite. Shake the phone to refresh. |
+| **Deeper Level** | Backtest a strategy on historical candles: choose coin, timeframe, date range and starting balance. Shows an equity curve against buy-and-hold, a trade list and metrics (return, max drawdown, win rate). Share the result as text. |
+| **The Architect** | Build and save strategies: SMA crossover, RSI overbought/oversold and buy-and-hold, with sliders for the parameters. |
+| **The Kick** | Price alerts ("BTC goes above 90,000"). A local notification appears when the live price crosses the target. Swipe an alert away to delete it, with Undo. |
+| **Totem** | A three-page introduction on first launch, and six short lessons (candles, market vs limit orders, backtesting, SMA, RSI, drawdown). Each lesson has a **Read more** button that opens an article in the app. |
+| **Reality Check** | Total portfolio value (cash plus coins), total profit and loss, an allocation chart and the trade history. |
+| **Settings** | Light, Dark or System theme, notification types, shake-to-refresh, and **Reset wallet**. |
+
+Also: offline-first (cached prices and candles with an "Offline" banner), prices stream only while the
+app is in the foreground, and an account (email and password) whose wallet, positions, strategies and
+alerts follow you to another phone.
+
+## How to run
+
+You need the Flutter SDK (Dart 3.13 or newer), Android Studio with an emulator or a phone with USB debugging.
+
+```bash
+flutter pub get
+flutter run                    # debug build on the connected device
+flutter analyze                # static checks
+flutter test                   # unit and widget tests
+flutter build apk --release    # build/app/outputs/flutter-apk/app-release.apk
+```
+
+**Firebase.** Login and cloud sync use Firebase Authentication and Cloud Firestore. The project's
+`lib/firebase_options.dart` and `android/app/google-services.json` point at the student Firebase
+project. To use your own project, follow [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md).
+
+**The release APK** is signed with the debug key, which is fine for installing and submitting
+coursework but not for the Play Store (that needs your own keystore).
+
+The app icon is generated from `assets/images/logo_icon.png` with
+`dart run flutter_launcher_icons` (settings in `flutter_launcher_icons.yaml`).
+
+## Architecture
+
+MVVM, following the Flutter app architecture guide:
+
+```
+View (widgets)  ->  ViewModel (ChangeNotifier)  ->  Repository  ->  Service
+```
+
+Data flows one way: a view reads state from a ViewModel with `provider` and sends user actions back to it.
+SQLite is the source of truth on the phone; Firestore is a copy that is read at login and written after changes.
+
+```
+lib/
+  app/            theme, named routes, route guards
+  models/         Candle, Order, Position, Wallet, Alert, Lesson, PortfolioSummary ...
+  strategies/     abstract Strategy and its subclasses, StrategyFactory
+  adapters/       BinanceCandleAdapter
+  engine/         trading_engine, backtest_engine (pure Dart, unit tested)
+  services/       ApiClient, PriceSocket, DatabaseHelper, FirebaseService, notifications, sensors
+  repositories/   one per area of data
+  viewmodels/     one ChangeNotifier per screen or feature
+  views/          screens/ and widgets/
+test/             unit and widget tests
+```
+
+## Course topics and where to find them
+
+| Topic | Files |
+|---|---|
+| **Dart OOP**: abstraction, inheritance, polymorphism | `strategies/strategy.dart` (abstract), `sma_crossover.dart`, `rsi.dart`, `buy_and_hold.dart` |
+| **Encapsulation**: private fields with getters | `models/wallet.dart`, `models/order.dart`, `models/position.dart` |
+| **Design patterns**: Singleton | `services/database_helper.dart`, `services/api_client.dart` |
+| Factory method | `strategies/strategy_factory.dart` |
+| Adapter | `adapters/binance_candle_adapter.dart` |
+| **Async**: Future, async/await | `repositories/*`, `services/api_client.dart`, `viewmodels/trading_view_model.dart` (a queue that runs trades one at a time) |
+| **Streams** | `services/price_socket.dart` (WebSocket), `services/shake_detector.dart` |
+| Isolates | `engine/backtest_engine.dart`, `viewmodels/deeper_level_view_model.dart` (`compute`) |
+| **Collections**: List, Map, Set | candles (List), positions by symbol (Map), favourites and the open-lesson panels (Set) |
+| **State management**: provider | `main.dart`, every file in `viewmodels/` |
+| **Navigation**: named routes, arguments, route guard | `app/routes.dart`, `app/route_guard.dart` |
+| **Widgets and layout**: Scaffold, AppBar, BottomNavigationBar, Drawer, TabBar/TabBarView, ListView, GridView, Card, ListTile, DataTable, Stack, Expanded, responsive layout | `views/screens/home_screen.dart`, `widgets/app_drawer.dart`, `backtest_results_screen.dart`, `dream_screen.dart`, `reality_check_screen.dart`, `splash_screen.dart` |
+| **Inputs**: Form and validation, TextField | `widgets/order_sheet.dart`, `widgets/alert_sheet.dart`, `widgets/auth_form.dart` |
+| DropdownButton, Radio, Slider | `alert_sheet.dart`, `order_sheet.dart`, `strategy_form_screen.dart` |
+| DatePicker | `views/screens/deeper_level_screen.dart` |
+| Switch, ToggleButtons, PopupMenuButton | `views/screens/settings_screen.dart` |
+| **Dialogs**: AlertDialog, SnackBar, ModalBottomSheet | `order_sheet.dart` (confirm order), `settings_screen.dart` (reset wallet), `kick_screen.dart` (undo) |
+| ExpansionPanel | `views/screens/totem_screen.dart` |
+| **Gestures**: tap, long-press, swipe (Dismissible), pinch and drag | `coin_card.dart`, `kick_screen.dart`, `widgets/price_chart.dart` |
+| **Images**: asset and network with error fallback | `splash_screen.dart` (asset), `widgets/coin_icon.dart` (network) |
+| **Charts**: fl_chart | `price_chart.dart` (candlesticks), `equity_chart.dart`, `reality_check_screen.dart` (pie) |
+| **WebView** | `views/screens/article_screen.dart` |
+| **SQLite**: schema, insert, fetch, update, delete (raw SQL) | `services/database_helper.dart` |
+| **shared_preferences** | `repositories/settings_repository.dart` |
+| **Firebase**: Auth and Firestore CRUD | `services/firebase_service.dart`, `repositories/account_repository.dart` |
+| **REST API and JSON** (Binance) | `services/api_client.dart`, `models/candle.dart`, `models/ticker.dart` (`fromJson` factories) |
+| **Sensors** (accelerometer) | `services/shake_detector.dart` |
+| **App lifecycle**: `WidgetsBindingObserver` | `views/widgets/lifecycle_watcher.dart` |
+| **Notifications** and Android 13 permission | `services/notification_service.dart`, `viewmodels/alert_view_model.dart` |
+| **Connectivity** | `services/connectivity_service.dart`, `widgets/offline_banner.dart` |
+| **Intents**: share | `services/share_service.dart` (`share_plus`), `widgets/share_summary.dart` |
+| **Theming**: light and dark Material 3 | `app/theme.dart` |
+| **Unit tests** | `test/trading_engine_test.dart`, `backtest_engine_test.dart`, `strategies_test.dart`, `binance_candle_adapter_test.dart`, `portfolio_summary_test.dart`, others |
+
+## Market data
+
+Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
+
+- `GET https://api.binance.com/api/v3/klines` for candles
+- `GET https://api.binance.com/api/v3/ticker/24hr` for the 24-hour figures
+- `wss://stream.binance.com:9443/ws/<symbol>@ticker` for live prices
+
+Coin logos come from the free CC0 set [spothq/cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons).
+Lesson articles open from Wikipedia.
+
+## Known limits
+
+- Price alerts and order-fill notifications only work while Dreamfloor is open, because live prices
+  stream only in the foreground (this saves battery and data).
+- Trade history stays on the phone; the cloud copy holds the wallet and positions, strategies and alerts.
+- Favourites and settings belong to the phone and are not synced.

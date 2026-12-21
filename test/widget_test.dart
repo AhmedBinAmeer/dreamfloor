@@ -2,8 +2,11 @@ import 'package:dreamfloor/app/routes.dart';
 import 'package:dreamfloor/engine/backtest_engine.dart';
 import 'package:dreamfloor/main.dart';
 import 'package:dreamfloor/models/alert.dart';
+import 'package:dreamfloor/models/order.dart';
+import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
 import 'package:dreamfloor/models/ticker.dart';
+import 'package:dreamfloor/models/wallet.dart';
 import 'package:dreamfloor/views/screens/price_detail_screen.dart';
 import 'package:dreamfloor/views/widgets/price_chart.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -27,6 +30,8 @@ class Fakes {
   final notifications = FakeNotificationService();
   final shake = FakeShakeDetector();
   final share = FakeShareService();
+  final settings = FakeSettingsRepository();
+  final trading = FakeTradingRepository();
 }
 
 /// The app with made-up prices, so tests never use the internet.
@@ -43,6 +48,7 @@ Widget app([
   notificationService: fakes.notifications,
   shakeDetector: fakes.shake,
   shareService: fakes.share,
+  settingsRepository: fakes.settings,
   accountRepository: account ?? FakeAccountRepository(),
   backtestRepository: backtests ?? FakeBacktestRepository(),
   // Isolates do not finish under the test clock, so run it directly.
@@ -50,7 +56,7 @@ Widget app([
   priceSocket: (server ?? FakeSocketServer()).socket(),
   marketRepository: repository ?? FakeMarketRepository(),
   connectivityService: connectivity ?? FakeConnectivityService(),
-  tradingRepository: FakeTradingRepository(),
+  tradingRepository: fakes.trading,
 );
 
 /// Starts the app and waits for the splash screen to finish.
@@ -200,7 +206,7 @@ void main() {
       'Deeper Level':
           'Create a strategy in The Architect first, then test it here.',
       'The Architect': 'No strategies yet. Design your first one.',
-      'Reality Check': 'Portfolio and results',
+      'Reality Check': 'Total portfolio value',
     };
     final bar = find.byType(BottomNavigationBar);
 
@@ -214,9 +220,9 @@ void main() {
   testWidgets('drawer opens each screen and back returns home', (tester) async {
     await openHome(tester);
     final items = {
-      'Totem': 'Learning mode',
+      'Totem': 'What is a candle?',
       'The Kick': 'No alerts yet.',
-      'Settings': 'Preferences',
+      'Settings': 'Reset wallet',
     };
 
     for (final item in items.entries) {
@@ -748,5 +754,120 @@ void main() {
     await tester.longPress(find.text('SOL'));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.star), findsNothing);
+  });
+
+  /// Opens a Drawer item from the home screen.
+  Future<void> openFromDrawer(WidgetTester tester, String name) async {
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, name));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('the introduction shows once, with three pages', (tester) async {
+    final fakes = Fakes()..settings.onboardingDone = false;
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    expect(find.text('Paper trading'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Backtesting'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(fakes.settings.onboardingDone, isTrue);
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
+  });
+
+  testWidgets('a Totem lesson opens', (tester) async {
+    await openHome(tester);
+    await openFromDrawer(tester, 'Totem');
+    expect(find.byType(ExpansionPanelList), findsOneWidget);
+
+    await tester.tap(find.text('Drawdown'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('largest fall'), findsOneWidget);
+    expect(find.text('Read more'), findsWidgets);
+  });
+
+  testWidgets('the theme and notification settings are saved', (tester) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await openFromDrawer(tester, 'Settings');
+
+    await tester.tap(find.byTooltip('Choose theme'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Light').last);
+    await tester.pumpAndSettle();
+    expect(fakes.settings.themeName, 'light');
+    final screen = tester.element(find.byType(ToggleButtons));
+    expect(Theme.of(screen).brightness, Brightness.light);
+
+    await tester.tap(find.text('Order fills'));
+    await tester.tap(find.text('Shake to refresh'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.orderFills, isFalse);
+    expect(fakes.settings.priceAlerts, isTrue);
+    expect(fakes.settings.shakeToRefresh, isFalse);
+  });
+
+  testWidgets('Reset wallet asks first, then clears everything', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    fakes.trading.wallet = Wallet(balance: 500);
+    fakes.trading.positions['BTCUSDT'] = Position(
+      symbol: 'BTCUSDT',
+      quantity: 1,
+      averagePrice: 100,
+    );
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await openFromDrawer(tester, 'Settings');
+
+    await tester.tap(find.byTooltip('Reset wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(fakes.trading.wallet.balance, 500);
+
+    await tester.tap(find.byTooltip('Reset wallet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Reset'));
+    await tester.pumpAndSettle();
+    expect(fakes.trading.wallet.balance, 100000);
+    expect(fakes.trading.positions, isEmpty);
+  });
+
+  testWidgets('Reality Check shows value, allocation and history', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    fakes.trading.filled.add(
+      Order(
+        symbol: 'BTCUSDT',
+        side: OrderSide.buy,
+        type: OrderType.market,
+        quantity: 0.5,
+        price: 100,
+        createdAt: DateTime(2026, 3, 5),
+        status: OrderStatus.filled,
+      ),
+    );
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await tester.tap(find.text('Reality Check'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('100,000.00 USDT'), findsOneWidget);
+    expect(find.byType(PieChart), findsOneWidget);
+    // The table is below the chart, so scroll the list down to it.
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('5/3/2026'), findsOneWidget);
   });
 }

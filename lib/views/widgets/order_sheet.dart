@@ -321,17 +321,20 @@ class _OrderSheetState extends State<OrderSheet> {
               '${formatMoney(preview.total)} USDT',
             ),
             if (_error != null)
-              Text(_error!, style: const TextStyle(color: AppColors.lossCoral)),
+              Text(_error!, style: TextStyle(color: context.colors.error)),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _isBusy ? null : _submit,
               child: const Text('Review order'),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Virtual money only. Not financial advice.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           ],
         ),

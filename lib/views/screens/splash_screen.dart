@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
+import '../../viewmodels/settings_view_model.dart';
 import '../../app/theme.dart';
 
 /// First screen: shows the logo for two seconds, then opens the home screen.
@@ -30,12 +32,19 @@ class _SplashScreenState extends State<SplashScreen> {
     // The widget may have been removed while we were waiting.
     if (!mounted) return;
     // "Replacement" removes the splash, so Back does not return to it.
-    Navigator.pushReplacementNamed(context, AppRoutes.home);
+    // The introduction is shown only until it has been finished once.
+    final seen = context.read<SettingsViewModel>().onboardingDone;
+    Navigator.pushReplacementNamed(
+      context,
+      seen ? AppRoutes.home : AppRoutes.onboarding,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Always dark: the logo picture has a dark background of its own.
+      backgroundColor: AppColors.midnight,
       // Stack draws its children on top of each other.
       body: Stack(
         children: [

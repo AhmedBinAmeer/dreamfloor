@@ -1,13 +1,20 @@
+import 'dart:ui';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Shows notifications made by the app itself (no server involved).
 class NotificationService {
+  // Android groups notifications into channels the user can turn off.
+  static const priceAlerts = (id: 'price_alerts', name: 'Price alerts');
+  static const orderFills = (id: 'order_fills', name: 'Order fills');
+
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _ready;
 
   Future<void> _init() => _ready ??= _plugin.initialize(
     settings: const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      // A white picture on transparent: res/drawable/ic_notification.xml
+      android: AndroidInitializationSettings('ic_notification'),
     ),
   );
 
@@ -21,18 +28,22 @@ class NotificationService {
     return await android?.requestNotificationsPermission() ?? true;
   }
 
-  Future<void> show(int id, String title, String body) async {
+  Future<void> show(
+    int id,
+    String title,
+    String body, {
+    ({String id, String name}) channel = priceAlerts,
+  }) async {
     await _init();
     await _plugin.show(
       id: id,
       title: title,
       body: body,
-      // Android groups notifications into channels the user can turn off.
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'price_alerts',
-          'Price alerts',
-          channelDescription: 'The Kick: a price crossed your target',
+          channel.id,
+          channel.name,
+          color: const Color(0xFF2DE2C4),
           importance: Importance.high,
           priority: Priority.high,
         ),

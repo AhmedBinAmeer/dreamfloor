@@ -128,10 +128,7 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
         ),
         const SizedBox(height: 16),
         if (viewModel.error != null)
-          Text(
-            viewModel.error!,
-            style: const TextStyle(color: AppColors.lossCoral),
-          ),
+          Text(viewModel.error!, style: TextStyle(color: context.colors.error)),
         if (busy) ...[
           const LinearProgressIndicator(), // progress while we wait
           const SizedBox(height: 8),
@@ -143,10 +140,13 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
           child: const Text('Run backtest'),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Virtual money only. Not financial advice.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+          style: TextStyle(
+            color: context.colors.onSurfaceVariant,
+            fontSize: 12,
+          ),
         ),
       ],
     );

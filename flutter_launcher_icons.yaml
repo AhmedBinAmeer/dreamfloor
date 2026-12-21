@@ -1,0 +1,10 @@
+# Settings for: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  # Used by Android 7 and older: the logo already on Dream purple.
+  image_path: assets/icon/app_icon.png
+  # Android 8+ "adaptive" icon: a background colour and the logo on top,
+  # which the phone cuts to a circle or rounded square.
+  adaptive_icon_background: "#1A1240"
+  adaptive_icon_foreground: assets/images/logo_icon.png

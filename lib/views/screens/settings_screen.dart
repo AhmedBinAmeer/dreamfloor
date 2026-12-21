@@ -2,24 +2,68 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/settings_view_model.dart';
+import '../../viewmodels/trading_view_model.dart';
+import '../widgets/formatters.dart';
 import '../widgets/logout_dialog.dart';
-import '../widgets/placeholder_view.dart';
 
 /// App settings. Opened from the Drawer.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
+  static const _themeNames = {
+    ThemeMode.light: 'Light',
+    ThemeMode.dark: 'Dark',
+    ThemeMode.system: 'System Default',
+  };
+
+  /// Asks first, because a reset cannot be undone.
+  Future<void> _resetWallet(BuildContext context) async {
+    final trading = context.read<TradingViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reset wallet?'),
+        content: const Text(
+          'Your balance goes back to 100,000 USDT. All positions, orders and '
+          'trade history are deleted. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await trading.resetWallet();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Wallet reset to ${formatMoney(trading.wallet.balance)} USDT',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().user;
+    final settings = context.watch<SettingsViewModel>();
+
     return Scaffold(
-      // AppBar adds a back button automatically for a pushed route.
       appBar: AppBar(title: const Text('Settings')),
-      body: Column(
+      body: ListView(
+        padding: const EdgeInsets.all(8),
         children: [
           if (user != null)
             Card(
-              margin: const EdgeInsets.all(16),
               child: ListTile(
                 leading: const Icon(Icons.account_circle),
                 title: Text(user.name.isEmpty ? 'Signed in' : user.name),
@@ -33,11 +77,51 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          const Expanded(
-            child: PlaceholderView(
-              icon: Icons.settings,
-              title: 'Preferences',
-              message: 'Theme and wallet options. Coming soon.',
+          ListTile(
+            title: const Text('Theme'),
+            subtitle: Text(_themeNames[settings.themeMode]!),
+            trailing: PopupMenuButton<ThemeMode>(
+              tooltip: 'Choose theme',
+              icon: const Icon(Icons.palette),
+              initialValue: settings.themeMode,
+              onSelected: settings.setThemeMode,
+              itemBuilder: (context) => [
+                for (final entry in _themeNames.entries)
+                  PopupMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+            ),
+          ),
+          const ListTile(title: Text('Notifications')),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              // Each button switches on and off by itself.
+              child: ToggleButtons(
+                isSelected: [settings.priceAlerts, settings.orderFills],
+                onPressed: (index) => index == 0
+                    ? settings.setPriceAlerts(!settings.priceAlerts)
+                    : settings.setOrderFills(!settings.orderFills),
+                borderRadius: BorderRadius.circular(8),
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 130),
+                children: const [Text('Price alerts'), Text('Order fills')],
+              ),
+            ),
+          ),
+          SwitchListTile(
+            title: const Text('Shake to refresh'),
+            subtitle: const Text('Shake the phone on The Dream tab'),
+            value: settings.shakeToRefresh,
+            onChanged: settings.setShakeToRefresh,
+          ),
+          ListTile(
+            title: const Text('Reset wallet'),
+            subtitle: const Text('Start again with 100,000 virtual USDT'),
+            trailing: IconButton(
+              tooltip: 'Reset wallet',
+              icon: const Icon(Icons.restart_alt),
+              color: Theme.of(context).colorScheme.error,
+              onPressed: () => _resetWallet(context),
             ),
           ),
         ],

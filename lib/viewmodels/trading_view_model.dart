@@ -33,11 +33,13 @@ class TradingViewModel extends ChangeNotifier {
   Wallet _wallet = Wallet();
   Map<String, Position> _positions = {};
   List<Order> _pending = [];
+  List<Order> _history = [];
   bool _isLoaded = false;
 
   Wallet get wallet => _wallet;
   List<Position> get positions => _positions.values.toList();
   List<Order> get pendingOrders => _pending;
+  List<Order> get history => _history; // filled orders, newest first
   bool get isLoaded => _isLoaded;
 
   double get availableBalance => _engine.availableBalance(_wallet, _pending);
@@ -107,6 +109,7 @@ class TradingViewModel extends ChangeNotifier {
     _wallet = await _repository.loadWallet();
     _positions = await _repository.loadPositions();
     _pending = await _repository.loadPendingOrders();
+    _history = await _repository.loadHistory();
     _isLoaded = true;
     notifyListeners();
   }
@@ -140,10 +143,20 @@ class TradingViewModel extends ChangeNotifier {
     });
   }
 
+  /// Back to the starting balance with nothing owned.
+  Future<void> resetWallet() {
+    return _oneAtATime(() async {
+      await _repository.reset();
+      await _reload();
+    });
+  }
+
   /// Fills any pending limit order whose price has now been reached.
   /// Called with fresh prices only, never cached ones.
-  Future<void> checkPendingOrders(Map<String, double> prices) {
+  /// Returns the orders that were filled, so the user can be told.
+  Future<List<Order>> checkPendingOrders(Map<String, double> prices) {
     return _oneAtATime(() async {
+      final filled = <Order>[];
       for (final order in List.of(_pending)) {
         final price = prices[order.symbol];
         if (price == null ||
@@ -157,7 +170,9 @@ class TradingViewModel extends ChangeNotifier {
         );
         await _repository.saveTrade(trade);
         await _reload();
+        filled.add(trade.order);
       }
+      return filled;
     });
   }
 

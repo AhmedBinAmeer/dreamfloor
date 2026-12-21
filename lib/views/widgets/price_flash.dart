@@ -25,7 +25,7 @@ class _PriceFlashState extends State<PriceFlash> {
     super.didUpdateWidget(old);
     if (widget.price == old.price) return;
     final up = widget.price > old.price;
-    _color = (up ? AppColors.neonTeal : AppColors.lossCoral).withValues(
+    _color = (up ? context.colors.primary : context.colors.error).withValues(
       alpha: 0.3,
     );
     _timer?.cancel();

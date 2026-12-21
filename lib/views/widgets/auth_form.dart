@@ -57,7 +57,7 @@ class AuthForm extends StatelessWidget {
                     if (error != null)
                       Text(
                         error!,
-                        style: const TextStyle(color: AppColors.lossCoral),
+                        style: TextStyle(color: context.colors.error),
                       ),
                     const SizedBox(height: 12),
                     FilledButton(

@@ -45,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: (index) => setState(() => _selectedIndex = index),
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(Icons.nights_stay),
+            icon: Icon(Icons.candlestick_chart),
             label: 'The Dream',
           ),
           BottomNavigationBarItem(

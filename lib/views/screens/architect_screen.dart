@@ -53,7 +53,7 @@ class ArchitectScreen extends StatelessWidget {
 
   Widget _card(BuildContext context, StrategyConfig strategy) {
     return Card(
-      color: AppColors.navy,
+      color: context.colors.surfaceContainer,
       child: ListTile(
         // Tap to edit: the saved strategy is passed to the form.
         onTap: () => Navigator.pushNamed(

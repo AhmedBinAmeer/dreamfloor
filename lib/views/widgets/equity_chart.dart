@@ -43,9 +43,9 @@ class EquityChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _legend('Strategy', AppColors.neonTeal),
+              _legend('Strategy', context.colors.primary),
               const SizedBox(width: 24),
-              _legend('Buy and hold', AppColors.profitGold),
+              _legend('Buy and hold', context.colors.secondary),
             ],
           ),
           const SizedBox(height: 12),
@@ -53,14 +53,14 @@ class EquityChart extends StatelessWidget {
             child: LineChart(
               LineChartData(
                 lineBarsData: [
-                  _line(result.strategy.equity, AppColors.neonTeal),
-                  _line(result.buyAndHold.equity, AppColors.profitGold),
+                  _line(result.strategy.equity, context.colors.primary),
+                  _line(result.buyAndHold.equity, context.colors.secondary),
                 ],
                 gridData: const FlGridData(drawVerticalLine: false),
                 borderData: FlBorderData(show: false),
                 lineTouchData: LineTouchData(
                   touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => AppColors.dreamPurple,
+                    getTooltipColor: (_) => context.colors.surfaceContainerHigh,
                     getTooltipItems: (spots) => [
                       for (final spot in spots)
                         LineTooltipItem(
@@ -84,9 +84,9 @@ class EquityChart extends StatelessWidget {
                         }
                         return Text(
                           formatMoney(value).split('.').first,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.mutedText,
+                            color: context.colors.onSurfaceVariant,
                           ),
                         );
                       },

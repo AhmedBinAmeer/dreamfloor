@@ -95,7 +95,7 @@ class _PriceChartState extends State<PriceChart> {
                   left: (selected + 0.5) / shown.length * plotWidth,
                   top: 0,
                   bottom: 0,
-                  child: Container(width: 1, color: AppColors.profitGold),
+                  child: Container(width: 1, color: context.colors.secondary),
                 ),
                 // The tooltip sits on the side away from the finger.
                 Positioned(
@@ -141,7 +141,9 @@ class _PriceChartState extends State<PriceChart> {
         maxY: high + margin,
         candlestickPainter: DefaultCandlestickPainter(
           candlestickStyleProvider: (spot, index) {
-            final color = spot.isUp ? AppColors.neonTeal : AppColors.lossCoral;
+            final color = spot.isUp
+                ? context.colors.primary
+                : context.colors.error;
             return CandlestickStyle(
               lineColor: color,
               lineWidth: 1,
@@ -171,9 +173,9 @@ class _PriceChartState extends State<PriceChart> {
                 }
                 return Text(
                   ' ${formatPrice(value)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.mutedText,
+                    color: context.colors.onSurfaceVariant,
                   ),
                 );
               },
@@ -199,9 +201,9 @@ class _Tooltip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.dreamPurple,
+        color: context.colors.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.profitGold),
+        border: Border.all(color: context.colors.secondary),
       ),
       child: Text(
         '${time.day}/${time.month} ${time.hour}:$minutes\n'

@@ -18,22 +18,22 @@ class BalanceHeader extends StatelessWidget {
     final held = trading.wallet.balance - trading.availableBalance;
 
     return Card(
-      color: AppColors.dreamPurple,
+      color: context.colors.surfaceContainerHigh,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Virtual balance',
-              style: TextStyle(color: AppColors.mutedText),
+              style: TextStyle(color: context.colors.onSurfaceVariant),
             ),
             Text(
               '${formatMoney(trading.wallet.balance)} USDT',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
-                color: AppColors.profitGold,
+                color: context.colors.secondary,
               ),
             ),
             if (held > 0.005)
@@ -60,7 +60,7 @@ class PendingOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final side = order.side == OrderSide.buy ? 'Buy' : 'Sell';
     return Card(
-      color: AppColors.navy,
+      color: context.colors.surfaceContainer,
       child: ListTile(
         title: Text(
           '$side ${formatQuantity(order.quantity)} ${coinName(order.symbol)}',
@@ -83,7 +83,7 @@ class PositionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final gain = pnl;
     return Card(
-      color: AppColors.navy,
+      color: context.colors.surfaceContainer,
       child: ListTile(
         onTap: () => Navigator.pushNamed(
           context,
@@ -100,7 +100,9 @@ class PositionCard extends StatelessWidget {
                 '${gain >= 0 ? '+' : ''}${formatMoney(gain)} USDT',
                 style: TextStyle(
                   fontSize: 14,
-                  color: gain >= 0 ? AppColors.neonTeal : AppColors.lossCoral,
+                  color: gain >= 0
+                      ? context.colors.primary
+                      : context.colors.error,
                 ),
               ),
       ),

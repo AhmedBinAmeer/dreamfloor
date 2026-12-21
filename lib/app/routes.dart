@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/backtest_result.dart';
+import '../models/lesson.dart';
 import '../models/strategy_config.dart';
 import '../viewmodels/live_price_view_model.dart';
 import '../viewmodels/price_detail_view_model.dart';
+import '../views/screens/article_screen.dart';
 import '../views/screens/backtest_results_screen.dart';
 import '../views/screens/home_screen.dart';
 import '../views/screens/kick_screen.dart';
 import '../views/screens/login_screen.dart';
+import '../views/screens/onboarding_screen.dart';
 import '../views/screens/price_detail_screen.dart';
 import '../views/screens/register_screen.dart';
 import '../views/screens/settings_screen.dart';
@@ -22,7 +25,9 @@ import 'route_guard.dart';
 class AppRoutes {
   static const splash = '/';
   static const home = '/home';
+  static const onboarding = '/onboarding';
   static const login = '/login';
+  static const article = '/article'; // argument: the Lesson
   static const register = '/register';
   static const totem = '/totem';
   static const kick = '/kick';
@@ -35,6 +40,13 @@ class AppRoutes {
   static Map<String, WidgetBuilder> get routes => {
     splash: (context) => const SplashScreen(),
     home: (context) => const RouteGuard(child: HomeScreen()),
+    // No guard: it is shown before anyone has logged in.
+    onboarding: (context) => const OnboardingScreen(),
+    article: (context) => RouteGuard(
+      child: ArticleScreen(
+        lesson: ModalRoute.of(context)!.settings.arguments as Lesson,
+      ),
+    ),
     login: (context) => const GuestGuard(child: LoginScreen()),
     register: (context) => const GuestGuard(child: RegisterScreen()),
     totem: (context) => const RouteGuard(child: TotemScreen()),

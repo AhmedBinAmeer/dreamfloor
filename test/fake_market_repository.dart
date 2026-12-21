@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dreamfloor/repositories/settings_repository.dart';
 import 'package:dreamfloor/engine/trading_engine.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/repositories/alert_repository.dart';
@@ -129,6 +130,7 @@ class FakeTradingRepository implements TradingRepository {
     } else {
       // The real database marks the row filled, so it is no longer pending.
       pending.removeWhere((o) => o.createdAt == trade.order.createdAt);
+      filled.add(trade.order);
     }
     wallet = trade.wallet ?? wallet;
     final position = trade.position;
@@ -137,6 +139,19 @@ class FakeTradingRepository implements TradingRepository {
 
   @override
   Future<void> cancelOrder(Order order) async => pending.remove(order);
+
+  final List<Order> filled = [];
+
+  @override
+  Future<List<Order>> loadHistory() async => List.of(filled.reversed);
+
+  @override
+  Future<void> reset() async {
+    wallet = Wallet();
+    positions.clear();
+    pending.clear();
+    filled.clear();
+  }
 }
 
 /// A pretend Binance: tests push prices into it and can cut the line.
@@ -324,7 +339,37 @@ class FakeNotificationService implements NotificationService {
   Future<bool> requestPermission() async => allowed;
 
   @override
-  Future<void> show(int id, String title, String body) async => shown.add(body);
+  Future<void> show(
+    int id,
+    String title,
+    String body, {
+    ({String id, String name}) channel = NotificationService.priceAlerts,
+  }) async => shown.add(body);
+}
+
+/// Settings kept in memory. The introduction counts as already seen.
+class FakeSettingsRepository implements SettingsRepository {
+  @override
+  String themeName = 'dark';
+  @override
+  bool priceAlerts = true;
+  @override
+  bool orderFills = true;
+  @override
+  bool shakeToRefresh = true;
+  @override
+  bool onboardingDone = true;
+
+  @override
+  Future<void> saveThemeName(String name) async => themeName = name;
+  @override
+  Future<void> savePriceAlerts(bool on) async => priceAlerts = on;
+  @override
+  Future<void> saveOrderFills(bool on) async => orderFills = on;
+  @override
+  Future<void> saveShakeToRefresh(bool on) async => shakeToRefresh = on;
+  @override
+  Future<void> saveOnboardingDone() async => onboardingDone = true;
 }
 
 /// A shake happens when the test says so.

@@ -45,7 +45,7 @@ class BacktestResultsScreen extends StatelessWidget {
           child: TabBarView(
             children: [
               EquityChart(result: result),
-              _trades(),
+              _trades(context),
               _stats(context),
             ],
           ),
@@ -54,7 +54,7 @@ class BacktestResultsScreen extends StatelessWidget {
     );
   }
 
-  Widget _trades() {
+  Widget _trades(BuildContext context) {
     final trades = result.strategy.trades;
     if (trades.isEmpty) {
       return const Center(child: Text('The strategy never traded.'));
@@ -81,7 +81,9 @@ class BacktestResultsScreen extends StatelessWidget {
                   DataCell(
                     Text(
                       formatPercent(trades[i].profitPercent),
-                      style: TextStyle(color: _colour(trades[i].profitPercent)),
+                      style: TextStyle(
+                        color: _colour(context, trades[i].profitPercent),
+                      ),
                     ),
                   ),
                   DataCell(Text(formatDate(trades[i].entryTime))),
@@ -109,43 +111,62 @@ class BacktestResultsScreen extends StatelessWidget {
       ),
       children: [
         _metric(
+          context,
           'Total return',
           formatPercent(run.totalReturn),
-          _colour(run.totalReturn),
+          _colour(context, run.totalReturn),
         ),
         _metric(
+          context,
           'Buy and hold',
           formatPercent(hold.totalReturn),
-          _colour(hold.totalReturn),
+          _colour(context, hold.totalReturn),
         ),
         _metric(
+          context,
           'Vs buy and hold',
           formatPercent(difference),
-          _colour(difference),
+          _colour(context, difference),
         ),
-        _metric('Final balance', formatMoney(run.equity.last), null),
-        _metric('Max drawdown', '${run.maxDrawdown.toStringAsFixed(2)}%', null),
+        _metric(context, 'Final balance', formatMoney(run.equity.last), null),
         _metric(
+          context,
+          'Max drawdown',
+          '${run.maxDrawdown.toStringAsFixed(2)}%',
+          null,
+        ),
+        _metric(
+          context,
           'Hold drawdown',
           '${hold.maxDrawdown.toStringAsFixed(2)}%',
           null,
         ),
-        _metric('Win rate', '${run.winRate.toStringAsFixed(1)}%', null),
-        _metric('Trades', '${run.trades.length}', null),
+        _metric(
+          context,
+          'Win rate',
+          '${run.winRate.toStringAsFixed(1)}%',
+          null,
+        ),
+        _metric(context, 'Trades', '${run.trades.length}', null),
       ],
     );
   }
 
-  Color _colour(double value) =>
-      value >= 0 ? AppColors.neonTeal : AppColors.lossCoral;
+  Color _colour(BuildContext context, double value) =>
+      value >= 0 ? context.colors.primary : context.colors.error;
 
-  Widget _metric(String label, String value, Color? colour) {
+  Widget _metric(
+    BuildContext context,
+    String label,
+    String value,
+    Color? colour,
+  ) {
     return Card(
-      color: AppColors.navy,
+      color: context.colors.surfaceContainer,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.mutedText)),
+          Text(label, style: TextStyle(color: context.colors.onSurfaceVariant)),
           Text(
             value,
             style: TextStyle(

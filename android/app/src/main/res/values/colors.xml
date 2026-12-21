@@ -2,4 +2,5 @@
 <resources>
     <!-- Same as AppColors.midnight in lib/app/theme.dart -->
     <color name="midnight">#0B1026</color>
+	<color name="ic_launcher_background">#1A1240</color>
 </resources>

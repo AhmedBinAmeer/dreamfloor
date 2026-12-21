@@ -24,6 +24,18 @@ class TradingRepository {
     return orders.where((o) => o.status == OrderStatus.pending).toList();
   }
 
+  /// Filled orders, newest first.
+  Future<List<Order>> loadHistory() async {
+    final orders = await _db.fetchOrders();
+    return orders.where((o) => o.status == OrderStatus.filled).toList();
+  }
+
+  /// Also uploads the empty portfolio, so the cloud copy is reset too.
+  Future<void> reset() async {
+    await _db.resetPortfolio();
+    await cloud?.portfolioChanged();
+  }
+
   Future<void> saveTrade(TradeResult trade) async {
     await _db.saveTrade(
       trade.order,

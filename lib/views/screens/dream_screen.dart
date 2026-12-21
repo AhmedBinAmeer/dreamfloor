@@ -10,6 +10,7 @@ import '../../services/shake_detector.dart';
 import '../../viewmodels/connectivity_view_model.dart';
 import '../../viewmodels/favourites_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
+import '../../viewmodels/settings_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/coin_card.dart';
@@ -49,6 +50,7 @@ class _DreamScreenState extends State<DreamScreen> {
   void _onShake() {
     // Ignore shakes while another screen or a dialog is on top.
     if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    if (!context.read<SettingsViewModel>().shakeToRefresh) return;
     context.read<WatchlistViewModel>().load();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -80,11 +82,14 @@ class _DreamScreenState extends State<DreamScreen> {
       children: [
         if (isOffline) const OfflineBanner(),
         Expanded(child: _content(context, viewModel, isOffline)),
-        const Padding(
+        Padding(
           padding: EdgeInsets.all(8),
           child: Text(
             'Virtual money only. Not financial advice.',
-            style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
+              fontSize: 12,
+            ),
           ),
         ),
       ],
@@ -121,11 +126,11 @@ class _DreamScreenState extends State<DreamScreen> {
             ),
           _heading('Open positions'),
           if (trading.positions.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(8),
               child: Text(
                 'Nothing yet. Tap a coin, then Buy.',
-                style: TextStyle(color: AppColors.mutedText),
+                style: TextStyle(color: context.colors.onSurfaceVariant),
               ),
             ),
           ListView.builder(
@@ -210,7 +215,7 @@ class _DreamScreenState extends State<DreamScreen> {
           padding: const EdgeInsets.all(8),
           child: Text(
             'Showing old prices. ${viewModel.error}',
-            style: const TextStyle(color: AppColors.lossCoral),
+            style: TextStyle(color: context.colors.error),
           ),
         ),
       // Responsive: one column on phones, two on wide screens.

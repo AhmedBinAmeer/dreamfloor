@@ -58,11 +58,11 @@ class KickScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(12),
               child: Text(
                 'Alerts are checked while Dreamfloor is open.',
-                style: TextStyle(color: AppColors.mutedText),
+                style: TextStyle(color: context.colors.onSurfaceVariant),
               ),
             ),
             Expanded(
@@ -93,7 +93,9 @@ class KickScreen extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, Alert alert) {
-    final colour = alert.isAbove ? AppColors.neonTeal : AppColors.lossCoral;
+    final colour = alert.isAbove
+        ? context.colors.primary
+        : context.colors.error;
     // Dismissible: swipe the row sideways to delete it.
     return Dismissible(
       key: ValueKey(alert.id), // tells Flutter which row was swiped
@@ -101,7 +103,7 @@ class KickScreen extends StatelessWidget {
       background: const _DeleteBackground(Alignment.centerLeft),
       secondaryBackground: const _DeleteBackground(Alignment.centerRight),
       child: Card(
-        color: AppColors.navy,
+        color: context.colors.surfaceContainer,
         child: ListTile(
           leading: Icon(
             alert.isAbove ? Icons.trending_up : Icons.trending_down,
@@ -116,8 +118,8 @@ class KickScreen extends StatelessWidget {
             alert.isActive ? 'Waiting' : 'Triggered',
             style: TextStyle(
               color: alert.isActive
-                  ? AppColors.mutedText
-                  : AppColors.profitGold,
+                  ? context.colors.onSurfaceVariant
+                  : context.colors.secondary,
             ),
           ),
         ),
@@ -135,10 +137,10 @@ class _DeleteBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.lossCoral,
+      color: context.colors.error,
       alignment: alignment,
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: const Icon(Icons.delete, color: AppColors.midnight),
+      child: Icon(Icons.delete, color: context.colors.onError),
     );
   }
 }

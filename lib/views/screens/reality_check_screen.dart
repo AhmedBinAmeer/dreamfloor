@@ -1,17 +1,188 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../widgets/placeholder_view.dart';
+import '../../app/theme.dart';
+import '../../models/order.dart';
+import '../../models/portfolio_summary.dart';
+import '../../viewmodels/live_price_view_model.dart';
+import '../../viewmodels/trading_view_model.dart';
+import '../../viewmodels/watchlist_view_model.dart';
+import '../widgets/formatters.dart';
 
-/// Reality Check tab: portfolio. Has no Scaffold because HomeScreen provides it.
+/// Reality Check tab: portfolio value, allocation and trade history.
+/// Has no Scaffold because HomeScreen provides it.
 class RealityCheckScreen extends StatelessWidget {
   const RealityCheckScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const PlaceholderView(
-      icon: Icons.pie_chart,
-      title: 'Portfolio and results',
-      message: 'See your portfolio value, profit and loss, and history. Coming soon.',
+    final trading = context.watch<TradingViewModel>();
+    final live = context.watch<LivePriceViewModel>();
+    final watchlist = context.watch<WatchlistViewModel>();
+
+    // The fetched or cached price, replaced by a live one when there is one.
+    final prices = {for (final t in watchlist.tickers) t.symbol: t.price};
+    for (final position in trading.positions) {
+      final ticker = live.latest(position.symbol);
+      if (ticker != null) prices[position.symbol] = ticker.price;
+    }
+    final summary = PortfolioSummary(trading.wallet, trading.positions, prices);
+
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        _totals(context, summary),
+        _heading('Allocation'),
+        _allocation(context, summary),
+        _heading('Trade history'),
+        _history(context, trading.history),
+      ],
+    );
+  }
+
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+    child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+  );
+
+  Widget _totals(BuildContext context, PortfolioSummary summary) {
+    final gain = summary.profit >= 0;
+    return Card(
+      color: context.colors.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Total portfolio value',
+              style: TextStyle(color: context.colors.onSurfaceVariant),
+            ),
+            Text(
+              '${formatMoney(summary.total)} USDT',
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
+            ),
+            Text(
+              'Total P&L ${gain ? '+' : ''}${formatMoney(summary.profit)} '
+              '(${formatPercent(summary.profitPercent)})',
+              style: TextStyle(
+                color: gain ? context.colors.primary : context.colors.error,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A doughnut of cash and each coin, with a legend giving the numbers.
+  Widget _allocation(BuildContext context, PortfolioSummary summary) {
+    // Not teal or coral: those mean profit and loss elsewhere.
+    const coinColours = [
+      Color(0xFF6C8CFF),
+      Color(0xFFB388FF),
+      Color(0xFF4FC3F7),
+      Color(0xFFF48FB1),
+      Color(0xFFA1887F),
+    ];
+    final slices = <(String, double, Color)>[
+      ('Cash', summary.cash, AppColors.profitGold),
+    ];
+    var next = 0;
+    summary.holdings.forEach((symbol, value) {
+      slices.add((
+        coinName(symbol),
+        value,
+        coinColours[next++ % coinColours.length],
+      ));
+    });
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 200,
+          child: summary.total <= 0
+              ? const Center(child: Text('Nothing to show.'))
+              : PieChart(
+                  PieChartData(
+                    centerSpaceRadius: 50,
+                    sections: [
+                      for (final (_, value, colour) in slices)
+                        PieChartSectionData(
+                          value: value,
+                          color: colour,
+                          radius: 45,
+                          showTitle: false, // the legend says it better
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+        for (final (name, value, colour) in slices)
+          ListTile(
+            dense: true,
+            leading: Icon(Icons.square, color: colour),
+            title: Text(name),
+            trailing: Text(
+              '${formatMoney(value)}  '
+              '(${(summary.total <= 0 ? 0 : value / summary.total * 100).toStringAsFixed(1)}%)',
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _history(BuildContext context, List<Order> orders) {
+    if (orders.isEmpty) return const Text('No trades yet.');
+    // A wide table scrolls sideways.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: DataTable(
+        columnSpacing: 14,
+        horizontalMargin: 12,
+        headingTextStyle: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
+        dataTextStyle: const TextStyle(fontSize: 13),
+        columns: const [
+          DataColumn(label: Text('Date')),
+          DataColumn(label: Text('Coin')),
+          DataColumn(label: Text('Side')),
+          DataColumn(label: Text('Quantity'), numeric: true),
+          DataColumn(label: Text('Price'), numeric: true),
+          DataColumn(label: Text('Total'), numeric: true),
+        ],
+        rows: [
+          for (final order in orders)
+            DataRow(
+              cells: [
+                DataCell(Text(formatDate(order.createdAt))),
+                DataCell(Text(coinName(order.symbol))),
+                DataCell(
+                  Text(
+                    order.side == OrderSide.buy ? 'Buy' : 'Sell',
+                    style: TextStyle(
+                      color: order.side == OrderSide.buy
+                          ? context.colors.primary
+                          : context.colors.error,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Text(
+                    formatQuantity(
+                      double.parse(order.quantity.toStringAsFixed(4)),
+                    ),
+                  ),
+                ),
+                DataCell(Text(formatPrice(order.price))),
+                DataCell(Text(formatMoney(order.total))),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

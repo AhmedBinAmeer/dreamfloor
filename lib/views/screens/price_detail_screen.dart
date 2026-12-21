@@ -61,15 +61,18 @@ class PriceDetailScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  tradeButton('Buy', OrderSide.buy, AppColors.neonTeal),
+                  tradeButton('Buy', OrderSide.buy, context.colors.primary),
                   const SizedBox(width: 12),
-                  tradeButton('Sell', OrderSide.sell, AppColors.lossCoral),
+                  tradeButton('Sell', OrderSide.sell, context.colors.error),
                 ],
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Virtual money only. Not financial advice.',
-                style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+                style: TextStyle(
+                  color: context.colors.onSurfaceVariant,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -87,7 +90,7 @@ class PriceDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 child: Text(
                   'Showing old prices. ${viewModel.error}',
-                  style: const TextStyle(color: AppColors.lossCoral),
+                  style: TextStyle(color: context.colors.error),
                 ),
               ),
             Expanded(
@@ -100,7 +103,7 @@ class PriceDetailScreen extends StatelessWidget {
                     260.0,
                     600.0,
                   );
-                  return _body(viewModel, ticker, chartHeight);
+                  return _body(context, viewModel, ticker, chartHeight);
                 },
               ),
             ),
@@ -111,6 +114,7 @@ class PriceDetailScreen extends StatelessWidget {
   }
 
   Widget _body(
+    BuildContext context,
     PriceDetailViewModel viewModel,
     Ticker? ticker,
     double chartHeight,
@@ -130,7 +134,9 @@ class PriceDetailScreen extends StatelessWidget {
       );
     }
 
-    final changeColor = ticker.isUp ? AppColors.neonTeal : AppColors.lossCoral;
+    final changeColor = ticker.isUp
+        ? context.colors.primary
+        : context.colors.error;
     final intervals = PriceDetailViewModel.intervals.keys.toList();
 
     return ListView(
@@ -176,18 +182,22 @@ class PriceDetailScreen extends StatelessWidget {
                   candles: viewModel.candles,
                 ),
         ),
-        const Text(
+        Text(
           'Drag to inspect. Pinch with two fingers to zoom.',
-          style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+          style: TextStyle(
+            color: context.colors.onSurfaceVariant,
+            fontSize: 12,
+          ),
         ),
         const SizedBox(height: 16),
         Card(
-          color: AppColors.navy,
+          color: context.colors.surfaceContainer,
           child: Column(
             children: [
-              _stat('24h high', formatPrice(ticker.high)),
-              _stat('24h low', formatPrice(ticker.low)),
+              _stat(context, '24h high', formatPrice(ticker.high)),
+              _stat(context, '24h low', formatPrice(ticker.low)),
               _stat(
+                context,
                 '24h volume',
                 '${formatPrice(ticker.volume)} ${coinName(ticker.symbol)}',
               ),
@@ -198,16 +208,16 @@ class PriceDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _stat(String label, String value) {
+  Widget _stat(BuildContext context, String label, String value) {
     return ListTile(
       dense: true,
       title: Text(label),
       trailing: Text(
         value,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 17,
           fontWeight: FontWeight.w600,
-          color: AppColors.lightText,
+          color: context.colors.onSurface,
         ),
       ),
     );

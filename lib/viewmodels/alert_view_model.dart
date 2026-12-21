@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/alert.dart';
+import '../models/order.dart';
 import '../repositories/alert_repository.dart';
 import '../services/notification_service.dart';
 import '../views/widgets/formatters.dart';
@@ -54,7 +55,11 @@ class AlertViewModel extends ChangeNotifier {
   }
 
   /// Called with fresh prices. Fires every active alert that is reached.
-  Future<void> checkPrices(Map<String, double> prices) async {
+  /// With [notify] off, the alert is only marked as triggered.
+  Future<void> checkPrices(
+    Map<String, double> prices, {
+    bool notify = true,
+  }) async {
     for (final alert in List.of(_alerts)) {
       final price = prices[alert.symbol];
       if (!alert.isActive || price == null || !alert.isReachedBy(price)) {
@@ -65,6 +70,7 @@ class AlertViewModel extends ChangeNotifier {
       _alerts = [for (final a in _alerts) a.id == alert.id ? triggered : a];
       notifyListeners();
       await _repository.update(triggered);
+      if (!notify) continue;
       // An alert restored from the cloud may be on a phone that was never
       // asked. Android only shows the question if it has not been answered.
       await _notifications.requestPermission();
@@ -76,5 +82,19 @@ class AlertViewModel extends ChangeNotifier {
             '(now ${formatPrice(price)} USDT)',
       );
     }
+  }
+
+  /// Tells the user that a waiting limit order has been filled.
+  Future<void> notifyFill(Order order) async {
+    final side = order.side == OrderSide.buy ? 'Bought' : 'Sold';
+    await _notifications.requestPermission();
+    await _notifications.show(
+      // Alert ids start at 1, so order ids are moved out of their way.
+      100000 + (order.id ?? 0),
+      'Order filled',
+      '$side ${formatQuantity(order.quantity)} ${coinName(order.symbol)} '
+          'at ${formatPrice(order.price)} USDT',
+      channel: NotificationService.orderFills,
+    );
   }
 }

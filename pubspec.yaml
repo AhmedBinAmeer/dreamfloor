@@ -47,6 +47,8 @@ dependencies:
   flutter_local_notifications: ^23.2.0
   sensors_plus: ^7.1.1
   share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+  webview_flutter: ^4.14.1
 
 dev_dependencies:
   flutter_test:
@@ -59,6 +61,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   sqflite_common_ffi: ^2.4.8
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

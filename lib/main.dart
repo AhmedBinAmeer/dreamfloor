@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart' show Firebase;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/routes.dart';
 import 'app/theme.dart';
@@ -10,6 +11,7 @@ import 'repositories/alert_repository.dart';
 import 'repositories/backtest_repository.dart';
 import 'repositories/favourites_repository.dart';
 import 'repositories/market_repository.dart';
+import 'repositories/settings_repository.dart';
 import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
 import 'services/connectivity_service.dart';
@@ -26,6 +28,7 @@ import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
 import 'viewmodels/favourites_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
+import 'viewmodels/settings_view_model.dart';
 import 'viewmodels/trading_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
 import 'views/widgets/lifecycle_watcher.dart';
@@ -37,6 +40,9 @@ Future<void> main() async {
   // Opening the database creates the tables and wallet on first launch.
   final database = DatabaseHelper.instance;
   await database.database;
+
+  // Read before the first frame, so the right theme shows from the start.
+  final preferences = await SharedPreferences.getInstance();
 
   var firebaseReady = true;
   try {
@@ -70,6 +76,7 @@ Future<void> main() async {
       notificationService: NotificationService(),
       shakeDetector: ShakeDetector(),
       shareService: ShareService(),
+      settingsRepository: SettingsRepository(preferences),
     ),
   );
 }
@@ -89,6 +96,7 @@ class DreamfloorApp extends StatelessWidget {
     required this.notificationService,
     required this.shakeDetector,
     required this.shareService,
+    required this.settingsRepository,
     this.backtestRunner,
   });
 
@@ -104,6 +112,7 @@ class DreamfloorApp extends StatelessWidget {
   final NotificationService notificationService;
   final ShakeDetector shakeDetector;
   final ShareService shareService;
+  final SettingsRepository settingsRepository;
   final BacktestRunner? backtestRunner; // null means use an isolate
 
   @override
@@ -114,6 +123,9 @@ class DreamfloorApp extends StatelessWidget {
         Provider<MarketRepository>.value(value: marketRepository),
         Provider<ShakeDetector>.value(value: shakeDetector),
         Provider<ShareService>.value(value: shareService),
+        ChangeNotifierProvider(
+          create: (context) => SettingsViewModel(settingsRepository),
+        ),
         ChangeNotifierProvider(
           create: (context) => ConnectivityViewModel(connectivityService),
         ),
@@ -158,11 +170,18 @@ class DreamfloorApp extends StatelessWidget {
             priceSocket,
             marketRepository,
             connectivityService,
-            onPrices: (prices) {
-              context.read<TradingViewModel>().checkPendingOrders(prices);
-              // Nobody's alerts may fire on the login screen.
-              if (context.read<AuthViewModel>().isSignedIn) {
-                context.read<AlertViewModel>().checkPrices(prices);
+            onPrices: (prices) async {
+              final settings = context.read<SettingsViewModel>();
+              final auth = context.read<AuthViewModel>();
+              final alerts = context.read<AlertViewModel>();
+              final trading = context.read<TradingViewModel>();
+              // Nobody's notifications may appear on the login screen.
+              if (auth.isSignedIn) {
+                alerts.checkPrices(prices, notify: settings.priceAlerts);
+              }
+              final filled = await trading.checkPendingOrders(prices);
+              if (auth.isSignedIn && settings.orderFills) {
+                filled.forEach(alerts.notifyFill);
               }
             },
           ),
@@ -177,12 +196,17 @@ class DreamfloorApp extends StatelessWidget {
       ],
       // Closes the price socket while the app is in the background.
       child: LifecycleWatcher(
-        child: MaterialApp(
-          title: 'Dreamfloor',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.dark,
-          initialRoute: AppRoutes.splash, // the first screen shown
-          routes: AppRoutes.routes,
+        // Consumer rebuilds MaterialApp when the theme setting changes.
+        child: Consumer<SettingsViewModel>(
+          builder: (context, settings, _) => MaterialApp(
+            title: 'Dreamfloor',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: settings.themeMode,
+            initialRoute: AppRoutes.splash, // the first screen shown
+            routes: AppRoutes.routes,
+          ),
         ),
       ),
     );

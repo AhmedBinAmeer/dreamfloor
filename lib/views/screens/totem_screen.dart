@@ -1,20 +1,67 @@
 import 'package:flutter/material.dart';
 
-import '../widgets/placeholder_view.dart';
+import '../../app/routes.dart';
+import '../../models/lesson.dart';
 
 /// Totem: learning mode. Opened from the Drawer.
-class TotemScreen extends StatelessWidget {
+class TotemScreen extends StatefulWidget {
   const TotemScreen({super.key});
+
+  @override
+  State<TotemScreen> createState() => _TotemScreenState();
+}
+
+class _TotemScreenState extends State<TotemScreen> {
+  final Set<int> _open = {}; // which lessons are expanded
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // AppBar adds a back button automatically for a pushed route.
       appBar: AppBar(title: const Text('Totem')),
-      body: const PlaceholderView(
-        icon: Icons.school,
-        title: 'Learning mode',
-        message: 'Guided lessons and a first-trade walkthrough. Coming soon.',
+      body: ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          ExpansionPanelList(
+            expansionCallback: (index, isExpanded) => setState(() {
+              isExpanded ? _open.add(index) : _open.remove(index);
+            }),
+            children: [
+              for (var i = 0; i < Lesson.all.length; i++)
+                _panel(context, i, Lesson.all[i]),
+            ],
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton(
+            onPressed: () => Navigator.pushNamed(context, AppRoutes.onboarding),
+            child: const Text('Show the introduction again'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  ExpansionPanel _panel(BuildContext context, int index, Lesson lesson) {
+    return ExpansionPanel(
+      isExpanded: _open.contains(index),
+      canTapOnHeader: true,
+      headerBuilder: (context, isExpanded) =>
+          ListTile(title: Text(lesson.title)),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(lesson.summary),
+            TextButton(
+              onPressed: () => Navigator.pushNamed(
+                context,
+                AppRoutes.article,
+                arguments: lesson,
+              ),
+              child: const Text('Read more'),
+            ),
+          ],
+        ),
       ),
     );
   }

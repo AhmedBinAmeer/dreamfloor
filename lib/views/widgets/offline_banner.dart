@@ -10,12 +10,12 @@ class OfflineBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      color: AppColors.profitGold,
+      color: context.colors.secondary,
       padding: const EdgeInsets.all(8),
-      child: const Text(
+      child: Text(
         'Offline - showing cached data',
         textAlign: TextAlign.center,
-        style: TextStyle(color: AppColors.midnight),
+        style: TextStyle(color: context.colors.onSecondary),
       ),
     );
   }

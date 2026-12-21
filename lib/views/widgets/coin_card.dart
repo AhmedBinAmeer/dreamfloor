@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../models/ticker.dart';
+import 'coin_icon.dart';
 import 'formatters.dart';
 import 'price_flash.dart';
 
@@ -22,15 +23,18 @@ class CoinCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final changeColor = ticker.isUp ? AppColors.neonTeal : AppColors.lossCoral;
+    final changeColor = ticker.isUp
+        ? context.colors.primary
+        : context.colors.error;
 
     return Card(
-      color: AppColors.navy,
+      color: context.colors.surfaceContainer,
       clipBehavior: Clip.antiAlias, // keeps the tap ripple inside the corners
       child: Center(
         child: ListTile(
           onTap: onTap,
           onLongPress: onLongPress,
+          leading: CoinIcon(symbol: ticker.symbol),
           title: Row(
             children: [
               Text(
@@ -38,20 +42,20 @@ class CoinCard extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               if (isFavourite)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(left: 6),
                   child: Icon(
                     Icons.star,
                     size: 18,
-                    color: AppColors.profitGold,
+                    color: context.colors.secondary,
                     semanticLabel: 'Favourite',
                   ),
                 ),
             ],
           ),
-          subtitle: const Text(
+          subtitle: Text(
             'USDT',
-            style: TextStyle(color: AppColors.mutedText),
+            style: TextStyle(color: context.colors.onSurfaceVariant),
           ),
           trailing: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -61,9 +65,9 @@ class CoinCard extends StatelessWidget {
                 price: ticker.price,
                 child: Text(
                   formatPrice(ticker.price),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
-                    color: AppColors.lightText,
+                    color: context.colors.onSurface,
                   ),
                 ),
               ),

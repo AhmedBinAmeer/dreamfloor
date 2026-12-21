@@ -100,7 +100,9 @@ class _StrategyFormScreenState extends State<StrategyFormScreen> {
                 max: spec.max.toDouble(),
                 divisions: spec.max - spec.min, // whole numbers only
                 // The theme's empty track is hard to see on the dark background.
-                inactiveColor: AppColors.mutedText.withValues(alpha: 0.3),
+                inactiveColor: context.colors.onSurfaceVariant.withValues(
+                  alpha: 0.3,
+                ),
                 label: '${_params[spec.key]}',
                 onChanged: (value) => setState(() {
                   _params = {..._params, spec.key: value.round()};
@@ -109,10 +111,7 @@ class _StrategyFormScreenState extends State<StrategyFormScreen> {
               ),
             ],
             if (_problem != null)
-              Text(
-                _problem!,
-                style: const TextStyle(color: AppColors.lossCoral),
-              ),
+              Text(_problem!, style: TextStyle(color: context.colors.error)),
             const SizedBox(height: 16),
             FilledButton(onPressed: _save, child: const Text('Save')),
           ],
