@@ -2,17 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
-import '../../models/candle.dart';
+import '../../models/order.dart';
 import '../../models/ticker.dart';
 import '../../viewmodels/connectivity_view_model.dart';
+import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/price_detail_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../widgets/error_message.dart';
 import '../widgets/formatters.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/order_sheet.dart';
+import '../widgets/price_chart.dart';
+import '../widgets/price_flash.dart';
 
-/// Price, 24h statistics and recent hourly candles of one coin.
+/// Live price, chart and 24h statistics of one coin.
 class PriceDetailScreen extends StatelessWidget {
   const PriceDetailScreen({super.key});
 
@@ -22,13 +25,31 @@ class PriceDetailScreen extends StatelessWidget {
     final ticker = viewModel.ticker;
     final isOffline = context.watch<ConnectivityViewModel>().isOffline;
     final isLoaded = context.watch<TradingViewModel>().isLoaded;
-    // Trading needs a fresh price, not a cached or half-loaded one.
-    final canTrade =
-        isLoaded &&
-        ticker != null &&
-        !isOffline &&
-        !viewModel.isLoading &&
-        viewModel.error == null;
+    final live = context.watch<LivePriceViewModel>();
+    // Trading needs a recent price, not a cached one.
+    final canTrade = isLoaded && !isOffline && live.isRecent(viewModel.symbol);
+
+    Widget tradeButton(String label, OrderSide side, Color color) {
+      return Expanded(
+        child: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: color),
+          // A null onPressed greys the button out.
+          onPressed: canTrade
+              ? () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true, // lets the sheet grow taller
+                  useSafeArea: true,
+                  builder: (context) => OrderSheet(
+                    symbol: viewModel.symbol,
+                    price: ticker!.price,
+                    side: side,
+                  ),
+                )
+              : null,
+          child: Text(label),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text('${coinName(viewModel.symbol)} / USDT')),
@@ -37,27 +58,17 @@ class PriceDetailScreen extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisSize: MainAxisSize.min, // only as tall as its content
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FilledButton(
-                // A null onPressed greys the button out.
-                onPressed: canTrade
-                    ? () => showModalBottomSheet<void>(
-                        context: context,
-                        isScrollControlled: true, // lets the sheet grow taller
-                        useSafeArea: true,
-                        builder: (context) => OrderSheet(
-                          symbol: viewModel.symbol,
-                          price: ticker.price,
-                        ),
-                      )
-                    : null,
-                child: const Text('Buy / Sell'),
+              Row(
+                children: [
+                  tradeButton('Buy', OrderSide.buy, AppColors.neonTeal),
+                  const SizedBox(width: 12),
+                  tradeButton('Sell', OrderSide.sell, AppColors.lossCoral),
+                ],
               ),
               const SizedBox(height: 8),
               const Text(
                 'Virtual money only. Not financial advice.',
-                textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.mutedText, fontSize: 12),
               ),
             ],
@@ -69,7 +80,9 @@ class PriceDetailScreen extends StatelessWidget {
           children: [
             if (isOffline)
               const OfflineBanner()
-            else if (ticker != null && viewModel.error != null)
+            else if (ticker != null &&
+                viewModel.error != null &&
+                !live.isRecent(viewModel.symbol))
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(
@@ -77,19 +90,36 @@ class PriceDetailScreen extends StatelessWidget {
                   style: const TextStyle(color: AppColors.lossCoral),
                 ),
               ),
-            Expanded(child: _body(viewModel, ticker)),
+            Expanded(
+              // LayoutBuilder tells us how much height there is to fill.
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Room needed by the price, buttons and stats card.
+                  final others = MediaQuery.textScalerOf(context).scale(335);
+                  final chartHeight = (constraints.maxHeight - others).clamp(
+                    260.0,
+                    600.0,
+                  );
+                  return _body(viewModel, ticker, chartHeight);
+                },
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _body(PriceDetailViewModel viewModel, Ticker? ticker) {
-    // Spinner only when there is nothing saved to show yet.
-    if (viewModel.isLoading && ticker == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
+  Widget _body(
+    PriceDetailViewModel viewModel,
+    Ticker? ticker,
+    double chartHeight,
+  ) {
     if (ticker == null) {
+      // Spinner only when there is nothing saved to show yet.
+      if (viewModel.isLoading) {
+        return const Center(child: CircularProgressIndicator());
+      }
       return Center(
         child: SingleChildScrollView(
           child: ErrorMessage(
@@ -101,18 +131,54 @@ class PriceDetailScreen extends StatelessWidget {
     }
 
     final changeColor = ticker.isUp ? AppColors.neonTeal : AppColors.lossCoral;
-    final newestFirst = viewModel.candles.reversed.toList();
+    final intervals = PriceDetailViewModel.intervals.keys.toList();
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          formatPrice(ticker.price),
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PriceFlash(
+            price: ticker.price,
+            child: Text(
+              formatPrice(ticker.price),
+              style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
+            ),
+          ),
         ),
         Text(
           '${formatPercent(ticker.changePercent)} in 24h',
           style: TextStyle(color: changeColor),
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ToggleButtons(
+            // One bool per button says which is selected.
+            isSelected: [for (final i in intervals) i == viewModel.interval],
+            onPressed: (index) => viewModel.setInterval(intervals[index]),
+            borderRadius: BorderRadius.circular(8),
+            children: [for (final i in intervals) Text(i)],
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: chartHeight,
+          child: viewModel.candles.isEmpty
+              ? Center(
+                  child: viewModel.isLoading
+                      ? const CircularProgressIndicator()
+                      : const Text('No saved chart for this timeframe.'),
+                )
+              // A new key per timeframe resets zoom and selection.
+              : PriceChart(
+                  key: ValueKey(viewModel.interval),
+                  candles: viewModel.candles,
+                ),
+        ),
+        const Text(
+          'Drag to inspect. Pinch with two fingers to zoom.',
+          style: TextStyle(color: AppColors.mutedText, fontSize: 12),
         ),
         const SizedBox(height: 16),
         Card(
@@ -128,37 +194,22 @@ class PriceDetailScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        const Text(
-          'Last 24 hourly candles',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        for (final candle in newestFirst) _candleRow(candle),
       ],
     );
   }
 
   Widget _stat(String label, String value) {
-    return ListTile(dense: true, title: Text(label), trailing: Text(value));
-  }
-
-  Widget _candleRow(Candle candle) {
-    final time = candle.openTime; // already in the phone's local time
-    final hour = time.hour.toString().padLeft(2, '0');
-    final rose = candle.close >= candle.open;
-
     return ListTile(
       dense: true,
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(
-        rose ? Icons.arrow_upward : Icons.arrow_downward,
-        color: rose ? AppColors.neonTeal : AppColors.lossCoral,
+      title: Text(label),
+      trailing: Text(
+        value,
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: AppColors.lightText,
+        ),
       ),
-      title: Text('${time.day}/${time.month}  $hour:00'),
-      subtitle: Text(
-        'High ${formatPrice(candle.high)}  Low ${formatPrice(candle.low)}',
-      ),
-      trailing: Text(formatPrice(candle.close)),
     );
   }
 }

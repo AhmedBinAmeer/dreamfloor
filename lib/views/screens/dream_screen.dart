@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../models/ticker.dart';
 import '../../viewmodels/connectivity_view_model.dart';
+import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/coin_card.dart';
@@ -43,8 +45,13 @@ class DreamScreen extends StatelessWidget {
     bool isOffline,
   ) {
     final trading = context.watch<TradingViewModel>();
+    final live = context.watch<LivePriceViewModel>();
+    // Live price if there is one, otherwise the fetched or cached one.
+    final tickers = [
+      for (final t in viewModel.tickers) live.latest(t.symbol) ?? t,
+    ];
     // Latest price of each coin, for the profit and loss of positions.
-    final prices = {for (final t in viewModel.tickers) t.symbol: t.price};
+    final prices = {for (final t in tickers) t.symbol: t.price};
 
     return RefreshIndicator(
       onRefresh: viewModel.load, // pull down to refresh
@@ -53,7 +60,7 @@ class DreamScreen extends StatelessWidget {
         padding: const EdgeInsets.all(8),
         children: [
           BalanceHeader(trading: trading),
-          ..._watchlist(context, viewModel, isOffline),
+          ..._watchlist(context, viewModel, tickers, isOffline),
           if (trading.pendingOrders.isNotEmpty) _heading('Pending orders'),
           for (final order in trading.pendingOrders)
             PendingOrderCard(
@@ -65,7 +72,7 @@ class DreamScreen extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.all(8),
               child: Text(
-                'Nothing yet. Tap a coin, then Buy / Sell.',
+                'Nothing yet. Tap a coin, then Buy.',
                 style: TextStyle(color: AppColors.mutedText),
               ),
             ),
@@ -102,10 +109,9 @@ class DreamScreen extends StatelessWidget {
   List<Widget> _watchlist(
     BuildContext context,
     WatchlistViewModel viewModel,
+    List<Ticker> tickers,
     bool isOffline,
   ) {
-    final tickers = viewModel.tickers;
-
     // Nothing to show yet: either still loading or the request failed.
     if (tickers.isEmpty) {
       return [

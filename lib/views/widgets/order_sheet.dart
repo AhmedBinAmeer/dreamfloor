@@ -5,15 +5,22 @@ import '../../app/theme.dart';
 import '../../models/order.dart';
 import '../../models/order_rejected.dart';
 import '../../viewmodels/connectivity_view_model.dart';
+import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import 'formatters.dart';
 
 /// The Buy/Sell form, shown in a ModalBottomSheet.
 class OrderSheet extends StatefulWidget {
-  const OrderSheet({super.key, required this.symbol, required this.price});
+  const OrderSheet({
+    super.key,
+    required this.symbol,
+    required this.price,
+    this.side = OrderSide.buy,
+  });
 
   final String symbol;
-  final double price; // the latest price when the sheet was opened
+  final double price; // the price when the sheet was opened
+  final OrderSide side; // which button was tapped
 
   @override
   State<OrderSheet> createState() => _OrderSheetState();
@@ -26,7 +33,7 @@ class _OrderSheetState extends State<OrderSheet> {
     text: widget.price.toStringAsFixed(widget.price >= 10 ? 2 : 4),
   );
 
-  OrderSide _side = OrderSide.buy;
+  late OrderSide _side = widget.side;
   OrderType _type = OrderType.market;
   double _percent = 0; // slider position, 0 to 100
   bool _isBusy = false; // stops a second tap placing a second order
@@ -48,12 +55,17 @@ class _OrderSheetState extends State<OrderSheet> {
       ? trading.availableBalance
       : trading.availableQuantity(widget.symbol);
 
+  /// The live price, or the opening one if none has arrived.
+  double get _marketPrice =>
+      context.read<LivePriceViewModel>().latest(widget.symbol)?.price ??
+      widget.price;
+
   /// Asks the ViewModel what the typed values would mean.
   OrderPreview _preview(TradingViewModel trading) => trading.preview(
     side: _side,
     type: _type,
     amount: _amount ?? 0,
-    marketPrice: widget.price,
+    marketPrice: _marketPrice,
     limitPrice: _limit,
   );
 
@@ -110,7 +122,7 @@ class _OrderSheetState extends State<OrderSheet> {
   /// The price line of the confirmation dialog.
   String _priceLine(OrderPreview preview, double? limit) {
     final price = '${formatPrice(preview.price)} USDT';
-    if (limit == null) return 'Market price $price';
+    if (limit == null) return 'Market price about $price';
     // A limit that is already met trades at once, at the current price.
     return preview.fillsNow
         ? 'Limit already met: fills now at $price'
@@ -122,7 +134,6 @@ class _OrderSheetState extends State<OrderSheet> {
     final trading = context.read<TradingViewModel>();
     final coin = coinName(widget.symbol);
     final preview = _preview(trading);
-    final quantity = preview.quantity;
     final limit = _type == OrderType.limit ? _limit : null;
 
     setState(() => _isBusy = true);
@@ -132,7 +143,8 @@ class _OrderSheetState extends State<OrderSheet> {
       builder: (context) => AlertDialog(
         title: const Text('Confirm order'),
         content: Text(
-          '${_isBuy ? 'Buy' : 'Sell'} ${formatQuantity(quantity)} $coin\n'
+          '${_isBuy ? 'Buy' : 'Sell'} about '
+          '${formatQuantity(preview.quantity)} $coin\n'
           '${_priceLine(preview, limit)}\n'
           'Fee ${formatMoney(preview.fee)} USDT',
         ),
@@ -153,13 +165,17 @@ class _OrderSheetState extends State<OrderSheet> {
       setState(() => _isBusy = false);
       return;
     }
-    if (context.read<ConnectivityViewModel>().isOffline) {
+    if (context.read<ConnectivityViewModel>().isOffline ||
+        !context.read<LivePriceViewModel>().isRecent(widget.symbol)) {
       setState(() {
         _isBusy = false;
-        _error = 'You are offline, so the price may be out of date.';
+        _error = 'No recent price. Check your connection and try again.';
       });
       return;
     }
+    // The price may have moved while the dialog was open, so work the
+    // order out again. A buy still spends only the typed amount.
+    final latest = _preview(trading);
 
     // Take these now: this sheet is gone after Navigator.pop.
     final messenger = ScaffoldMessenger.of(context);
@@ -169,8 +185,8 @@ class _OrderSheetState extends State<OrderSheet> {
         symbol: widget.symbol,
         side: _side,
         type: _type,
-        quantity: quantity,
-        marketPrice: widget.price,
+        quantity: latest.quantity,
+        marketPrice: _marketPrice,
         limitPrice: limit,
       );
       if (!mounted) return;
@@ -197,6 +213,7 @@ class _OrderSheetState extends State<OrderSheet> {
   @override
   Widget build(BuildContext context) {
     final trading = context.watch<TradingViewModel>();
+    context.watch<LivePriceViewModel>(); // rebuild as the price moves
     final coin = coinName(widget.symbol);
     final maximum = _maximum(trading);
     final preview = _preview(trading);
@@ -215,7 +232,7 @@ class _OrderSheetState extends State<OrderSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '$coin at ${formatPrice(widget.price)} USDT',
+              '$coin at ${formatPrice(_marketPrice)} USDT',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             // A RadioGroup holds the selected value of its Radio buttons.

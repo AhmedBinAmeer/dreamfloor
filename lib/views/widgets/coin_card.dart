@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme.dart';
 import '../../models/ticker.dart';
 import 'formatters.dart';
+import 'price_flash.dart';
 
 /// One coin in the watchlist: name, price and 24h change.
 class CoinCard extends StatelessWidget {
@@ -33,11 +34,14 @@ class CoinCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                formatPrice(ticker.price),
-                style: const TextStyle(
-                  fontSize: 16,
-                  color: AppColors.lightText,
+              PriceFlash(
+                price: ticker.price,
+                child: Text(
+                  formatPrice(ticker.price),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: AppColors.lightText,
+                  ),
                 ),
               ),
               Text(

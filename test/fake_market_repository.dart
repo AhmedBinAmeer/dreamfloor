@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dreamfloor/engine/trading_engine.dart';
 import 'package:dreamfloor/models/candle.dart';
@@ -10,11 +11,18 @@ import 'package:dreamfloor/models/ticker.dart';
 import 'package:dreamfloor/repositories/market_repository.dart';
 import 'package:dreamfloor/services/api_client.dart';
 import 'package:dreamfloor/services/connectivity_service.dart';
+import 'package:dreamfloor/services/price_socket.dart';
 
 /// Stands in for the real repository and returns made-up prices.
 class FakeMarketRepository implements MarketRepository {
   bool fail = false; // set to true to act as if there is no internet
+  int candleFetches = 0;
   List<Ticker> cached = []; // what an earlier launch would have saved
+
+  final List<Ticker> saved = []; // live prices written to the cache
+
+  @override
+  Future<void> saveTicker(Ticker ticker) async => saved.add(ticker);
 
   @override
   Future<List<Ticker>> cachedWatchlist() async => cached;
@@ -23,7 +31,7 @@ class FakeMarketRepository implements MarketRepository {
   Future<List<Candle>> cachedCandles(
     String symbol, {
     String interval = '1h',
-    int limit = 24,
+    int limit = 100,
   }) async => [];
 
   @override
@@ -48,8 +56,9 @@ class FakeMarketRepository implements MarketRepository {
   Future<List<Candle>> fetchCandles(
     String symbol, {
     String interval = '1h',
-    int limit = 24,
+    int limit = 100,
   }) async {
+    candleFetches++;
     return [
       Candle(
         openTime: DateTime(2026, 1, 1),
@@ -100,7 +109,12 @@ class FakeTradingRepository implements TradingRepository {
 
   @override
   Future<void> saveTrade(TradeResult trade) async {
-    if (trade.order.status == OrderStatus.pending) pending.add(trade.order);
+    if (trade.order.status == OrderStatus.pending) {
+      pending.add(trade.order);
+    } else {
+      // The real database marks the row filled, so it is no longer pending.
+      pending.removeWhere((o) => o.createdAt == trade.order.createdAt);
+    }
     wallet = trade.wallet ?? wallet;
     final position = trade.position;
     if (position != null) positions[position.symbol] = position;
@@ -108,4 +122,38 @@ class FakeTradingRepository implements TradingRepository {
 
   @override
   Future<void> cancelOrder(Order order) async => pending.remove(order);
+}
+
+/// A pretend Binance: tests push prices into it and can cut the line.
+class FakeSocketServer {
+  int opened = 0;
+  int closed = 0;
+  StreamController<dynamic>? _messages;
+
+  SocketConnection open(Uri uri) {
+    opened++;
+    final messages = StreamController<dynamic>();
+    _messages = messages;
+    return SocketConnection(messages.stream, () => closed++);
+  }
+
+  PriceSocket socket() => PriceSocket(MarketRepository.watchlist, open: open);
+
+  void send(String symbol, double price) {
+    _messages!.add(
+      jsonEncode({
+        'stream': '${symbol.toLowerCase()}@ticker',
+        'data': {
+          's': symbol,
+          'c': '$price',
+          'P': '1.5',
+          'h': '110',
+          'l': '90',
+          'v': '1000',
+        },
+      }),
+    );
+  }
+
+  void drop() => _messages!.close(); // the server hangs up
 }

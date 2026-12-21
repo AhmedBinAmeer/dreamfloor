@@ -8,9 +8,12 @@ import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
+import 'services/price_socket.dart';
 import 'viewmodels/connectivity_view_model.dart';
+import 'viewmodels/live_price_view_model.dart';
 import 'viewmodels/trading_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
+import 'views/widgets/lifecycle_watcher.dart';
 
 Future<void> main() async {
   // Needed before using plugins (such as sqflite) ahead of runApp.
@@ -25,6 +28,7 @@ Future<void> main() async {
       marketRepository: MarketRepository(ApiClient.instance, database),
       connectivityService: ConnectivityService(),
       tradingRepository: TradingRepository(database),
+      priceSocket: PriceSocket(MarketRepository.watchlist),
     ),
   );
 }
@@ -36,12 +40,14 @@ class DreamfloorApp extends StatelessWidget {
     required this.marketRepository,
     required this.connectivityService,
     required this.tradingRepository,
+    required this.priceSocket,
   });
 
   // Passed in so tests can use fake ones instead of the internet.
   final MarketRepository marketRepository;
   final ConnectivityService connectivityService;
   final TradingRepository tradingRepository;
+  final PriceSocket priceSocket;
 
   @override
   Widget build(BuildContext context) {
@@ -55,20 +61,31 @@ class DreamfloorApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (context) => TradingViewModel(tradingRepository)..load(),
         ),
+        ChangeNotifierProvider(
+          create: (context) => LivePriceViewModel(
+            priceSocket,
+            marketRepository,
+            connectivityService,
+            onPrices: context.read<TradingViewModel>().checkPendingOrders,
+          ),
+        ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(
           create: (context) => WatchlistViewModel(
             context.read(),
-            onFreshPrices: context.read<TradingViewModel>().checkPendingOrders,
+            onFetched: context.read<LivePriceViewModel>().addFetched,
           )..load(),
         ),
       ],
-      child: MaterialApp(
-        title: 'Dreamfloor',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
-        initialRoute: AppRoutes.splash, // the first screen shown
-        routes: AppRoutes.routes,
+      // Closes the price socket while the app is in the background.
+      child: LifecycleWatcher(
+        child: MaterialApp(
+          title: 'Dreamfloor',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.dark,
+          initialRoute: AppRoutes.splash, // the first screen shown
+          routes: AppRoutes.routes,
+        ),
       ),
     );
   }

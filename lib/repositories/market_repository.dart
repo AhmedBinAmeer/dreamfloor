@@ -39,7 +39,7 @@ class MarketRepository {
   Future<List<Candle>> fetchCandles(
     String symbol, {
     String interval = '1h',
-    int limit = 24,
+    int limit = 100,
   }) async {
     final rows = await _api.get('/api/v3/klines', {
       'symbol': symbol,
@@ -50,6 +50,9 @@ class MarketRepository {
     await _db.insertCandles(symbol, interval, candles);
     return candles;
   }
+
+  /// Saves a live price, so it is there when the app is next offline.
+  Future<void> saveTicker(Ticker ticker) => _db.insertTicker(ticker);
 
   /// The last saved prices, in watchlist order. Empty on a first launch.
   Future<List<Ticker>> cachedWatchlist() async {
@@ -66,7 +69,7 @@ class MarketRepository {
   Future<List<Candle>> cachedCandles(
     String symbol, {
     String interval = '1h',
-    int limit = 24,
+    int limit = 100,
   }) {
     return _db.fetchCandles(symbol, interval, limit: limit);
   }

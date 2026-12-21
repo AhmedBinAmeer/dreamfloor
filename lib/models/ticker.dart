@@ -42,4 +42,16 @@ class Ticker {
       volume: (map['volume'] as num).toDouble(),
     );
   }
+
+  /// Reads the live WebSocket message, which uses one-letter names.
+  factory Ticker.fromStreamJson(Map<String, dynamic> json) {
+    return Ticker(
+      symbol: json['s'] as String,
+      price: double.parse(json['c'] as String), // last price
+      changePercent: double.parse(json['P'] as String),
+      high: double.parse(json['h'] as String),
+      low: double.parse(json['l'] as String),
+      volume: double.parse(json['v'] as String),
+    );
+  }
 }

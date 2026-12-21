@@ -1,6 +1,7 @@
 import 'package:dreamfloor/main.dart';
 import 'package:dreamfloor/models/ticker.dart';
 import 'package:dreamfloor/views/screens/price_detail_screen.dart';
+import 'package:dreamfloor/views/widgets/price_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,7 +19,9 @@ Future<void> finishSplash(WidgetTester tester) async {
 Widget app([
   FakeMarketRepository? repository,
   FakeConnectivityService? connectivity,
+  FakeSocketServer? server,
 ]) => DreamfloorApp(
+  priceSocket: (server ?? FakeSocketServer()).socket(),
   marketRepository: repository ?? FakeMarketRepository(),
   connectivityService: connectivity ?? FakeConnectivityService(),
   tradingRepository: FakeTradingRepository(),
@@ -158,7 +161,7 @@ void main() {
       find.text('Virtual money only. Not financial advice.'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Buy / Sell'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('amount')), '1001');
@@ -184,13 +187,13 @@ void main() {
     expect(find.text('10 ETH'), findsOneWidget);
   });
 
-  testWidgets('Buy / Sell is disabled while offline', (tester) async {
+  testWidgets('Buy and Sell are disabled while offline', (tester) async {
     await tester.pumpWidget(app(null, FakeConnectivityService(online: false)));
     await finishSplash(tester);
     await tester.tap(find.text('ETH'));
     await tester.pumpAndSettle();
-    final button = tester.widget<FilledButton>(find.byType(FilledButton));
-    expect(button.onPressed, isNull);
+    final buttons = tester.widgetList<FilledButton>(find.byType(FilledButton));
+    expect(buttons.map((b) => b.onPressed), [null, null]);
   });
 
   testWidgets('a limit order waits as pending and can be cancelled', (
@@ -199,7 +202,7 @@ void main() {
     await openHome(tester);
     await tester.tap(find.text('ETH'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Buy / Sell'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Limit'));
@@ -236,7 +239,7 @@ void main() {
     await openHome(tester);
     await tester.tap(find.text('ETH')); // the fake price is 100
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Buy / Sell'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Limit'));
@@ -252,5 +255,130 @@ void main() {
       find.textContaining('Limit already met: fills now at 100.00 USDT'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('live prices update the watchlist and position P&L', (
+    tester,
+  ) async {
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server));
+    await finishSplash(tester);
+
+    server.send('BTCUSDT', 123);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('123.00'), findsOneWidget);
+  });
+
+  testWidgets('a live price fills a pending order', (tester) async {
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server));
+    await finishSplash(tester);
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Limit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('limit')), '50');
+    await tester.enterText(find.byKey(const Key('amount')), '1001');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Review order'));
+    await tester.tap(find.text('Review order'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    server.send('ETHUSDT', 49);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('98,999.00 USDT'), findsOneWidget);
+    // Bought at 50, now 49: 20 coins lose 20 USDT.
+    await tester.scrollUntilVisible(
+      find.text('-20.00 USDT'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Pending orders'), findsNothing);
+
+    server.send('ETHUSDT', 52);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('+40.00 USDT'), findsOneWidget);
+  });
+
+  testWidgets('the socket closes in the background and reopens', (
+    tester,
+  ) async {
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server));
+    await finishSplash(tester);
+    expect(server.opened, 1);
+
+    void change(AppLifecycleState state) =>
+        tester.binding.handleAppLifecycleStateChanged(state);
+    change(AppLifecycleState.inactive);
+    expect(server.closed, 0); // a dialog does not stop the prices
+    change(AppLifecycleState.hidden);
+    change(AppLifecycleState.paused);
+    expect(server.closed, 1);
+    await tester.pump(const Duration(minutes: 1));
+    expect(server.opened, 1); // no retries while in the background
+
+    change(AppLifecycleState.hidden);
+    change(AppLifecycleState.inactive);
+    change(AppLifecycleState.resumed);
+    expect(server.opened, 2);
+  });
+
+  testWidgets('choosing a timeframe, the two buttons and the chart', (
+    tester,
+  ) async {
+    await openHome(tester);
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PriceChart), findsOneWidget);
+
+    await tester.tap(find.text('4h'));
+    await tester.pumpAndSettle();
+    final toggle = tester.widget<ToggleButtons>(find.byType(ToggleButtons));
+    expect(toggle.isSelected, [false, true, false]);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Sell'));
+    await tester.pumpAndSettle();
+    expect(find.text('Amount (ETH)'), findsOneWidget); // opened on Sell
+  });
+
+  testWidgets('the chart is fetched again after the feed returns', (
+    tester,
+  ) async {
+    final repository = FakeMarketRepository();
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(repository, null, server));
+    await finishSplash(tester);
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    server.send('ETHUSDT', 101);
+    await tester.pumpAndSettle();
+    expect(repository.candleFetches, 1); // a normal price does not refetch
+
+    server.drop();
+    await tester.pump(const Duration(seconds: 2)); // reconnects after 1 s
+    server.send('ETHUSDT', 102);
+    await tester.pumpAndSettle();
+    expect(repository.candleFetches, 2);
+  });
+
+  testWidgets('the socket is reopened at once when the network returns', (
+    tester,
+  ) async {
+    final network = FakeConnectivityService(online: false);
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, network, server));
+    await finishSplash(tester);
+    final before = server.opened;
+
+    network.change(true);
+    await tester.pump();
+    expect(server.opened, before + 1);
   });
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../viewmodels/live_price_view_model.dart';
 import '../viewmodels/price_detail_view_model.dart';
-import '../viewmodels/trading_view_model.dart';
 import '../views/screens/home_screen.dart';
 import '../views/screens/kick_screen.dart';
 import '../views/screens/price_detail_screen.dart';
@@ -35,7 +35,7 @@ class AppRoutes {
         create: (context) => PriceDetailViewModel(
           context.read(),
           symbol,
-          onFreshPrices: context.read<TradingViewModel>().checkPendingOrders,
+          live: context.read<LivePriceViewModel>(),
         )..load(),
         child: const PriceDetailScreen(),
       );
