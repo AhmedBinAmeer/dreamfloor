@@ -8,7 +8,7 @@ class Wallet {
 
   static const double startingBalance = 100000;
 
-  // Private: the trading engine (Milestone 4) will be the way to change it.
+  // Private and final: the trading engine returns a new Wallet after a trade.
   final double _balance;
 
   double get balance => _balance;

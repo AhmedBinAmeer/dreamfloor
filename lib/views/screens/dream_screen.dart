@@ -4,12 +4,15 @@ import 'package:provider/provider.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/connectivity_view_model.dart';
+import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/coin_card.dart';
 import '../widgets/error_message.dart';
 import '../widgets/offline_banner.dart';
+import '../widgets/portfolio_sections.dart';
 
-/// The Dream tab: the watchlist. Has no Scaffold because HomeScreen provides it.
+/// The Dream tab: balance, watchlist, pending orders and positions.
+/// Has no Scaffold because HomeScreen provides it.
 class DreamScreen extends StatelessWidget {
   const DreamScreen({super.key});
 
@@ -39,21 +42,81 @@ class DreamScreen extends StatelessWidget {
     WatchlistViewModel viewModel,
     bool isOffline,
   ) {
+    final trading = context.watch<TradingViewModel>();
+    // Latest price of each coin, for the profit and loss of positions.
+    final prices = {for (final t in viewModel.tickers) t.symbol: t.price};
+
+    return RefreshIndicator(
+      onRefresh: viewModel.load, // pull down to refresh
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(8),
+        children: [
+          BalanceHeader(trading: trading),
+          ..._watchlist(context, viewModel, isOffline),
+          if (trading.pendingOrders.isNotEmpty) _heading('Pending orders'),
+          for (final order in trading.pendingOrders)
+            PendingOrderCard(
+              order: order,
+              onCancel: () => trading.cancelOrder(order),
+            ),
+          _heading('Open positions'),
+          if (trading.positions.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(8),
+              child: Text(
+                'Nothing yet. Tap a coin, then Buy / Sell.',
+                style: TextStyle(color: AppColors.mutedText),
+              ),
+            ),
+          ListView.builder(
+            // Sized to its content; the outer list does the scrolling.
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: trading.positions.length,
+            itemBuilder: (context, index) {
+              final position = trading.positions[index];
+              final price = prices[position.symbol];
+              return PositionCard(
+                position: position,
+                pnl: price == null
+                    ? null
+                    : trading.unrealisedPnl(position, price),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _heading(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
+      child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+    );
+  }
+
+  /// The coin cards, or a spinner or error while there are none.
+  List<Widget> _watchlist(
+    BuildContext context,
+    WatchlistViewModel viewModel,
+    bool isOffline,
+  ) {
     final tickers = viewModel.tickers;
 
     // Nothing to show yet: either still loading or the request failed.
     if (tickers.isEmpty) {
-      if (viewModel.error != null) {
-        return Center(
-          child: SingleChildScrollView(
-            child: ErrorMessage(
-              message: viewModel.error!,
-              onRetry: viewModel.load,
-            ),
+      return [
+        if (viewModel.error != null)
+          ErrorMessage(message: viewModel.error!, onRetry: viewModel.load)
+        else
+          const Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator()),
           ),
-        );
-      }
-      return const Center(child: CircularProgressIndicator());
+      ];
     }
 
     Widget card(BuildContext context, int index) {
@@ -71,47 +134,32 @@ class DreamScreen extends StatelessWidget {
     // Taller cards when the phone uses a large font size.
     final cardHeight = MediaQuery.textScalerOf(context).scale(88);
 
-    return RefreshIndicator(
-      onRefresh: viewModel.load, // pull down to refresh
-      child: Column(
-        children: [
-          // Offline already has its banner, so only show this when online.
-          if (viewModel.error != null && !isOffline)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                'Showing old prices. ${viewModel.error}',
-                style: const TextStyle(color: AppColors.lossCoral),
-              ),
-            ),
-          Expanded(
-            // Responsive: a list on phones, a grid on wide screens.
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth < 600) {
-                  return ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(8),
-                    itemExtent: cardHeight,
-                    itemCount: tickers.length,
-                    itemBuilder: card,
-                  );
-                }
-                return GridView.builder(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(8),
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 420,
-                    mainAxisExtent: cardHeight,
-                  ),
-                  itemCount: tickers.length,
-                  itemBuilder: card,
-                );
-              },
-            ),
+    return [
+      // Offline already has its banner, so only show this when online.
+      if (viewModel.error != null && !isOffline)
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text(
+            'Showing old prices. ${viewModel.error}',
+            style: const TextStyle(color: AppColors.lossCoral),
           ),
-        ],
+        ),
+      // Responsive: one column on phones, two on wide screens.
+      LayoutBuilder(
+        builder: (context, constraints) {
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: constraints.maxWidth < 600 ? 1 : 2,
+              mainAxisExtent: cardHeight,
+            ),
+            itemCount: tickers.length,
+            itemBuilder: card,
+          );
+        },
       ),
-    );
+    ];
   }
 }

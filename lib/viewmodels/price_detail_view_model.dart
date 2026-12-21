@@ -6,10 +6,11 @@ import '../repositories/market_repository.dart';
 
 /// State for the price detail screen of one coin.
 class PriceDetailViewModel extends ChangeNotifier {
-  PriceDetailViewModel(this._repository, this.symbol);
+  PriceDetailViewModel(this._repository, this.symbol, {this.onFreshPrices});
 
   final MarketRepository _repository;
   final String symbol;
+  final void Function(Map<String, double> prices)? onFreshPrices;
 
   Ticker? _ticker;
   List<Candle> _candles = [];
@@ -37,6 +38,7 @@ class PriceDetailViewModel extends ChangeNotifier {
       final results = await Future.wait<Object>([ticker, candles]);
       _ticker = results[0] as Ticker;
       _candles = results[1] as List<Candle>;
+      onFreshPrices?.call({symbol: _ticker!.price});
     } catch (e) {
       _error = e.toString();
     }

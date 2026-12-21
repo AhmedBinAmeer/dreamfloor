@@ -21,3 +21,21 @@ String formatPercent(double percent) {
 
 /// "BTCUSDT" -> "BTC".
 String coinName(String symbol) => symbol.replaceAll('USDT', '');
+
+/// Money always has two decimals: 100000 -> "100,000.00".
+String formatMoney(double amount) {
+  final parts = amount.toStringAsFixed(2).split('.');
+  final whole = parts[0].replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (match) => ',',
+  );
+  return '$whole.${parts[1]}';
+}
+
+/// Coins with up to eight decimals and no trailing zeros: 0.50000000 -> "0.5".
+String formatQuantity(double quantity) {
+  return quantity
+      .toStringAsFixed(8)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
+}

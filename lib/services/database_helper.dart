@@ -245,8 +245,10 @@ class DatabaseHelper {
   // Orders
 
   /// Returns the id SQLite gave the new row.
-  Future<int> insertOrder(Order o) async {
-    final db = await database;
+  Future<int> insertOrder(Order o) async => _insertOrder(await database, o);
+
+  // A DatabaseExecutor is either the database or a transaction.
+  Future<int> _insertOrder(DatabaseExecutor db, Order o) {
     return db.rawInsert(
       'INSERT INTO orders '
       '(symbol, side, type, quantity, price, createdAt, status) '
@@ -272,8 +274,9 @@ class DatabaseHelper {
     return rows.map(Order.fromJson).toList();
   }
 
-  Future<int> updateOrder(Order o) async {
-    final db = await database;
+  Future<int> updateOrder(Order o) async => _updateOrder(await database, o);
+
+  Future<int> _updateOrder(DatabaseExecutor db, Order o) {
     return db.rawUpdate(
       'UPDATE orders SET symbol = ?, side = ?, type = ?, quantity = ?, '
       'price = ?, createdAt = ?, status = ? WHERE id = ?',
@@ -293,6 +296,40 @@ class DatabaseHelper {
   Future<int> deleteOrder(int id) async {
     final db = await database;
     return db.rawDelete('DELETE FROM orders WHERE id = ?', [id]);
+  }
+
+  /// Saves an order with its effect on the wallet and position.
+  /// A transaction saves all of them or none, so they cannot get out of step.
+  Future<void> saveTrade(
+    Order order, {
+    Wallet? wallet,
+    Position? position,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      if (order.id == null) {
+        await _insertOrder(txn, order);
+      } else {
+        await _updateOrder(txn, order); // a pending order that has filled
+      }
+      if (wallet != null) {
+        await txn.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
+          wallet.balance,
+        ]);
+      }
+      if (position == null) return;
+      if (position.quantity == 0) {
+        await txn.rawDelete('DELETE FROM positions WHERE symbol = ?', [
+          position.symbol,
+        ]);
+      } else {
+        await txn.rawInsert(
+          'INSERT OR REPLACE INTO positions (symbol, quantity, averagePrice) '
+          'VALUES (?, ?, ?)',
+          [position.symbol, position.quantity, position.averagePrice],
+        );
+      }
+    });
   }
 
   // Positions (one per coin)

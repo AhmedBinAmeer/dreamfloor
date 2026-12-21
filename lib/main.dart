@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import 'app/routes.dart';
 import 'app/theme.dart';
 import 'repositories/market_repository.dart';
+import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
 import 'viewmodels/connectivity_view_model.dart';
+import 'viewmodels/trading_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
 
 Future<void> main() async {
@@ -22,6 +24,7 @@ Future<void> main() async {
     DreamfloorApp(
       marketRepository: MarketRepository(ApiClient.instance, database),
       connectivityService: ConnectivityService(),
+      tradingRepository: TradingRepository(database),
     ),
   );
 }
@@ -32,11 +35,13 @@ class DreamfloorApp extends StatelessWidget {
     super.key,
     required this.marketRepository,
     required this.connectivityService,
+    required this.tradingRepository,
   });
 
   // Passed in so tests can use fake ones instead of the internet.
   final MarketRepository marketRepository;
   final ConnectivityService connectivityService;
+  final TradingRepository tradingRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -47,9 +52,15 @@ class DreamfloorApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (context) => ConnectivityViewModel(connectivityService),
         ),
+        ChangeNotifierProvider(
+          create: (context) => TradingViewModel(tradingRepository)..load(),
+        ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(
-          create: (context) => WatchlistViewModel(context.read())..load(),
+          create: (context) => WatchlistViewModel(
+            context.read(),
+            onFreshPrices: context.read<TradingViewModel>().checkPendingOrders,
+          )..load(),
         ),
       ],
       child: MaterialApp(

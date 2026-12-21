@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dreamfloor/engine/trading_engine.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/candle.dart';
 import 'package:dreamfloor/models/order.dart';
@@ -7,7 +8,9 @@ import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
 import 'package:dreamfloor/models/ticker.dart';
 import 'package:dreamfloor/models/wallet.dart';
+import 'package:dreamfloor/repositories/trading_repository.dart';
 import 'package:dreamfloor/services/database_helper.dart';
+import 'package:dreamfloor/viewmodels/trading_view_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -153,5 +156,60 @@ void main() {
     expect((await db.fetchAlerts()).single.isActive, isFalse);
     await db.deleteAlert(id);
     expect(await db.fetchAlerts(), isEmpty);
+  });
+
+  test('a trade is saved in full and survives reopening', () async {
+    final repository = TradingRepository(db);
+    final engine = TradingEngine();
+    Future<void> trade(OrderSide side, double quantity) async {
+      await repository.saveTrade(
+        engine.placeOrder(
+          symbol: 'BTCUSDT',
+          side: side,
+          type: OrderType.market,
+          quantity: quantity,
+          marketPrice: 100,
+          wallet: await repository.loadWallet(),
+          position: (await repository.loadPositions())['BTCUSDT'],
+          pending: await repository.loadPendingOrders(),
+          now: DateTime(2026),
+        ),
+      );
+    }
+
+    await trade(OrderSide.buy, 10);
+    await db.close();
+    expect((await repository.loadWallet()).balance, closeTo(98999, 0.001));
+    expect((await repository.loadPositions())['BTCUSDT']!.quantity, 10);
+
+    await trade(OrderSide.sell, 10); // selling everything removes the row
+    expect(await repository.loadPositions(), isEmpty);
+    expect((await db.fetchOrders()).length, 2);
+  });
+
+  test('a pending order fills once when the price reaches it', () async {
+    final trading = TradingViewModel(TradingRepository(db));
+    await trading.load();
+    await trading.placeOrder(
+      symbol: 'BTCUSDT',
+      side: OrderSide.buy,
+      type: OrderType.limit,
+      quantity: 10,
+      marketPrice: 100,
+      limitPrice: 90,
+    );
+
+    await trading.checkPendingOrders({'BTCUSDT': 95}); // not reached yet
+    expect(trading.pendingOrders.length, 1);
+
+    // Two price updates at the same moment must not buy twice.
+    await Future.wait([
+      trading.checkPendingOrders({'BTCUSDT': 89}),
+      trading.checkPendingOrders({'BTCUSDT': 89}),
+    ]);
+    expect(trading.pendingOrders, isEmpty);
+    expect(trading.positions.single.quantity, 10);
+    expect(trading.wallet.balance, closeTo(100000 - 900.9, 0.001));
+    expect((await db.fetchOrders()).single.status, OrderStatus.filled);
   });
 }

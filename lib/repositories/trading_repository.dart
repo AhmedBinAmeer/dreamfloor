@@ -1,0 +1,47 @@
+import '../engine/trading_engine.dart';
+import '../models/order.dart';
+import '../models/position.dart';
+import '../models/wallet.dart';
+import '../services/database_helper.dart';
+
+/// Loads and saves the user's portfolio.
+class TradingRepository {
+  TradingRepository(this._db);
+
+  final DatabaseHelper _db;
+
+  Future<Wallet> loadWallet() async => await _db.fetchWallet() ?? Wallet();
+
+  /// Positions in a Map, so one coin's position is found by its symbol.
+  Future<Map<String, Position>> loadPositions() async {
+    return {for (final p in await _db.fetchPositions()) p.symbol: p};
+  }
+
+  Future<List<Order>> loadPendingOrders() async {
+    final orders = await _db.fetchOrders();
+    return orders.where((o) => o.status == OrderStatus.pending).toList();
+  }
+
+  Future<void> saveTrade(TradeResult trade) {
+    return _db.saveTrade(
+      trade.order,
+      wallet: trade.wallet,
+      position: trade.position,
+    );
+  }
+
+  Future<void> cancelOrder(Order order) async {
+    await _db.updateOrder(
+      Order(
+        id: order.id,
+        symbol: order.symbol,
+        side: order.side,
+        type: order.type,
+        quantity: order.quantity,
+        price: order.price,
+        createdAt: order.createdAt,
+        status: OrderStatus.cancelled,
+      ),
+    );
+  }
+}

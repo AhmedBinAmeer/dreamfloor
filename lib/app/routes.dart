@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../viewmodels/price_detail_view_model.dart';
+import '../viewmodels/trading_view_model.dart';
 import '../views/screens/home_screen.dart';
 import '../views/screens/kick_screen.dart';
 import '../views/screens/price_detail_screen.dart';
@@ -31,8 +32,11 @@ class AppRoutes {
       final symbol = ModalRoute.of(context)!.settings.arguments as String;
       // A new ViewModel each time; provider disposes it when we go back.
       return ChangeNotifierProvider(
-        create: (context) =>
-            PriceDetailViewModel(context.read(), symbol)..load(),
+        create: (context) => PriceDetailViewModel(
+          context.read(),
+          symbol,
+          onFreshPrices: context.read<TradingViewModel>().checkPendingOrders,
+        )..load(),
         child: const PriceDetailScreen(),
       );
     },

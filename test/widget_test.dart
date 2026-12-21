@@ -21,6 +21,7 @@ Widget app([
 ]) => DreamfloorApp(
   marketRepository: repository ?? FakeMarketRepository(),
   connectivityService: connectivity ?? FakeConnectivityService(),
+  tradingRepository: FakeTradingRepository(),
 );
 
 /// Starts the app and waits for the splash screen to finish.
@@ -145,5 +146,111 @@ void main() {
     expect(find.text('42,000.00'), findsOneWidget);
     expect(find.text('Offline - showing cached data'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('a confirmed buy shows up as a position', (tester) async {
+    await openHome(tester);
+    expect(find.text('100,000.00 USDT'), findsOneWidget);
+
+    await tester.tap(find.text('ETH')); // the fake price is 100
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Virtual money only. Not financial advice.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Buy / Sell'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('amount')), '1001');
+    await tester.pumpAndSettle();
+    expect(find.text('Quantity: 10 ETH'), findsOneWidget);
+    expect(find.text('Fee (0.1%): 1.00 USDT'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Review order'));
+    await tester.tap(find.text('Review order'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bought 10 ETH'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('98,999.00 USDT'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('10 ETH'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('10 ETH'), findsOneWidget);
+  });
+
+  testWidgets('Buy / Sell is disabled while offline', (tester) async {
+    await tester.pumpWidget(app(null, FakeConnectivityService(online: false)));
+    await finishSplash(tester);
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('a limit order waits as pending and can be cancelled', (
+    tester,
+  ) async {
+    await openHome(tester);
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buy / Sell'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Limit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('limit')), '50');
+    await tester.enterText(find.byKey(const Key('amount')), '1001');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Review order'));
+    await tester.tap(find.text('Review order'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // 20 coins at 50 plus the fee is held, but not yet spent.
+    expect(find.text('100,000.00 USDT'), findsOneWidget);
+    expect(find.text('1,001.00 held for pending orders'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Cancel'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pending orders'), findsNothing);
+  });
+
+  testWidgets('the dialog says a met limit fills at the current price', (
+    tester,
+  ) async {
+    await openHome(tester);
+    await tester.tap(find.text('ETH')); // the fake price is 100
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buy / Sell'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Limit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('limit')), '120');
+    await tester.enterText(find.byKey(const Key('amount')), '1001');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Review order'));
+    await tester.tap(find.text('Review order'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Limit already met: fills now at 100.00 USDT'),
+      findsOneWidget,
+    );
   });
 }
