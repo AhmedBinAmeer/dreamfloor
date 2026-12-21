@@ -8,7 +8,9 @@ import '../viewmodels/price_detail_view_model.dart';
 import '../views/screens/backtest_results_screen.dart';
 import '../views/screens/home_screen.dart';
 import '../views/screens/kick_screen.dart';
+import '../views/screens/login_screen.dart';
 import '../views/screens/price_detail_screen.dart';
+import '../views/screens/register_screen.dart';
 import '../views/screens/settings_screen.dart';
 import '../views/screens/splash_screen.dart';
 import '../views/screens/strategy_form_screen.dart';
@@ -20,6 +22,8 @@ import 'route_guard.dart';
 class AppRoutes {
   static const splash = '/';
   static const home = '/home';
+  static const login = '/login';
+  static const register = '/register';
   static const totem = '/totem';
   static const kick = '/kick';
   static const settings = '/settings';
@@ -31,6 +35,8 @@ class AppRoutes {
   static Map<String, WidgetBuilder> get routes => {
     splash: (context) => const SplashScreen(),
     home: (context) => const RouteGuard(child: HomeScreen()),
+    login: (context) => const GuestGuard(child: LoginScreen()),
+    register: (context) => const GuestGuard(child: RegisterScreen()),
     totem: (context) => const RouteGuard(child: TotemScreen()),
     kick: (context) => const RouteGuard(child: KickScreen()),
     settings: (context) => const RouteGuard(child: SettingsScreen()),

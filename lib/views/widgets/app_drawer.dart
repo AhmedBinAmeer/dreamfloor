@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../viewmodels/auth_view_model.dart';
+import 'logout_dialog.dart';
 
 /// Side menu for the screens that are not in the bottom bar.
 class AppDrawer extends StatelessWidget {
@@ -21,6 +24,18 @@ class AppDrawer extends StatelessWidget {
           _item(context, Icons.school, 'Totem', AppRoutes.totem),
           _item(context, Icons.notifications, 'The Kick', AppRoutes.kick),
           _item(context, Icons.settings, 'Settings', AppRoutes.settings),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Logout'),
+            onTap: () {
+              // Read these first: closing the drawer removes its context.
+              final navigator = Navigator.of(context);
+              final auth = context.read<AuthViewModel>();
+              navigator.pop(); // close the drawer
+              confirmLogout(navigator, auth);
+            },
+          ),
         ],
       ),
     );

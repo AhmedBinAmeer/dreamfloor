@@ -1,0 +1,155 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme.dart';
+
+/// The layout and fields shared by the Login and Register screens.
+class AuthForm extends StatelessWidget {
+  const AuthForm({
+    super.key,
+    required this.formKey,
+    required this.title,
+    required this.fields,
+    required this.submitLabel,
+    required this.onSubmit,
+    required this.switchLabel,
+    required this.onSwitch,
+    required this.isBusy,
+    this.error,
+  });
+
+  final GlobalKey<FormState> formKey; // used to run all the validators
+  final String title;
+  final List<Widget> fields;
+  final String submitLabel;
+  final VoidCallback onSubmit;
+  final String switchLabel; // the link to the other screen
+  final VoidCallback onSwitch;
+  final bool isBusy; // shows a spinner and disables the buttons
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          // Scrolls when the keyboard covers part of the screen.
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Form(
+                key: formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Image.asset('assets/images/logo_icon.png', height: 88),
+                    const SizedBox(height: 16),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 24),
+                    for (final field in fields) ...[
+                      field,
+                      const SizedBox(height: 12),
+                    ],
+                    if (error != null)
+                      Text(
+                        error!,
+                        style: const TextStyle(color: AppColors.lossCoral),
+                      ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: isBusy ? null : onSubmit,
+                      child: isBusy
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(submitLabel),
+                    ),
+                    TextButton(
+                      onPressed: isBusy ? null : onSwitch,
+                      child: Text(switchLabel),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An email box that checks the format.
+class EmailField extends StatelessWidget {
+  const EmailField({super.key, required this.controller});
+
+  final TextEditingController controller;
+
+  static final _format = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.emailAddress,
+      textInputAction: TextInputAction.next,
+      autocorrect: false,
+      decoration: const InputDecoration(labelText: 'Email'),
+      validator: (value) =>
+          _format.hasMatch((value ?? '').trim()) ? null : 'Enter a valid email',
+    );
+  }
+}
+
+/// A hidden password box with a button to show what was typed.
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.validator,
+    this.label = 'Password',
+    this.onSubmitted, // null means "move to the next box"
+  });
+
+  final TextEditingController controller;
+  final FormFieldValidator<String> validator;
+  final String label;
+  final VoidCallback? onSubmitted;
+
+  /// Firebase needs at least six characters.
+  static String? checkLength(String? value) =>
+      (value ?? '').length < 6 ? 'At least 6 characters' : null;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  bool _hidden = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: widget.controller,
+      obscureText: _hidden,
+      textInputAction: widget.onSubmitted == null
+          ? TextInputAction.next
+          : TextInputAction.done,
+      onFieldSubmitted: (_) => widget.onSubmitted?.call(),
+      decoration: InputDecoration(
+        labelText: widget.label,
+        suffixIcon: IconButton(
+          tooltip: _hidden ? 'Show password' : 'Hide password',
+          icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
+          onPressed: () => setState(() => _hidden = !_hidden),
+        ),
+      ),
+      validator: widget.validator,
+    );
+  }
+}

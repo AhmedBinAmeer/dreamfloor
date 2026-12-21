@@ -118,6 +118,12 @@ class FirebaseService {
     return _user(uid).collection('strategies').doc(id).delete();
   }
 
+  /// Uploads writes that were still waiting when the app was last closed.
+  /// Firestore keeps them on the phone, but only sends them once it is in use.
+  Future<void> sendPendingWrites() async {
+    if (isReady) await FirebaseFirestore.instance.waitForPendingWrites();
+  }
+
   // ---------- Errors ----------
 
   /// Runs a Firebase call and turns its errors into readable messages.

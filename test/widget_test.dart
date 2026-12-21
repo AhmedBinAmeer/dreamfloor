@@ -1,3 +1,4 @@
+import 'package:dreamfloor/app/routes.dart';
 import 'package:dreamfloor/engine/backtest_engine.dart';
 import 'package:dreamfloor/main.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
@@ -67,6 +68,88 @@ void main() {
     expect(find.byType(BottomNavigationBar), findsOneWidget);
   });
 
+  testWidgets('a saved session restarts the waiting uploads', (tester) async {
+    final account = FakeAccountRepository();
+    await tester.pumpWidget(app(null, null, null, null, account));
+    await finishSplash(tester);
+    expect(account.resumed, 1);
+  });
+
+  testWidgets('register checks that the passwords match', (tester) async {
+    final account = FakeAccountRepository(signedIn: false);
+    await tester.pumpWidget(app(null, null, null, null, account));
+    await finishSplash(tester);
+    await tester.tap(find.text('New here? Create an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create your account'), findsOneWidget);
+
+    Future<void> submit(String confirm) async {
+      await tester.enterText(find.byKey(const Key('confirm')), confirm);
+      final button = find.widgetWithText(FilledButton, 'Create account');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byKey(const Key('name')), 'Sara');
+    await tester.enterText(find.byKey(const Key('email')), 'sara@example.com');
+    await tester.enterText(find.byKey(const Key('password')), 'secret1');
+    await submit('secret2');
+    expect(find.text('Passwords do not match'), findsOneWidget);
+    expect(account.currentUser, isNull);
+
+    await submit('secret1');
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
+    // Register was closed, so there is nothing to go back to.
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    expect(navigator.canPop(), isFalse);
+  });
+
+  testWidgets('register can go back to login', (tester) async {
+    await tester.pumpWidget(
+      app(null, null, null, null, FakeAccountRepository(signedIn: false)),
+    );
+    await finishSplash(tester);
+    await tester.tap(find.text('New here? Create an account'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('I already have an account'));
+    await tester.tap(find.text('I already have an account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('a signed-in user skips login and register', (tester) async {
+    await openHome(tester);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    for (final route in [AppRoutes.login, AppRoutes.register]) {
+      navigator.pushNamed(route);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomNavigationBar), findsOneWidget);
+      expect(navigator.canPop(), isFalse);
+    }
+  });
+
+  testWidgets('Logout in the drawer asks, then shows login', (tester) async {
+    await openHome(tester);
+    Future<void> chooseLogout() async {
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Logout'));
+      await tester.pumpAndSettle();
+    }
+
+    await chooseLogout();
+    await tester.tap(find.text('Stay'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
+
+    await chooseLogout();
+    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+  });
+
   testWidgets('signing out goes back to the login screen', (tester) async {
     await openHome(tester);
     await tester.tap(find.byTooltip('Open navigation menu'));
@@ -75,9 +158,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ali@example.com'), findsOneWidget);
 
-    await tester.tap(find.text('Sign out'));
+    await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.byType(BottomNavigationBar), findsNothing);

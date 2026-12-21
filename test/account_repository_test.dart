@@ -55,6 +55,9 @@ class FakeCloud implements FirebaseService {
   Future<void> saveProfile(AppUser user) async {}
 
   @override
+  Future<void> sendPendingWrites() async {}
+
+  @override
   Future<AppUser> register(String name, String email, String password) =>
       throw UnimplementedError();
 

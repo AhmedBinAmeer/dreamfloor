@@ -242,6 +242,11 @@ class FakeAccountRepository implements AccountRepository {
   @override
   Future<void> signOut() async => currentUser = null;
 
+  int resumed = 0; // times the waiting uploads were restarted
+
+  @override
+  void resumeUploads() => resumed++;
+
   @override
   Future<bool> isRestored(AppUser user) async => true;
 

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../viewmodels/auth_view_model.dart';
 import '../views/screens/login_screen.dart';
+import 'routes.dart';
 
 /// Wraps a protected screen: it is only built for a signed-in user.
 /// watch() rebuilds the guard when that changes, so logging in or out swaps
@@ -20,5 +21,29 @@ class RouteGuard extends StatelessWidget {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return const LoginScreen();
+  }
+}
+
+/// The opposite guard, for Login and Register: a signed-in user skips them.
+class GuestGuard extends StatelessWidget {
+  const GuestGuard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.watch<AuthViewModel>().isSignedIn) return child;
+    // Navigating is not allowed during a build, so do it just after.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      final navigator = Navigator.of(context);
+      if (navigator.canPop()) {
+        // Remove this screen, so Back cannot return to it.
+        navigator.popUntil((route) => route.isFirst);
+      } else {
+        navigator.pushReplacementNamed(AppRoutes.home);
+      }
+    });
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
   }
 }

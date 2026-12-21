@@ -64,6 +64,9 @@ class AccountRepository implements CloudSync {
 
   // ---------- Uploads after a change ----------
 
+  /// Called at start up, to finish uploads left over from being offline.
+  void resumeUploads() => _upload(_firebase.sendPendingWrites);
+
   @override
   Future<void> portfolioChanged() async {
     final uid = await _syncingUid();

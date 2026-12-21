@@ -30,6 +30,7 @@ class AuthViewModel extends ChangeNotifier {
     if (saved != null) {
       if (await _account.isRestored(saved)) {
         _user = saved;
+        _account.resumeUploads();
       } else {
         // The app was closed half way through a login, so finish it.
         await _enter(() async => saved);
