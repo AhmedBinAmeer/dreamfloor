@@ -1,12 +1,11 @@
 /// How much of one coin the user owns and what they paid on average.
 class Position {
   Position({
-    required String symbol,
-    required double quantity,
-    required double averagePrice,
-  }) : _symbol = symbol,
-       _quantity = quantity,
-       _averagePrice = averagePrice {
+    required this._symbol,
+    required this._quantity,
+    required this._averagePrice,
+  }) {
+    // "this._symbol" sets the private field; callers still write "symbol:".
     if (quantity < 0 || averagePrice < 0) {
       throw ArgumentError('A position cannot be negative.');
     }

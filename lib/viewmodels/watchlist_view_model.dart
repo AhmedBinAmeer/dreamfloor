@@ -1,0 +1,34 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/ticker.dart';
+import '../repositories/market_repository.dart';
+
+/// State for The Dream tab: the coin list, a loading flag and an error message.
+class WatchlistViewModel extends ChangeNotifier {
+  WatchlistViewModel(this._repository);
+
+  final MarketRepository _repository;
+
+  List<Ticker> _tickers = [];
+  bool _isLoading = false;
+  String? _error;
+
+  List<Ticker> get tickers => _tickers;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+
+  Future<void> load() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners(); // tells the screen to rebuild (show the spinner)
+
+    try {
+      _tickers = await _repository.fetchWatchlist();
+    } catch (e) {
+      _error = e.toString(); // any older prices stay on screen
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  }
+}

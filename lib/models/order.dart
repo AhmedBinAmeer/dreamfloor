@@ -9,20 +9,15 @@ enum OrderStatus { pending, filled, cancelled }
 /// getters but cannot change them.
 class Order {
   Order({
-    required String symbol,
-    required OrderSide side,
-    required OrderType type,
-    required double quantity,
-    required double price,
-    required DateTime createdAt,
-    OrderStatus status = OrderStatus.pending,
-  }) : _symbol = symbol,
-       _side = side,
-       _type = type,
-       _quantity = quantity,
-       _price = price,
-       _createdAt = createdAt,
-       _status = status {
+    required this._symbol,
+    required this._side,
+    required this._type,
+    required this._quantity,
+    required this._price,
+    required this._createdAt,
+    this._status = OrderStatus.pending,
+  }) {
+    // "this._symbol" sets the private field; callers still write "symbol:".
     if (quantity <= 0 || price <= 0) {
       throw ArgumentError('Quantity and price must be more than zero.');
     }

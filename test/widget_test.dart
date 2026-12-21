@@ -1,6 +1,9 @@
 import 'package:dreamfloor/main.dart';
+import 'package:dreamfloor/views/screens/price_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_market_repository.dart';
 
 /// Moves the fake clock past the splash screen. Tests never draw real frames,
 /// so the splash first hits its 5 s timeout and then waits its 2 s.
@@ -10,15 +13,19 @@ Future<void> finishSplash(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The app with made-up prices, so tests never use the internet.
+Widget app([FakeMarketRepository? repository]) =>
+    DreamfloorApp(marketRepository: repository ?? FakeMarketRepository());
+
 /// Starts the app and waits for the splash screen to finish.
 Future<void> openHome(WidgetTester tester) async {
-  await tester.pumpWidget(const DreamfloorApp());
+  await tester.pumpWidget(app());
   await finishSplash(tester);
 }
 
 void main() {
   testWidgets('splash shows the logo and then opens home', (tester) async {
-    await tester.pumpWidget(const DreamfloorApp());
+    await tester.pumpWidget(app());
     final splashLogo = find.bySemanticsLabel('Dreamfloor logo');
     expect(splashLogo, findsOneWidget);
     expect(find.byType(BottomNavigationBar), findsNothing);
@@ -31,7 +38,7 @@ void main() {
   testWidgets('bottom bar switches between the four tabs', (tester) async {
     await openHome(tester);
     final tabs = {
-      'The Dream': 'Paper trading',
+      'The Dream': 'Virtual money only. Not financial advice.',
       'Deeper Level': 'Backtesting',
       'The Architect': 'Strategy builder',
       'Reality Check': 'Portfolio and results',
@@ -64,5 +71,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(BottomNavigationBar), findsOneWidget);
     }
+  });
+
+  testWidgets('watchlist shows five coins and opens the detail', (
+    tester,
+  ) async {
+    await openHome(tester);
+    for (final name in ['BTC', 'ETH', 'BNB', 'SOL', 'XRP']) {
+      expect(find.text(name), findsOneWidget);
+    }
+
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PriceDetailScreen), findsOneWidget);
+    expect(find.text('ETH / USDT'), findsOneWidget);
+    expect(find.text('24h high'), findsOneWidget);
+  });
+
+  testWidgets('a failed request shows a retry button that works', (
+    tester,
+  ) async {
+    final repository = FakeMarketRepository()..fail = true;
+    await tester.pumpWidget(app(repository));
+    await finishSplash(tester);
+    expect(find.text('No connection'), findsOneWidget);
+
+    repository.fail = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('BTC'), findsOneWidget);
   });
 }
