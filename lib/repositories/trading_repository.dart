@@ -3,12 +3,14 @@ import '../models/order.dart';
 import '../models/position.dart';
 import '../models/wallet.dart';
 import '../services/database_helper.dart';
+import 'cloud_sync.dart';
 
 /// Loads and saves the user's portfolio.
 class TradingRepository {
-  TradingRepository(this._db);
+  TradingRepository(this._db, {this.cloud});
 
   final DatabaseHelper _db;
+  final CloudSync? cloud; // null means keep the data on this phone only
 
   Future<Wallet> loadWallet() async => await _db.fetchWallet() ?? Wallet();
 
@@ -22,12 +24,13 @@ class TradingRepository {
     return orders.where((o) => o.status == OrderStatus.pending).toList();
   }
 
-  Future<void> saveTrade(TradeResult trade) {
-    return _db.saveTrade(
+  Future<void> saveTrade(TradeResult trade) async {
+    await _db.saveTrade(
       trade.order,
       wallet: trade.wallet,
       position: trade.position,
     );
+    await cloud?.portfolioChanged();
   }
 
   Future<void> cancelOrder(Order order) async {

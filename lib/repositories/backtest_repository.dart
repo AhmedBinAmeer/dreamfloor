@@ -3,10 +3,13 @@ import '../models/candle.dart';
 import '../models/strategy_config.dart';
 import '../services/api_client.dart';
 import '../services/database_helper.dart';
+import 'cloud_sync.dart';
 
 /// Saved strategies and historical candles.
 class BacktestRepository {
-  BacktestRepository(this._api, this._db);
+  BacktestRepository(this._api, this._db, {this.cloud});
+
+  final CloudSync? cloud; // null means keep strategies on this phone only
 
   final ApiClient _api;
   final DatabaseHelper _db;
@@ -18,14 +21,26 @@ class BacktestRepository {
 
   /// Inserts a new strategy, or updates one that already has an id.
   Future<void> saveStrategy(StrategyConfig strategy) async {
-    if (strategy.id == null) {
-      await _db.insertStrategy(strategy);
+    var id = strategy.id;
+    if (id == null) {
+      id = await _db.insertStrategy(strategy);
     } else {
       await _db.updateStrategy(strategy);
     }
+    final saved = await _find(id);
+    if (saved != null) await cloud?.strategySaved(saved);
   }
 
-  Future<void> deleteStrategy(int id) async => _db.deleteStrategy(id);
+  Future<void> deleteStrategy(int id) async {
+    final strategy = await _find(id); // look it up before it is gone
+    await _db.deleteStrategy(id);
+    if (strategy != null) await cloud?.strategyDeleted(strategy);
+  }
+
+  Future<StrategyConfig?> _find(int id) async {
+    final all = await _db.fetchStrategies();
+    return all.where((s) => s.id == id).firstOrNull;
+  }
 
   /// Finished candles from [from] up to [to], oldest first. Downloads them in
   /// pages; without internet it uses the cache if that covers the whole range.

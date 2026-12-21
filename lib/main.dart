@@ -1,16 +1,21 @@
+import 'package:firebase_core/firebase_core.dart' show Firebase;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'app/routes.dart';
 import 'app/theme.dart';
+import 'firebase_options.dart';
+import 'repositories/account_repository.dart';
 import 'repositories/backtest_repository.dart';
 import 'repositories/market_repository.dart';
 import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
+import 'services/firebase_service.dart';
 import 'services/price_socket.dart';
 import 'viewmodels/architect_view_model.dart';
+import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
@@ -26,12 +31,32 @@ Future<void> main() async {
   final database = DatabaseHelper.instance;
   await database.database;
 
+  var firebaseReady = true;
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    // The app still starts, and the login screen says what is wrong.
+    firebaseReady = false;
+    debugPrint('Firebase did not start: $e');
+  }
+  final account = AccountRepository(
+    FirebaseService(isReady: firebaseReady),
+    database,
+  );
+
   runApp(
     DreamfloorApp(
       marketRepository: MarketRepository(ApiClient.instance, database),
       connectivityService: ConnectivityService(),
-      tradingRepository: TradingRepository(database),
-      backtestRepository: BacktestRepository(ApiClient.instance, database),
+      accountRepository: account,
+      tradingRepository: TradingRepository(database, cloud: account),
+      backtestRepository: BacktestRepository(
+        ApiClient.instance,
+        database,
+        cloud: account,
+      ),
       priceSocket: PriceSocket(MarketRepository.watchlist),
     ),
   );
@@ -46,6 +71,7 @@ class DreamfloorApp extends StatelessWidget {
     required this.tradingRepository,
     required this.priceSocket,
     required this.backtestRepository,
+    required this.accountRepository,
     this.backtestRunner,
   });
 
@@ -55,6 +81,7 @@ class DreamfloorApp extends StatelessWidget {
   final TradingRepository tradingRepository;
   final PriceSocket priceSocket;
   final BacktestRepository backtestRepository;
+  final AccountRepository accountRepository;
   final BacktestRunner? backtestRunner; // null means use an isolate
 
   @override
@@ -83,6 +110,20 @@ class DreamfloorApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (context) =>
               DeeperLevelViewModel(backtestRepository, runner: backtestRunner),
+        ),
+        // Comes after the two view models it reloads at login.
+        ChangeNotifierProvider(
+          create: (context) {
+            final trading = context.read<TradingViewModel>();
+            final architect = context.read<ArchitectViewModel>();
+            return AuthViewModel(
+              accountRepository,
+              restoreData: (restore) async {
+                await trading.replaceData(restore);
+                await architect.load();
+              },
+            )..start();
+          },
         ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(

@@ -27,7 +27,15 @@ class DatabaseHelper {
   Future<Database> _open() async {
     final path = join(await getDatabasesPath(), fileName);
     // onCreate only runs when the file does not exist yet (first launch).
-    return openDatabase(path, version: 1, onCreate: _createTables);
+    // onUpgrade runs when an older install has a lower version number.
+    return openDatabase(
+      path,
+      version: 2,
+      onCreate: _createTables,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await _createAccountTable(db);
+      },
+    );
   }
 
   Future<void> close() async {
@@ -101,10 +109,21 @@ class DatabaseHelper {
         createdAt INTEGER NOT NULL
       )''');
 
+    await _createAccountTable(db);
+
     // First launch: give the user their virtual money.
     await db.rawInsert('INSERT INTO wallet (id, balance) VALUES (1, ?)', [
       Wallet.startingBalance,
     ]);
+  }
+
+  // Added in version 2: whose data this is (one row at most).
+  Future<void> _createAccountTable(Database db) {
+    return db.execute('''
+      CREATE TABLE account (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        ownerUid TEXT NOT NULL
+      )''');
   }
 
   // ---------- DML ----------
@@ -463,5 +482,86 @@ class DatabaseHelper {
   Future<int> deleteAlert(int id) async {
     final db = await database;
     return db.rawDelete('DELETE FROM alerts WHERE id = ?', [id]);
+  }
+
+  // Account: used when someone logs in
+
+  Future<String?> fetchOwner() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT ownerUid FROM account WHERE id = 1');
+    return rows.isEmpty ? null : rows.first['ownerUid'] as String;
+  }
+
+  Future<void> saveOwner(String uid) async {
+    final db = await database;
+    await db.rawInsert(
+      'INSERT OR REPLACE INTO account (id, ownerUid) VALUES (1, ?)',
+      [uid],
+    );
+  }
+
+  /// Removes everything that belongs to the previous user. Cached market data
+  /// stays, because it is the same for everyone.
+  Future<void> clearUserData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.rawDelete('DELETE FROM orders');
+      await txn.rawDelete('DELETE FROM positions');
+      await txn.rawDelete('DELETE FROM strategies');
+      await txn.rawDelete('DELETE FROM alerts');
+      await txn.rawDelete('DELETE FROM account');
+      await txn.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
+        Wallet.startingBalance,
+      ]);
+    });
+  }
+
+  /// Replaces the wallet and positions with the copy from the cloud.
+  Future<void> replacePortfolio(Wallet wallet, List<Position> positions) async {
+    String describe(Wallet w, List<Position> list) =>
+        '${w.balance} ${list.map((p) => '${p.toJson()}').toList()..sort()}';
+    final before = describe(
+      await fetchWallet() ?? Wallet(),
+      await fetchPositions(),
+    );
+    final changed = describe(wallet, positions) != before;
+
+    final db = await database;
+    await db.transaction((txn) async {
+      // Waiting orders were checked against the old numbers, so cancel them.
+      if (changed) {
+        await txn.rawUpdate('UPDATE orders SET status = ? WHERE status = ?', [
+          OrderStatus.cancelled.name,
+          OrderStatus.pending.name,
+        ]);
+      }
+      await txn.rawInsert(
+        'INSERT OR REPLACE INTO wallet (id, balance) VALUES (1, ?)',
+        [wallet.balance],
+      );
+      await txn.rawDelete('DELETE FROM positions');
+      for (final p in positions) {
+        await txn.rawInsert(
+          'INSERT INTO positions (symbol, quantity, averagePrice) '
+          'VALUES (?, ?, ?)',
+          [p.symbol, p.quantity, p.averagePrice],
+        );
+      }
+    });
+  }
+
+  Future<void> replaceStrategies(List<StrategyConfig> strategies) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.rawDelete('DELETE FROM strategies');
+      for (final s in strategies) {
+        final row = s.toJson();
+        await txn.rawInsert(
+          'INSERT INTO strategies (name, type, params, createdAt) '
+          'VALUES (?, ?, ?, ?)',
+          [row['name'], row['type'], row['params'], row['createdAt']],
+        );
+      }
+    });
   }
 }

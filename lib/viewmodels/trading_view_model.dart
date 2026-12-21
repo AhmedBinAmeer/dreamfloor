@@ -95,6 +95,14 @@ class TradingViewModel extends ChangeNotifier {
 
   Future<void> load() => _oneAtATime(_reload);
 
+  /// Lets the login swap the stored portfolio while no trade can run.
+  Future<void> replaceData(Future<void> Function() change) {
+    return _oneAtATime(() async {
+      await change();
+      await _reload();
+    });
+  }
+
   Future<void> _reload() async {
     _wallet = await _repository.loadWallet();
     _positions = await _repository.loadPositions();

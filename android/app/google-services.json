@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "744808319252",
+    "project_id": "dreamfloor-9ce08",
+    "storage_bucket": "dreamfloor-9ce08.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:744808319252:android:9655c2ba5b9033d3b35a01",
+        "android_client_info": {
+          "package_name": "dev.ironix.dreamfloor"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZsNkcfrJ-5VP7kmBZlRlwzxm8sleh0mY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

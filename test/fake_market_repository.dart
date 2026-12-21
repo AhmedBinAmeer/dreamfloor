@@ -2,6 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dreamfloor/engine/trading_engine.dart';
+import 'package:dreamfloor/models/app_user.dart';
+import 'package:dreamfloor/repositories/account_repository.dart';
+import 'package:dreamfloor/repositories/cloud_sync.dart';
+import 'package:dreamfloor/services/firebase_service.dart';
 import 'package:dreamfloor/models/candle.dart';
 import 'package:dreamfloor/models/order.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
@@ -96,6 +100,9 @@ class FakeConnectivityService implements ConnectivityService {
 
 /// Keeps the portfolio in memory instead of SQLite.
 class FakeTradingRepository implements TradingRepository {
+  @override
+  CloudSync? get cloud => null;
+
   Wallet wallet = Wallet();
   final Map<String, Position> positions = {};
   final List<Order> pending = [];
@@ -162,6 +169,9 @@ class FakeSocketServer {
 
 /// Strategies in memory, and made-up history: prices that rise every candle.
 class FakeBacktestRepository implements BacktestRepository {
+  @override
+  CloudSync? get cloud => null;
+
   final List<StrategyConfig> strategies = [];
   var _nextId = 1;
 
@@ -205,4 +215,45 @@ class FakeBacktestRepository implements BacktestRepository {
         ),
     ];
   }
+}
+
+/// An account that is already signed in unless a test says otherwise.
+class FakeAccountRepository implements AccountRepository {
+  FakeAccountRepository({bool signedIn = true})
+    : currentUser = signedIn ? _ali : null;
+
+  static const _ali = AppUser(uid: 'u1', email: 'ali@example.com', name: 'Ali');
+
+  @override
+  AppUser? currentUser;
+
+  @override
+  Future<AppUser> signIn(String email, String password) async {
+    if (password != 'secret1') {
+      throw AccountException('Wrong email or password.');
+    }
+    return currentUser = _ali;
+  }
+
+  @override
+  Future<AppUser> register(String name, String email, String password) async =>
+      currentUser = AppUser(uid: 'u2', email: email, name: name);
+
+  @override
+  Future<void> signOut() async => currentUser = null;
+
+  @override
+  Future<bool> isRestored(AppUser user) async => true;
+
+  @override
+  Future<void> restore(AppUser user) async {}
+
+  @override
+  Future<void> portfolioChanged() async {}
+
+  @override
+  Future<void> strategySaved(StrategyConfig strategy) async {}
+
+  @override
+  Future<void> strategyDeleted(StrategyConfig strategy) async {}
 }

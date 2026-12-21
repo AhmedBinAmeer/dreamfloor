@@ -13,6 +13,7 @@ import '../views/screens/settings_screen.dart';
 import '../views/screens/splash_screen.dart';
 import '../views/screens/strategy_form_screen.dart';
 import '../views/screens/totem_screen.dart';
+import 'route_guard.dart';
 
 /// Every named route in the app. Screens call
 /// Navigator.pushNamed(context, AppRoutes.totem) instead of building pages.
@@ -29,28 +30,34 @@ class AppRoutes {
   // Maps each route name to the function that builds its screen.
   static Map<String, WidgetBuilder> get routes => {
     splash: (context) => const SplashScreen(),
-    home: (context) => const HomeScreen(),
-    totem: (context) => const TotemScreen(),
-    kick: (context) => const KickScreen(),
-    settings: (context) => const SettingsScreen(),
+    home: (context) => const RouteGuard(child: HomeScreen()),
+    totem: (context) => const RouteGuard(child: TotemScreen()),
+    kick: (context) => const RouteGuard(child: KickScreen()),
+    settings: (context) => const RouteGuard(child: SettingsScreen()),
     // No argument means a new strategy.
-    strategy: (context) => StrategyFormScreen(
-      existing: ModalRoute.of(context)!.settings.arguments as StrategyConfig?,
+    strategy: (context) => RouteGuard(
+      child: StrategyFormScreen(
+        existing: ModalRoute.of(context)!.settings.arguments as StrategyConfig?,
+      ),
     ),
-    results: (context) => BacktestResultsScreen(
-      result: ModalRoute.of(context)!.settings.arguments as BacktestResult,
+    results: (context) => RouteGuard(
+      child: BacktestResultsScreen(
+        result: ModalRoute.of(context)!.settings.arguments as BacktestResult,
+      ),
     ),
     priceDetail: (context) {
       // Read the argument that was passed to pushNamed.
       final symbol = ModalRoute.of(context)!.settings.arguments as String;
       // A new ViewModel each time; provider disposes it when we go back.
-      return ChangeNotifierProvider(
-        create: (context) => PriceDetailViewModel(
-          context.read(),
-          symbol,
-          live: context.read<LivePriceViewModel>(),
-        )..load(),
-        child: const PriceDetailScreen(),
+      return RouteGuard(
+        child: ChangeNotifierProvider(
+          create: (context) => PriceDetailViewModel(
+            context.read(),
+            symbol,
+            live: context.read<LivePriceViewModel>(),
+          )..load(),
+          child: const PriceDetailScreen(),
+        ),
       );
     },
   };

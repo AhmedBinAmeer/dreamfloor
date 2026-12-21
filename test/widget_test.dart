@@ -24,7 +24,9 @@ Widget app([
   FakeConnectivityService? connectivity,
   FakeSocketServer? server,
   FakeBacktestRepository? backtests,
+  FakeAccountRepository? account,
 ]) => DreamfloorApp(
+  accountRepository: account ?? FakeAccountRepository(),
   backtestRepository: backtests ?? FakeBacktestRepository(),
   // Isolates do not finish under the test clock, so run it directly.
   backtestRunner: (request) async => runBacktest(request),
@@ -41,6 +43,46 @@ Future<void> openHome(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('the guard asks for a login and then opens home', (tester) async {
+    final account = FakeAccountRepository(signedIn: false);
+    await tester.pumpWidget(app(null, null, null, null, account));
+    await finishSplash(tester);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+
+    // An empty form is stopped by the validators.
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('email')), 'ali@example.com');
+    await tester.enterText(find.byKey(const Key('password')), 'wrong-one');
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong email or password.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('password')), 'secret1');
+    await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
+  });
+
+  testWidgets('signing out goes back to the login screen', (tester) async {
+    await openHome(tester);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('ali@example.com'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+  });
+
   testWidgets('splash shows the logo and then opens home', (tester) async {
     await tester.pumpWidget(app());
     final splashLogo = find.bySemanticsLabel('Dreamfloor logo');
