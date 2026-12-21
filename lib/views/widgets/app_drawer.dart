@@ -16,13 +16,7 @@ class AppDrawer extends StatelessWidget {
         children: [
           const DrawerHeader(
             decoration: BoxDecoration(color: AppColors.dreamPurple),
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: Text(
-                'Dreamfloor',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-              ),
-            ),
+            child: Align(alignment: Alignment.bottomLeft, child: _Wordmark()),
           ),
           _item(context, Icons.school, 'Totem', AppRoutes.totem),
           _item(context, Icons.notifications, 'The Kick', AppRoutes.kick),
@@ -46,6 +40,42 @@ class AppDrawer extends StatelessWidget {
         Navigator.pop(context); // close the drawer first
         Navigator.pushNamed(context, route); // then open the screen
       },
+    );
+  }
+}
+
+/// The logo icon beside the two-colour "Dreamfloor" name.
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Image.asset('assets/images/logo_icon.png', height: 48),
+        const SizedBox(width: 12),
+        // Flexible + scaleDown shrinks the name instead of overflowing when
+        // the phone uses a large font size.
+        const Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            // Text.rich lets one line of text use more than one colour.
+            child: Text.rich(
+              TextSpan(
+                text: 'Dream',
+                style: TextStyle(color: AppColors.lightText),
+                children: [
+                  TextSpan(
+                    text: 'floor',
+                    style: TextStyle(color: AppColors.neonTeal),
+                  ),
+                ],
+              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

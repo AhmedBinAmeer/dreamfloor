@@ -59,6 +59,7 @@ flutter:
 
   assets:
     - assets/images/logo_primary.png
+    - assets/images/logo_icon.png
 
   # Poppins is bundled so the text looks right without internet (licence: OFL.txt).
   fonts:

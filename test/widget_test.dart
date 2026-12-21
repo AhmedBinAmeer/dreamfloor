@@ -19,12 +19,13 @@ Future<void> openHome(WidgetTester tester) async {
 void main() {
   testWidgets('splash shows the logo and then opens home', (tester) async {
     await tester.pumpWidget(const DreamfloorApp());
-    expect(find.byType(Image), findsOneWidget);
+    final splashLogo = find.bySemanticsLabel('Dreamfloor logo');
+    expect(splashLogo, findsOneWidget);
     expect(find.byType(BottomNavigationBar), findsNothing);
 
     await finishSplash(tester);
     expect(find.byType(BottomNavigationBar), findsOneWidget);
-    expect(find.byType(Image), findsNothing); // splash was replaced
+    expect(splashLogo, findsNothing); // splash was replaced
   });
 
   testWidgets('bottom bar switches between the four tabs', (tester) async {

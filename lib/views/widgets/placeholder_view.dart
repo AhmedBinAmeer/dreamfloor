@@ -7,11 +7,13 @@ class PlaceholderView extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
+    this.imagePath,
   });
 
   final IconData icon;
   final String title;
   final String message;
+  final String? imagePath; // optional asset image, shown instead of the icon
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +27,10 @@ class PlaceholderView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: theme.colorScheme.primary),
+            if (imagePath == null)
+              Icon(icon, size: 64, color: theme.colorScheme.primary)
+            else
+              Image.asset(imagePath!, height: 120),
             const SizedBox(height: 16),
             Text(title, style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),

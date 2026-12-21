@@ -50,10 +50,21 @@ class AppTheme {
         ),
       ),
       drawerTheme: const DrawerThemeData(backgroundColor: AppColors.navy),
+      // Thin, faded line (used under the Drawer header).
+      dividerTheme: DividerThemeData(
+        color: AppColors.mutedText.withValues(alpha: 0.25),
+        thickness: 0.5,
+      ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: AppColors.navy,
         selectedItemColor: AppColors.neonTeal,
         unselectedItemColor: AppColors.mutedText,
+        // Heavier and a little larger than the default, to be easier to read.
+        unselectedLabelStyle: TextStyle(
+          fontFamily: 'Poppins',
+          fontWeight: FontWeight.w500,
+          fontSize: 13,
+        ),
       ),
     );
   }
