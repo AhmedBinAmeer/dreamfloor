@@ -39,3 +39,6 @@ String formatQuantity(double quantity) {
       .replaceFirst(RegExp(r'0+$'), '')
       .replaceFirst(RegExp(r'\.$'), '');
 }
+
+/// 5/3/2026 (day/month/year).
+String formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';

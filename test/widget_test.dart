@@ -1,7 +1,10 @@
+import 'package:dreamfloor/engine/backtest_engine.dart';
 import 'package:dreamfloor/main.dart';
+import 'package:dreamfloor/models/strategy_config.dart';
 import 'package:dreamfloor/models/ticker.dart';
 import 'package:dreamfloor/views/screens/price_detail_screen.dart';
 import 'package:dreamfloor/views/widgets/price_chart.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,7 +23,11 @@ Widget app([
   FakeMarketRepository? repository,
   FakeConnectivityService? connectivity,
   FakeSocketServer? server,
+  FakeBacktestRepository? backtests,
 ]) => DreamfloorApp(
+  backtestRepository: backtests ?? FakeBacktestRepository(),
+  // Isolates do not finish under the test clock, so run it directly.
+  backtestRunner: (request) async => runBacktest(request),
   priceSocket: (server ?? FakeSocketServer()).socket(),
   marketRepository: repository ?? FakeMarketRepository(),
   connectivityService: connectivity ?? FakeConnectivityService(),
@@ -49,8 +56,9 @@ void main() {
     await openHome(tester);
     final tabs = {
       'The Dream': 'Virtual money only. Not financial advice.',
-      'Deeper Level': 'Backtesting',
-      'The Architect': 'Strategy builder',
+      'Deeper Level':
+          'Create a strategy in The Architect first, then test it here.',
+      'The Architect': 'No strategies yet. Design your first one.',
       'Reality Check': 'Portfolio and results',
     };
     final bar = find.byType(BottomNavigationBar);
@@ -380,5 +388,121 @@ void main() {
     network.change(true);
     await tester.pump();
     expect(server.opened, before + 1);
+  });
+
+  Future<void> openTab(WidgetTester tester, String name) async {
+    final bar = find.byType(BottomNavigationBar);
+    await tester.tap(find.descendant(of: bar, matching: find.text(name)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('create, edit and delete a strategy', (tester) async {
+    final backtests = FakeBacktestRepository();
+    await tester.pumpWidget(app(null, null, null, backtests));
+    await finishSplash(tester);
+    await openTab(tester, 'The Architect');
+
+    await tester.tap(find.text('New strategy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save')); // no name yet
+    await tester.pumpAndSettle();
+    expect(find.text('Give your strategy a name'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), 'Trend');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('SMA crossover: fast 10, slow 30'), findsOneWidget);
+
+    await tester.tap(find.text('Trend')); // edit
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Trend two');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(backtests.strategies.single.name, 'Trend two');
+
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(backtests.strategies, isEmpty);
+  });
+
+  testWidgets('a fast period above the slow one cannot be saved', (
+    tester,
+  ) async {
+    final backtests = FakeBacktestRepository();
+    await tester.pumpWidget(app(null, null, null, backtests));
+    await finishSplash(tester);
+    await openTab(tester, 'The Architect');
+    await tester.tap(find.text('New strategy'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Wrong way round');
+    // Drag the fast slider to its maximum (50), above slow (30).
+    await tester.drag(find.byKey(const Key('fast')), const Offset(900, 0));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The fast period must be smaller than the slow period.'),
+      findsOneWidget,
+    );
+    expect(backtests.strategies, isEmpty);
+  });
+
+  testWidgets('running a backtest shows the three result tabs', (tester) async {
+    final backtests = FakeBacktestRepository()
+      ..strategies.add(
+        StrategyConfig(
+          id: 7,
+          name: 'Hold it',
+          type: 'buyAndHold',
+          params: const {},
+          createdAt: DateTime(2026),
+        ),
+      );
+    await tester.pumpWidget(app(null, null, null, backtests));
+    await finishSplash(tester);
+    await openTab(tester, 'Deeper Level');
+
+    await tester.ensureVisible(find.text('Run backtest'));
+    await tester.tap(find.text('Run backtest'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results'), findsOneWidget);
+    expect(find.byType(LineChart), findsOneWidget);
+
+    await tester.tap(find.text('Trades'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DataTable), findsOneWidget);
+
+    await tester.tap(find.text('Stats'));
+    await tester.pumpAndSettle();
+    expect(find.text('Max drawdown'), findsOneWidget);
+    expect(find.text('100.0%'), findsOneWidget); // one winning trade
+  });
+
+  testWidgets('the DatePicker changes the start date of a backtest', (
+    tester,
+  ) async {
+    final backtests = FakeBacktestRepository()
+      ..strategies.add(
+        StrategyConfig(
+          id: 1,
+          name: 'Hold it',
+          type: 'buyAndHold',
+          params: const {},
+          createdAt: DateTime(2026),
+        ),
+      );
+    await tester.pumpWidget(app(null, null, null, backtests));
+    await finishSplash(tester);
+    await openTab(tester, 'Deeper Level');
+
+    await tester.tap(find.textContaining('From '));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    // The calendar opens on the current start date's month; pick the 1st.
+    await tester.tap(find.text('1'));
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('From 1/'), findsOneWidget);
   });
 }

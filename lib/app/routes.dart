@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/backtest_result.dart';
+import '../models/strategy_config.dart';
 import '../viewmodels/live_price_view_model.dart';
 import '../viewmodels/price_detail_view_model.dart';
+import '../views/screens/backtest_results_screen.dart';
 import '../views/screens/home_screen.dart';
 import '../views/screens/kick_screen.dart';
 import '../views/screens/price_detail_screen.dart';
 import '../views/screens/settings_screen.dart';
 import '../views/screens/splash_screen.dart';
+import '../views/screens/strategy_form_screen.dart';
 import '../views/screens/totem_screen.dart';
 
 /// Every named route in the app. Screens call
@@ -19,6 +23,8 @@ class AppRoutes {
   static const kick = '/kick';
   static const settings = '/settings';
   static const priceDetail = '/price'; // argument: the symbol (String)
+  static const strategy = '/strategy'; // argument: StrategyConfig to edit
+  static const results = '/results'; // argument: BacktestResult
 
   // Maps each route name to the function that builds its screen.
   static Map<String, WidgetBuilder> get routes => {
@@ -27,6 +33,13 @@ class AppRoutes {
     totem: (context) => const TotemScreen(),
     kick: (context) => const KickScreen(),
     settings: (context) => const SettingsScreen(),
+    // No argument means a new strategy.
+    strategy: (context) => StrategyFormScreen(
+      existing: ModalRoute.of(context)!.settings.arguments as StrategyConfig?,
+    ),
+    results: (context) => BacktestResultsScreen(
+      result: ModalRoute.of(context)!.settings.arguments as BacktestResult,
+    ),
     priceDetail: (context) {
       // Read the argument that was passed to pushNamed.
       final symbol = ModalRoute.of(context)!.settings.arguments as String;

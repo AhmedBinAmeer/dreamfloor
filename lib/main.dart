@@ -3,13 +3,16 @@ import 'package:provider/provider.dart';
 
 import 'app/routes.dart';
 import 'app/theme.dart';
+import 'repositories/backtest_repository.dart';
 import 'repositories/market_repository.dart';
 import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
 import 'services/price_socket.dart';
+import 'viewmodels/architect_view_model.dart';
 import 'viewmodels/connectivity_view_model.dart';
+import 'viewmodels/deeper_level_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
 import 'viewmodels/trading_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
@@ -28,6 +31,7 @@ Future<void> main() async {
       marketRepository: MarketRepository(ApiClient.instance, database),
       connectivityService: ConnectivityService(),
       tradingRepository: TradingRepository(database),
+      backtestRepository: BacktestRepository(ApiClient.instance, database),
       priceSocket: PriceSocket(MarketRepository.watchlist),
     ),
   );
@@ -41,6 +45,8 @@ class DreamfloorApp extends StatelessWidget {
     required this.connectivityService,
     required this.tradingRepository,
     required this.priceSocket,
+    required this.backtestRepository,
+    this.backtestRunner,
   });
 
   // Passed in so tests can use fake ones instead of the internet.
@@ -48,6 +54,8 @@ class DreamfloorApp extends StatelessWidget {
   final ConnectivityService connectivityService;
   final TradingRepository tradingRepository;
   final PriceSocket priceSocket;
+  final BacktestRepository backtestRepository;
+  final BacktestRunner? backtestRunner; // null means use an isolate
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +76,13 @@ class DreamfloorApp extends StatelessWidget {
             connectivityService,
             onPrices: context.read<TradingViewModel>().checkPendingOrders,
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => ArchitectViewModel(backtestRepository)..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              DeeperLevelViewModel(backtestRepository, runner: backtestRunner),
         ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(

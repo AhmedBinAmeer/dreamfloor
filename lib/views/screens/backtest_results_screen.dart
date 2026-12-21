@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+
+import '../../app/theme.dart';
+import '../../models/backtest_result.dart';
+import '../widgets/equity_chart.dart';
+import '../widgets/formatters.dart';
+
+/// The outcome of a backtest in three tabs. It only displays the result it is
+/// given, so it needs no ViewModel.
+class BacktestResultsScreen extends StatelessWidget {
+  const BacktestResultsScreen({super.key, required this.result});
+
+  final BacktestResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    // DefaultTabController keeps the TabBar and TabBarView in step.
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Results'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Chart'),
+              Tab(text: 'Trades'),
+              Tab(text: 'Stats'),
+            ],
+          ),
+        ),
+        body: SafeArea(
+          child: TabBarView(
+            children: [
+              EquityChart(result: result),
+              _trades(),
+              _stats(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _trades() {
+    final trades = result.strategy.trades;
+    if (trades.isEmpty) {
+      return const Center(child: Text('The strategy never traded.'));
+    }
+    // Two scroll views, so the table can move down and sideways.
+    return SingleChildScrollView(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          columnSpacing: 24,
+          columns: const [
+            DataColumn(label: Text('#'), numeric: true),
+            DataColumn(label: Text('Result'), numeric: true),
+            DataColumn(label: Text('Bought')),
+            DataColumn(label: Text('Price'), numeric: true),
+            DataColumn(label: Text('Sold')),
+            DataColumn(label: Text('Price'), numeric: true),
+          ],
+          rows: [
+            for (var i = 0; i < trades.length; i++)
+              DataRow(
+                cells: [
+                  DataCell(Text('${i + 1}')),
+                  DataCell(
+                    Text(
+                      formatPercent(trades[i].profitPercent),
+                      style: TextStyle(color: _colour(trades[i].profitPercent)),
+                    ),
+                  ),
+                  DataCell(Text(formatDate(trades[i].entryTime))),
+                  DataCell(Text(formatPrice(trades[i].entryPrice))),
+                  DataCell(Text(formatDate(trades[i].exitTime))),
+                  DataCell(Text(formatPrice(trades[i].exitPrice))),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stats(BuildContext context) {
+    final run = result.strategy;
+    final hold = result.buyAndHold;
+    final difference = run.totalReturn - hold.totalReturn;
+
+    return GridView(
+      padding: const EdgeInsets.all(8),
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 260,
+        mainAxisExtent: MediaQuery.textScalerOf(context).scale(96),
+      ),
+      children: [
+        _metric(
+          'Total return',
+          formatPercent(run.totalReturn),
+          _colour(run.totalReturn),
+        ),
+        _metric(
+          'Buy and hold',
+          formatPercent(hold.totalReturn),
+          _colour(hold.totalReturn),
+        ),
+        _metric(
+          'Vs buy and hold',
+          formatPercent(difference),
+          _colour(difference),
+        ),
+        _metric('Final balance', formatMoney(run.equity.last), null),
+        _metric('Max drawdown', '${run.maxDrawdown.toStringAsFixed(2)}%', null),
+        _metric(
+          'Hold drawdown',
+          '${hold.maxDrawdown.toStringAsFixed(2)}%',
+          null,
+        ),
+        _metric('Win rate', '${run.winRate.toStringAsFixed(1)}%', null),
+        _metric('Trades', '${run.trades.length}', null),
+      ],
+    );
+  }
+
+  Color _colour(double value) =>
+      value >= 0 ? AppColors.neonTeal : AppColors.lossCoral;
+
+  Widget _metric(String label, String value, Color? colour) {
+    return Card(
+      color: AppColors.navy,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(label, style: const TextStyle(color: AppColors.mutedText)),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: colour,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

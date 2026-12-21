@@ -1,17 +1,179 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../widgets/placeholder_view.dart';
+import '../../app/routes.dart';
+import '../../app/theme.dart';
+import '../../models/strategy_config.dart';
+import '../../viewmodels/architect_view_model.dart';
+import '../../viewmodels/deeper_level_view_model.dart';
+import '../widgets/formatters.dart';
 
-/// Deeper Level tab: backtesting. Has no Scaffold because HomeScreen provides it.
-class DeeperLevelScreen extends StatelessWidget {
+/// Deeper Level tab: choose what to test, then run the backtest.
+class DeeperLevelScreen extends StatefulWidget {
   const DeeperLevelScreen({super.key});
 
   @override
+  State<DeeperLevelScreen> createState() => _DeeperLevelScreenState();
+}
+
+class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
+  final _balanceController = TextEditingController(text: '10000');
+
+  @override
+  void dispose() {
+    _balanceController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate(DeeperLevelViewModel viewModel, bool isStart) async {
+    // The DatePicker returns null if the user cancels.
+    final date = await showDatePicker(
+      context: context,
+      initialDate: isStart ? viewModel.from : viewModel.to,
+      firstDate: DateTime(2018),
+      lastDate: DateTime.now(),
+    );
+    if (date == null) return;
+    viewModel.changed(
+      () => isStart ? viewModel.from = date : viewModel.to = date,
+    );
+  }
+
+  Future<void> _run(
+    DeeperLevelViewModel viewModel,
+    StrategyConfig strategy,
+  ) async {
+    final balance = double.tryParse(_balanceController.text.trim()) ?? 0;
+    final result = await viewModel.run(strategy, balance);
+    if (result == null || !mounted) return;
+    Navigator.pushNamed(context, AppRoutes.results, arguments: result);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const PlaceholderView(
-      icon: Icons.layers,
-      title: 'Backtesting',
-      message: 'Replay past candles and test a strategy on them. Coming soon.',
+    final strategies = context.watch<ArchitectViewModel>().strategies;
+    final viewModel = context.watch<DeeperLevelViewModel>();
+
+    if (strategies.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'Create a strategy in The Architect first, then test it here.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    // The chosen strategy may have been deleted since.
+    final strategy = strategies.firstWhere(
+      (s) => s.id == viewModel.strategyId,
+      orElse: () => strategies.first,
+    );
+    final busy = viewModel.isRunning;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _dropdown<int>(
+          label: 'Strategy',
+          value: strategy.id!,
+          options: {for (final s in strategies) s.id!: s.name},
+          onChanged: busy
+              ? null
+              : (id) => viewModel.changed(() => viewModel.strategyId = id),
+        ),
+        _dropdown<String>(
+          label: 'Coin',
+          value: viewModel.symbol,
+          options: {for (final s in viewModel.symbols) s: coinName(s)},
+          onChanged: busy
+              ? null
+              : (s) => viewModel.changed(() => viewModel.symbol = s),
+        ),
+        _dropdown<String>(
+          label: 'Timeframe',
+          value: viewModel.interval,
+          options: {for (final i in viewModel.intervals) i: i},
+          onChanged: busy
+              ? null
+              : (i) => viewModel.changed(() => viewModel.interval = i),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: busy ? null : () => _pickDate(viewModel, true),
+                child: Text('From ${formatDate(viewModel.from)}'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: busy ? null : () => _pickDate(viewModel, false),
+                child: Text('To ${formatDate(viewModel.to)}'),
+              ),
+            ),
+          ],
+        ),
+        TextField(
+          controller: _balanceController,
+          enabled: !busy,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Starting balance (USDT)',
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (viewModel.error != null)
+          Text(
+            viewModel.error!,
+            style: const TextStyle(color: AppColors.lossCoral),
+          ),
+        if (busy) ...[
+          const LinearProgressIndicator(), // progress while we wait
+          const SizedBox(height: 8),
+          Text(viewModel.status!, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+        ],
+        FilledButton(
+          onPressed: busy ? null : () => _run(viewModel, strategy),
+          child: const Text('Run backtest'),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Virtual money only. Not financial advice.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+        ),
+      ],
+    );
+  }
+
+  /// A labelled DropdownButton. [options] maps each value to its text.
+  Widget _dropdown<T>({
+    required String label,
+    required T value,
+    required Map<T, String> options,
+    required void Function(T)? onChanged,
+  }) {
+    return InputDecorator(
+      decoration: InputDecoration(labelText: label),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isExpanded: true,
+          isDense: true,
+          items: [
+            for (final option in options.entries)
+              DropdownMenuItem(value: option.key, child: Text(option.value)),
+          ],
+          // A null onChanged disables the dropdown.
+          onChanged: onChanged == null ? null : (v) => onChanged(v as T),
+        ),
+      ),
     );
   }
 }

@@ -4,10 +4,12 @@ import 'dart:convert';
 import 'package:dreamfloor/engine/trading_engine.dart';
 import 'package:dreamfloor/models/candle.dart';
 import 'package:dreamfloor/models/order.dart';
+import 'package:dreamfloor/models/strategy_config.dart';
 import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/wallet.dart';
 import 'package:dreamfloor/repositories/trading_repository.dart';
 import 'package:dreamfloor/models/ticker.dart';
+import 'package:dreamfloor/repositories/backtest_repository.dart';
 import 'package:dreamfloor/repositories/market_repository.dart';
 import 'package:dreamfloor/services/api_client.dart';
 import 'package:dreamfloor/services/connectivity_service.dart';
@@ -156,4 +158,51 @@ class FakeSocketServer {
   }
 
   void drop() => _messages!.close(); // the server hangs up
+}
+
+/// Strategies in memory, and made-up history: prices that rise every candle.
+class FakeBacktestRepository implements BacktestRepository {
+  final List<StrategyConfig> strategies = [];
+  var _nextId = 1;
+
+  @override
+  Future<List<StrategyConfig>> loadStrategies() async => List.of(strategies);
+
+  @override
+  Future<void> saveStrategy(StrategyConfig s) async {
+    final saved = StrategyConfig(
+      id: s.id ?? _nextId++,
+      name: s.name,
+      type: s.type,
+      params: s.params,
+      createdAt: s.createdAt,
+    );
+    strategies.removeWhere((old) => old.id == saved.id);
+    strategies.add(saved);
+  }
+
+  @override
+  Future<void> deleteStrategy(int id) async =>
+      strategies.removeWhere((s) => s.id == id);
+
+  @override
+  Future<List<Candle>> history(
+    String symbol,
+    String interval,
+    Duration length,
+    DateTime from,
+    DateTime to,
+  ) async {
+    return [
+      for (var i = 0; i < 50; i++)
+        Candle(
+          openTime: from.add(length * i),
+          open: 100.0 + i,
+          high: 101.0 + i,
+          low: 99.0 + i,
+          close: 100.5 + i,
+          volume: 1,
+        ),
+    ];
+  }
 }

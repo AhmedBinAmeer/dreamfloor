@@ -112,32 +112,33 @@ class DatabaseHelper {
 
   // Candles
 
-  /// Saves many candles in one transaction. An existing one is replaced.
+  /// Saves many candles in one batch. An existing one is replaced.
   Future<void> insertCandles(
     String symbol,
     String interval,
     List<Candle> candles,
   ) async {
     final db = await database;
-    await db.transaction((txn) async {
-      for (final c in candles) {
-        await txn.rawInsert(
-          'INSERT OR REPLACE INTO candles '
-          '(symbol, interval, openTime, open, high, low, close, volume) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          [
-            symbol,
-            interval,
-            c.openTime.millisecondsSinceEpoch,
-            c.open,
-            c.high,
-            c.low,
-            c.close,
-            c.volume,
-          ],
-        );
-      }
-    });
+    // A batch runs as one transaction and is fast for thousands of rows.
+    final batch = db.batch();
+    for (final c in candles) {
+      batch.rawInsert(
+        'INSERT OR REPLACE INTO candles '
+        '(symbol, interval, openTime, open, high, low, close, volume) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [
+          symbol,
+          interval,
+          c.openTime.millisecondsSinceEpoch,
+          c.open,
+          c.high,
+          c.low,
+          c.close,
+          c.volume,
+        ],
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   /// The newest [limit] candles, returned oldest first.
@@ -153,6 +154,27 @@ class DatabaseHelper {
       [symbol, interval, limit],
     );
     return rows.reversed.map(Candle.fromJson).toList();
+  }
+
+  /// Candles opening at or after [from] and before [to], oldest first.
+  Future<List<Candle>> fetchCandlesBetween(
+    String symbol,
+    String interval,
+    DateTime from,
+    DateTime to,
+  ) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT * FROM candles WHERE symbol = ? AND interval = ? '
+      'AND openTime >= ? AND openTime < ? ORDER BY openTime',
+      [
+        symbol,
+        interval,
+        from.millisecondsSinceEpoch,
+        to.millisecondsSinceEpoch,
+      ],
+    );
+    return rows.map(Candle.fromJson).toList();
   }
 
   Future<int> updateCandle(String symbol, String interval, Candle c) async {
