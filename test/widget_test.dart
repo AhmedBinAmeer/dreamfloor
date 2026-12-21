@@ -1,4 +1,5 @@
 import 'package:dreamfloor/main.dart';
+import 'package:dreamfloor/models/ticker.dart';
 import 'package:dreamfloor/views/screens/price_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,8 +15,13 @@ Future<void> finishSplash(WidgetTester tester) async {
 }
 
 /// The app with made-up prices, so tests never use the internet.
-Widget app([FakeMarketRepository? repository]) =>
-    DreamfloorApp(marketRepository: repository ?? FakeMarketRepository());
+Widget app([
+  FakeMarketRepository? repository,
+  FakeConnectivityService? connectivity,
+]) => DreamfloorApp(
+  marketRepository: repository ?? FakeMarketRepository(),
+  connectivityService: connectivity ?? FakeConnectivityService(),
+);
 
 /// Starts the app and waits for the splash screen to finish.
 Future<void> openHome(WidgetTester tester) async {
@@ -100,5 +106,44 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('BTC'), findsOneWidget);
+  });
+
+  testWidgets('the offline banner follows the network', (tester) async {
+    final network = FakeConnectivityService();
+    await tester.pumpWidget(app(null, network));
+    await finishSplash(tester);
+    final banner = find.text('Offline - showing cached data');
+    expect(banner, findsNothing);
+
+    network.change(false);
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
+
+    network.change(true);
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
+  });
+
+  testWidgets('offline shows the last saved prices', (tester) async {
+    final repository = FakeMarketRepository()
+      ..fail = true
+      ..cached = const [
+        Ticker(
+          symbol: 'BTCUSDT',
+          price: 42000,
+          changePercent: 1,
+          high: 43000,
+          low: 41000,
+          volume: 5,
+        ),
+      ];
+    await tester.pumpWidget(
+      app(repository, FakeConnectivityService(online: false)),
+    );
+    await finishSplash(tester);
+
+    expect(find.text('42,000.00'), findsOneWidget);
+    expect(find.text('Offline - showing cached data'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
   });
 }

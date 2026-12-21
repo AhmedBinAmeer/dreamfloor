@@ -1,0 +1,408 @@
+import 'package:path/path.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../models/alert.dart';
+import '../models/candle.dart';
+import '../models/order.dart';
+import '../models/position.dart';
+import '../models/strategy_config.dart';
+import '../models/ticker.dart';
+import '../models/wallet.dart';
+
+/// The only class that talks to SQLite.
+/// Singleton pattern: everything uses [DatabaseHelper.instance], so the
+/// database file is opened once.
+class DatabaseHelper {
+  DatabaseHelper._();
+
+  static final DatabaseHelper instance = DatabaseHelper._();
+
+  static const fileName = 'dreamfloor.db';
+
+  Future<Database>? _database;
+
+  /// Opens the database the first time, then returns the same one.
+  Future<Database> get database => _database ??= _open();
+
+  Future<Database> _open() async {
+    final path = join(await getDatabasesPath(), fileName);
+    // onCreate only runs when the file does not exist yet (first launch).
+    return openDatabase(path, version: 1, onCreate: _createTables);
+  }
+
+  Future<void> close() async {
+    final open = _database;
+    _database = null;
+    if (open != null) await (await open).close();
+  }
+
+  // ---------- DDL: create the tables ----------
+
+  Future<void> _createTables(Database db, int version) async {
+    await db.execute('''
+      CREATE TABLE candles (
+        symbol TEXT NOT NULL,
+        interval TEXT NOT NULL,
+        openTime INTEGER NOT NULL,
+        open REAL NOT NULL,
+        high REAL NOT NULL,
+        low REAL NOT NULL,
+        close REAL NOT NULL,
+        volume REAL NOT NULL,
+        PRIMARY KEY (symbol, interval, openTime)
+      )''');
+    await db.execute('''
+      CREATE TABLE tickers (
+        symbol TEXT PRIMARY KEY,
+        price REAL NOT NULL,
+        changePercent REAL NOT NULL,
+        high REAL NOT NULL,
+        low REAL NOT NULL,
+        volume REAL NOT NULL
+      )''');
+    // CHECK (id = 1) means there can only ever be one wallet.
+    await db.execute('''
+      CREATE TABLE wallet (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        balance REAL NOT NULL
+      )''');
+    await db.execute('''
+      CREATE TABLE orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        symbol TEXT NOT NULL,
+        side TEXT NOT NULL,
+        type TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        price REAL NOT NULL,
+        createdAt INTEGER NOT NULL,
+        status TEXT NOT NULL
+      )''');
+    await db.execute('''
+      CREATE TABLE positions (
+        symbol TEXT PRIMARY KEY,
+        quantity REAL NOT NULL,
+        averagePrice REAL NOT NULL
+      )''');
+    await db.execute('''
+      CREATE TABLE strategies (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        params TEXT NOT NULL,
+        createdAt INTEGER NOT NULL
+      )''');
+    await db.execute('''
+      CREATE TABLE alerts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        symbol TEXT NOT NULL,
+        targetPrice REAL NOT NULL,
+        isAbove INTEGER NOT NULL,
+        isActive INTEGER NOT NULL,
+        createdAt INTEGER NOT NULL
+      )''');
+
+    // First launch: give the user their virtual money.
+    await db.rawInsert('INSERT INTO wallet (id, balance) VALUES (1, ?)', [
+      Wallet.startingBalance,
+    ]);
+  }
+
+  // ---------- DML ----------
+  // The "?" marks are filled from the list, which prevents SQL injection.
+
+  // Candles
+
+  /// Saves many candles in one transaction. An existing one is replaced.
+  Future<void> insertCandles(
+    String symbol,
+    String interval,
+    List<Candle> candles,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final c in candles) {
+        await txn.rawInsert(
+          'INSERT OR REPLACE INTO candles '
+          '(symbol, interval, openTime, open, high, low, close, volume) '
+          'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [
+            symbol,
+            interval,
+            c.openTime.millisecondsSinceEpoch,
+            c.open,
+            c.high,
+            c.low,
+            c.close,
+            c.volume,
+          ],
+        );
+      }
+    });
+  }
+
+  /// The newest [limit] candles, returned oldest first.
+  Future<List<Candle>> fetchCandles(
+    String symbol,
+    String interval, {
+    int limit = 500,
+  }) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT * FROM candles WHERE symbol = ? AND interval = ? '
+      'ORDER BY openTime DESC LIMIT ?',
+      [symbol, interval, limit],
+    );
+    return rows.reversed.map(Candle.fromJson).toList();
+  }
+
+  Future<int> updateCandle(String symbol, String interval, Candle c) async {
+    final db = await database;
+    return db.rawUpdate(
+      'UPDATE candles SET open = ?, high = ?, low = ?, close = ?, volume = ? '
+      'WHERE symbol = ? AND interval = ? AND openTime = ?',
+      [
+        c.open,
+        c.high,
+        c.low,
+        c.close,
+        c.volume,
+        symbol,
+        interval,
+        c.openTime.millisecondsSinceEpoch,
+      ],
+    );
+  }
+
+  Future<int> deleteCandles(String symbol, String interval) async {
+    final db = await database;
+    return db.rawDelete(
+      'DELETE FROM candles WHERE symbol = ? AND interval = ?',
+      [symbol, interval],
+    );
+  }
+
+  // Tickers (cached watchlist prices)
+
+  Future<void> insertTicker(Ticker t) async {
+    final db = await database;
+    await db.rawInsert(
+      'INSERT OR REPLACE INTO tickers '
+      '(symbol, price, changePercent, high, low, volume) '
+      'VALUES (?, ?, ?, ?, ?, ?)',
+      [t.symbol, t.price, t.changePercent, t.high, t.low, t.volume],
+    );
+  }
+
+  Future<List<Ticker>> fetchTickers() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT * FROM tickers');
+    return rows.map(Ticker.fromMap).toList();
+  }
+
+  Future<int> updateTicker(Ticker t) async {
+    final db = await database;
+    return db.rawUpdate(
+      'UPDATE tickers SET price = ?, changePercent = ?, high = ?, low = ?, '
+      'volume = ? WHERE symbol = ?',
+      [t.price, t.changePercent, t.high, t.low, t.volume, t.symbol],
+    );
+  }
+
+  Future<int> deleteTicker(String symbol) async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM tickers WHERE symbol = ?', [symbol]);
+  }
+
+  // Wallet (one row, id 1)
+
+  Future<void> insertWallet(Wallet wallet) async {
+    final db = await database;
+    await db.rawInsert(
+      'INSERT OR REPLACE INTO wallet (id, balance) VALUES (1, ?)',
+      [wallet.balance],
+    );
+  }
+
+  /// Null only if the wallet row has been deleted.
+  Future<Wallet?> fetchWallet() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT * FROM wallet WHERE id = 1');
+    return rows.isEmpty ? null : Wallet.fromJson(rows.first);
+  }
+
+  Future<int> updateWallet(Wallet wallet) async {
+    final db = await database;
+    return db.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
+      wallet.balance,
+    ]);
+  }
+
+  Future<int> deleteWallet() async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM wallet');
+  }
+
+  // Orders
+
+  /// Returns the id SQLite gave the new row.
+  Future<int> insertOrder(Order o) async {
+    final db = await database;
+    return db.rawInsert(
+      'INSERT INTO orders '
+      '(symbol, side, type, quantity, price, createdAt, status) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [
+        o.symbol,
+        o.side.name,
+        o.type.name,
+        o.quantity,
+        o.price,
+        o.createdAt.millisecondsSinceEpoch,
+        o.status.name,
+      ],
+    );
+  }
+
+  /// Newest first.
+  Future<List<Order>> fetchOrders() async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT * FROM orders ORDER BY createdAt DESC',
+    );
+    return rows.map(Order.fromJson).toList();
+  }
+
+  Future<int> updateOrder(Order o) async {
+    final db = await database;
+    return db.rawUpdate(
+      'UPDATE orders SET symbol = ?, side = ?, type = ?, quantity = ?, '
+      'price = ?, createdAt = ?, status = ? WHERE id = ?',
+      [
+        o.symbol,
+        o.side.name,
+        o.type.name,
+        o.quantity,
+        o.price,
+        o.createdAt.millisecondsSinceEpoch,
+        o.status.name,
+        o.id,
+      ],
+    );
+  }
+
+  Future<int> deleteOrder(int id) async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM orders WHERE id = ?', [id]);
+  }
+
+  // Positions (one per coin)
+
+  Future<void> insertPosition(Position p) async {
+    final db = await database;
+    await db.rawInsert(
+      'INSERT OR REPLACE INTO positions (symbol, quantity, averagePrice) '
+      'VALUES (?, ?, ?)',
+      [p.symbol, p.quantity, p.averagePrice],
+    );
+  }
+
+  Future<List<Position>> fetchPositions() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT * FROM positions ORDER BY symbol');
+    return rows.map(Position.fromJson).toList();
+  }
+
+  Future<int> updatePosition(Position p) async {
+    final db = await database;
+    return db.rawUpdate(
+      'UPDATE positions SET quantity = ?, averagePrice = ? WHERE symbol = ?',
+      [p.quantity, p.averagePrice, p.symbol],
+    );
+  }
+
+  Future<int> deletePosition(String symbol) async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM positions WHERE symbol = ?', [symbol]);
+  }
+
+  // Strategies
+
+  Future<int> insertStrategy(StrategyConfig s) async {
+    final db = await database;
+    final row = s.toJson();
+    return db.rawInsert(
+      'INSERT INTO strategies (name, type, params, createdAt) '
+      'VALUES (?, ?, ?, ?)',
+      [row['name'], row['type'], row['params'], row['createdAt']],
+    );
+  }
+
+  Future<List<StrategyConfig>> fetchStrategies() async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT * FROM strategies ORDER BY createdAt DESC',
+    );
+    return rows.map(StrategyConfig.fromJson).toList();
+  }
+
+  Future<int> updateStrategy(StrategyConfig s) async {
+    final db = await database;
+    final row = s.toJson();
+    return db.rawUpdate(
+      'UPDATE strategies SET name = ?, type = ?, params = ? WHERE id = ?',
+      [row['name'], row['type'], row['params'], s.id],
+    );
+  }
+
+  Future<int> deleteStrategy(int id) async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM strategies WHERE id = ?', [id]);
+  }
+
+  // Alerts
+
+  Future<int> insertAlert(Alert a) async {
+    final db = await database;
+    final row = a.toJson();
+    return db.rawInsert(
+      'INSERT INTO alerts (symbol, targetPrice, isAbove, isActive, createdAt) '
+      'VALUES (?, ?, ?, ?, ?)',
+      [
+        row['symbol'],
+        row['targetPrice'],
+        row['isAbove'],
+        row['isActive'],
+        row['createdAt'],
+      ],
+    );
+  }
+
+  Future<List<Alert>> fetchAlerts() async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT * FROM alerts ORDER BY createdAt DESC',
+    );
+    return rows.map(Alert.fromJson).toList();
+  }
+
+  Future<int> updateAlert(Alert a) async {
+    final db = await database;
+    final row = a.toJson();
+    return db.rawUpdate(
+      'UPDATE alerts SET symbol = ?, targetPrice = ?, isAbove = ?, '
+      'isActive = ? WHERE id = ?',
+      [
+        row['symbol'],
+        row['targetPrice'],
+        row['isAbove'],
+        row['isActive'],
+        a.id,
+      ],
+    );
+  }
+
+  Future<int> deleteAlert(int id) async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM alerts WHERE id = ?', [id]);
+  }
+}

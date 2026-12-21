@@ -23,6 +23,11 @@ class WatchlistViewModel extends ChangeNotifier {
     notifyListeners(); // tells the screen to rebuild (show the spinner)
 
     try {
+      // Offline-first: show the saved prices while the new ones load.
+      if (_tickers.isEmpty) {
+        _tickers = await _repository.cachedWatchlist();
+        notifyListeners();
+      }
       _tickers = await _repository.fetchWatchlist();
     } catch (e) {
       _error = e.toString(); // any older prices stay on screen

@@ -28,6 +28,9 @@ class PriceDetailViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // Offline-first: show the saved data while the new data loads.
+      if (_ticker == null) await _loadCached();
+
       // Start both requests first, then wait, so they run together.
       final ticker = _repository.fetchTicker(symbol);
       final candles = _repository.fetchCandles(symbol);
@@ -40,6 +43,14 @@ class PriceDetailViewModel extends ChangeNotifier {
 
     _isLoading = false;
     // The user may have pressed back while we were still waiting.
+    if (!_isDisposed) notifyListeners();
+  }
+
+  Future<void> _loadCached() async {
+    for (final saved in await _repository.cachedWatchlist()) {
+      if (saved.symbol == symbol) _ticker = saved;
+    }
+    _candles = await _repository.cachedCandles(symbol);
     if (!_isDisposed) notifyListeners();
   }
 

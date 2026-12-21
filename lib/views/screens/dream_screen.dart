@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../viewmodels/connectivity_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/coin_card.dart';
 import '../widgets/error_message.dart';
+import '../widgets/offline_banner.dart';
 
 /// The Dream tab: the watchlist. Has no Scaffold because HomeScreen provides it.
 class DreamScreen extends StatelessWidget {
@@ -15,10 +17,12 @@ class DreamScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     // watch: rebuild this widget whenever the ViewModel calls notifyListeners.
     final viewModel = context.watch<WatchlistViewModel>();
+    final isOffline = context.watch<ConnectivityViewModel>().isOffline;
 
     return Column(
       children: [
-        Expanded(child: _content(context, viewModel)),
+        if (isOffline) const OfflineBanner(),
+        Expanded(child: _content(context, viewModel, isOffline)),
         const Padding(
           padding: EdgeInsets.all(8),
           child: Text(
@@ -30,7 +34,11 @@ class DreamScreen extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context, WatchlistViewModel viewModel) {
+  Widget _content(
+    BuildContext context,
+    WatchlistViewModel viewModel,
+    bool isOffline,
+  ) {
     final tickers = viewModel.tickers;
 
     // Nothing to show yet: either still loading or the request failed.
@@ -67,7 +75,8 @@ class DreamScreen extends StatelessWidget {
       onRefresh: viewModel.load, // pull down to refresh
       child: Column(
         children: [
-          if (viewModel.error != null)
+          // Offline already has its banner, so only show this when online.
+          if (viewModel.error != null && !isOffline)
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text(

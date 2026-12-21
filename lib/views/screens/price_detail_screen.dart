@@ -4,9 +4,11 @@ import 'package:provider/provider.dart';
 import '../../app/theme.dart';
 import '../../models/candle.dart';
 import '../../models/ticker.dart';
+import '../../viewmodels/connectivity_view_model.dart';
 import '../../viewmodels/price_detail_view_model.dart';
 import '../widgets/error_message.dart';
 import '../widgets/formatters.dart';
+import '../widgets/offline_banner.dart';
 
 /// Price, 24h statistics and recent hourly candles of one coin.
 class PriceDetailScreen extends StatelessWidget {
@@ -16,15 +18,33 @@ class PriceDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final viewModel = context.watch<PriceDetailViewModel>();
     final ticker = viewModel.ticker;
+    final isOffline = context.watch<ConnectivityViewModel>().isOffline;
 
     return Scaffold(
       appBar: AppBar(title: Text('${coinName(viewModel.symbol)} / USDT')),
-      body: SafeArea(child: _body(viewModel, ticker)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (isOffline)
+              const OfflineBanner()
+            else if (ticker != null && viewModel.error != null)
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                  'Showing old prices. ${viewModel.error}',
+                  style: const TextStyle(color: AppColors.lossCoral),
+                ),
+              ),
+            Expanded(child: _body(viewModel, ticker)),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _body(PriceDetailViewModel viewModel, Ticker? ticker) {
-    if (viewModel.isLoading) {
+    // Spinner only when there is nothing saved to show yet.
+    if (viewModel.isLoading && ticker == null) {
       return const Center(child: CircularProgressIndicator());
     }
     if (ticker == null) {

@@ -30,4 +30,16 @@ class Ticker {
       volume: double.parse(json['volume'] as String),
     );
   }
+
+  /// Reads a row of our own database, where numbers are already numbers.
+  factory Ticker.fromMap(Map<String, dynamic> map) {
+    return Ticker(
+      symbol: map['symbol'] as String,
+      price: (map['price'] as num).toDouble(),
+      changePercent: (map['changePercent'] as num).toDouble(),
+      high: (map['high'] as num).toDouble(),
+      low: (map['low'] as num).toDouble(),
+      volume: (map['volume'] as num).toDouble(),
+    );
+  }
 }

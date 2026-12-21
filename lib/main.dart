@@ -5,18 +5,38 @@ import 'app/routes.dart';
 import 'app/theme.dart';
 import 'repositories/market_repository.dart';
 import 'services/api_client.dart';
+import 'services/connectivity_service.dart';
+import 'services/database_helper.dart';
+import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
 
-void main() {
-  runApp(DreamfloorApp(marketRepository: MarketRepository(ApiClient.instance)));
+Future<void> main() async {
+  // Needed before using plugins (such as sqflite) ahead of runApp.
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Opening the database creates the tables and wallet on first launch.
+  final database = DatabaseHelper.instance;
+  await database.database;
+
+  runApp(
+    DreamfloorApp(
+      marketRepository: MarketRepository(ApiClient.instance, database),
+      connectivityService: ConnectivityService(),
+    ),
+  );
 }
 
 /// Root widget: sets up the theme and the named routes once for the whole app.
 class DreamfloorApp extends StatelessWidget {
-  const DreamfloorApp({super.key, required this.marketRepository});
+  const DreamfloorApp({
+    super.key,
+    required this.marketRepository,
+    required this.connectivityService,
+  });
 
-  // Passed in so tests can use a fake one instead of the internet.
+  // Passed in so tests can use fake ones instead of the internet.
   final MarketRepository marketRepository;
+  final ConnectivityService connectivityService;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +44,9 @@ class DreamfloorApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<MarketRepository>.value(value: marketRepository),
+        ChangeNotifierProvider(
+          create: (context) => ConnectivityViewModel(connectivityService),
+        ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(
           create: (context) => WatchlistViewModel(context.read())..load(),

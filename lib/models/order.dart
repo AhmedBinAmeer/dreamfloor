@@ -9,6 +9,7 @@ enum OrderStatus { pending, filled, cancelled }
 /// getters but cannot change them.
 class Order {
   Order({
+    this._id,
     required this._symbol,
     required this._side,
     required this._type,
@@ -23,6 +24,7 @@ class Order {
     }
   }
 
+  final int? _id; // null until the database has saved it
   final String _symbol;
   final OrderSide _side;
   final OrderType _type;
@@ -31,6 +33,7 @@ class Order {
   final DateTime _createdAt;
   final OrderStatus _status;
 
+  int? get id => _id;
   String get symbol => _symbol;
   OrderSide get side => _side;
   OrderType get type => _type;
@@ -44,6 +47,7 @@ class Order {
 
   factory Order.fromJson(Map<String, dynamic> json) {
     return Order(
+      id: json['id'] as int?,
       symbol: json['symbol'] as String,
       // byName turns the saved text "buy" back into OrderSide.buy.
       side: OrderSide.values.byName(json['side'] as String),
@@ -56,6 +60,7 @@ class Order {
   }
 
   Map<String, dynamic> toJson() => {
+    'id': _id,
     'symbol': _symbol,
     'side': _side.name,
     'type': _type.name,
