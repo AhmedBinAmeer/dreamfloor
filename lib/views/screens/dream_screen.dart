@@ -206,7 +206,7 @@ class _DreamScreenState extends State<DreamScreen> {
     }
 
     // Taller cards when the phone uses a large font size.
-    final cardHeight = MediaQuery.textScalerOf(context).scale(88);
+    final cardHeight = MediaQuery.textScalerOf(context).scale(100);
 
     return [
       // Offline already has its banner, so only show this when online.

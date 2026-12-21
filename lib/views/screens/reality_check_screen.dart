@@ -120,13 +120,25 @@ class RealityCheckScreen extends StatelessWidget {
                 ),
         ),
         for (final (name, value, colour) in slices)
-          ListTile(
-            dense: true,
-            leading: Icon(Icons.square, color: colour),
-            title: Text(name),
-            trailing: Text(
-              '${formatMoney(value)}  '
-              '(${(summary.total <= 0 ? 0 : value / summary.total * 100).toStringAsFixed(1)}%)',
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Row(
+              children: [
+                Icon(Icons.square, color: colour),
+                const SizedBox(width: 16),
+                Expanded(child: Text(name)),
+                // scaleDown shrinks the numbers instead of overflowing when
+                // the phone uses a large font size.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${formatMoney(value)}  '
+                      '(${(summary.total <= 0 ? 0 : value / summary.total * 100).toStringAsFixed(1)}%)',
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],

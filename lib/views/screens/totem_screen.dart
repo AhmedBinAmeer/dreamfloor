@@ -31,6 +31,13 @@ class _TotemScreenState extends State<TotemScreen> {
             ],
           ),
           const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.walkthrough),
+            icon: const Icon(Icons.flag),
+            label: const Text('Guide me through my first trade'),
+          ),
+          const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () => Navigator.pushNamed(context, AppRoutes.onboarding),
             child: const Text('Show the introduction again'),

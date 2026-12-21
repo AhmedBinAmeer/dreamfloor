@@ -870,4 +870,95 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('5/3/2026'), findsOneWidget);
   });
+
+  testWidgets('the first-trade walkthrough steps through to the end', (
+    tester,
+  ) async {
+    await openHome(tester);
+    await openFromDrawer(tester, 'Totem');
+    await tester.tap(find.text('Guide me through my first trade'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your first trade'), findsOneWidget);
+
+    for (var i = 0; i < 4; i++) {
+      // The stepper builds every step's buttons; only one can be tapped.
+      await tester.tap(find.text('Next').hitTestable());
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('You have not made a trade yet.'), findsOneWidget);
+    await tester.tap(find.text('Finish').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.text('What is a candle?'), findsOneWidget); // back in Totem
+  });
+
+  // A screen that does not fit throws an overflow error, which fails the
+  // test. So this checks every screen in the light theme at the sizes where
+  // layouts usually break: a small phone, sideways, and a large font.
+  final layouts = {
+    'portrait': (const Size(1080, 2400), 1.0),
+    'landscape': (const Size(2400, 1080), 1.0),
+    'large font': (const Size(1080, 2400), 1.6),
+    'small phone': (const Size(720, 1280), 1.3), // 360 dp wide
+  };
+  for (final layout in layouts.entries) {
+    testWidgets('every screen fits: ${layout.key}, light theme', (
+      tester,
+    ) async {
+      tester.view.physicalSize = layout.value.$1;
+      // A small phone is 360 dp wide: 720 px at a ratio of 2.
+      tester.view.devicePixelRatio = layout.key == 'small phone' ? 2.0 : 2.625;
+      tester.platformDispatcher.textScaleFactorTestValue = layout.value.$2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final fakes = Fakes()..settings.themeName = 'light';
+      fakes.alerts.alerts.add(
+        Alert(
+          id: 1,
+          symbol: 'BTCUSDT',
+          targetPrice: 90000,
+          isAbove: true,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+      );
+      await tester.pumpWidget(app(null, null, null, null, null, fakes));
+      await finishSplash(tester);
+
+      final bar = find.byType(BottomNavigationBar);
+      for (final tab in [
+        'The Dream',
+        'Deeper Level',
+        'The Architect',
+        'Reality Check',
+      ]) {
+        await tester.tap(find.descendant(of: bar, matching: find.text(tab)));
+        await tester.pumpAndSettle();
+      }
+      for (final item in ['Totem', 'The Kick', 'Settings']) {
+        await openFromDrawer(tester, item);
+        if (item == 'Totem') {
+          await tester.scrollUntilVisible(find.text('Drawdown'), 200);
+          await tester.ensureVisible(find.text('Drawdown'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Drawdown'));
+          await tester.pumpAndSettle();
+          // The list builds its rows lazily, so scroll the button into view.
+          await tester.scrollUntilVisible(
+            find.text('Guide me through my first trade'),
+            200,
+          );
+          await tester.ensureVisible(
+            find.text('Guide me through my first trade'),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Guide me through my first trade'));
+          await tester.pumpAndSettle();
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+        }
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    });
+  }
 }

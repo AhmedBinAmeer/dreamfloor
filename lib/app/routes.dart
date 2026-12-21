@@ -18,6 +18,7 @@ import '../views/screens/settings_screen.dart';
 import '../views/screens/splash_screen.dart';
 import '../views/screens/strategy_form_screen.dart';
 import '../views/screens/totem_screen.dart';
+import '../views/screens/walkthrough_screen.dart';
 import 'route_guard.dart';
 
 /// Every named route in the app. Screens call
@@ -30,6 +31,7 @@ class AppRoutes {
   static const article = '/article'; // argument: the Lesson
   static const register = '/register';
   static const totem = '/totem';
+  static const walkthrough = '/walkthrough';
   static const kick = '/kick';
   static const settings = '/settings';
   static const priceDetail = '/price'; // argument: the symbol (String)
@@ -50,6 +52,7 @@ class AppRoutes {
     login: (context) => const GuestGuard(child: LoginScreen()),
     register: (context) => const GuestGuard(child: RegisterScreen()),
     totem: (context) => const RouteGuard(child: TotemScreen()),
+    walkthrough: (context) => const RouteGuard(child: WalkthroughScreen()),
     kick: (context) => const RouteGuard(child: KickScreen()),
     settings: (context) => const RouteGuard(child: SettingsScreen()),
     // No argument means a new strategy.

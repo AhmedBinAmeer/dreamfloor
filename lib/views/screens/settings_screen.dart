@@ -94,8 +94,9 @@ class SettingsScreen extends StatelessWidget {
           const ListTile(title: Text('Notifications')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: Alignment.centerLeft,
+            // Scrolls sideways if a very large font makes the buttons too wide.
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               // Each button switches on and off by itself.
               child: ToggleButtons(
                 isSelected: [settings.priceAlerts, settings.orderFills],
@@ -103,7 +104,7 @@ class SettingsScreen extends StatelessWidget {
                     ? settings.setPriceAlerts(!settings.priceAlerts)
                     : settings.setOrderFills(!settings.orderFills),
                 borderRadius: BorderRadius.circular(8),
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 130),
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 110),
                 children: const [Text('Price alerts'), Text('Order fills')],
               ),
             ),

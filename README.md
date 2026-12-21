@@ -26,7 +26,7 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 | **Deeper Level** | Backtest a strategy on historical candles: choose coin, timeframe, date range and starting balance. Shows an equity curve against buy-and-hold, a trade list and metrics (return, max drawdown, win rate). Share the result as text. |
 | **The Architect** | Build and save strategies: SMA crossover, RSI overbought/oversold and buy-and-hold, with sliders for the parameters. |
 | **The Kick** | Price alerts ("BTC goes above 90,000"). A local notification appears when the live price crosses the target. Swipe an alert away to delete it, with Undo. |
-| **Totem** | A three-page introduction on first launch, and six short lessons (candles, market vs limit orders, backtesting, SMA, RSI, drawdown). Each lesson has a **Read more** button that opens an article in the app. |
+| **Totem** | A three-page introduction on first launch, a step-by-step **first-trade walkthrough**, and six short lessons (candles, market vs limit orders, backtesting, SMA, RSI, drawdown). Each lesson has a **Read more** button that opens an article in the app. |
 | **Reality Check** | Total portfolio value (cash plus coins), total profit and loss, an allocation chart and the trade history. |
 | **Settings** | Light, Dark or System theme, notification types, shake-to-refresh, and **Reset wallet**. |
 
@@ -102,7 +102,7 @@ test/             unit and widget tests
 | DatePicker | `views/screens/deeper_level_screen.dart` |
 | Switch, ToggleButtons, PopupMenuButton | `views/screens/settings_screen.dart` |
 | **Dialogs**: AlertDialog, SnackBar, ModalBottomSheet | `order_sheet.dart` (confirm order), `settings_screen.dart` (reset wallet), `kick_screen.dart` (undo) |
-| ExpansionPanel | `views/screens/totem_screen.dart` |
+| ExpansionPanel, Stepper | `views/screens/totem_screen.dart`, `views/screens/walkthrough_screen.dart` |
 | **Gestures**: tap, long-press, swipe (Dismissible), pinch and drag | `coin_card.dart`, `kick_screen.dart`, `widgets/price_chart.dart` |
 | **Images**: asset and network with error fallback | `splash_screen.dart` (asset), `widgets/coin_icon.dart` (network) |
 | **Charts**: fl_chart | `price_chart.dart` (candlesticks), `equity_chart.dart`, `reality_check_screen.dart` (pie) |
@@ -117,7 +117,7 @@ test/             unit and widget tests
 | **Connectivity** | `services/connectivity_service.dart`, `widgets/offline_banner.dart` |
 | **Intents**: share | `services/share_service.dart` (`share_plus`), `widgets/share_summary.dart` |
 | **Theming**: light and dark Material 3 | `app/theme.dart` |
-| **Unit tests** | `test/trading_engine_test.dart`, `backtest_engine_test.dart`, `strategies_test.dart`, `binance_candle_adapter_test.dart`, `portfolio_summary_test.dart`, others |
+| **Unit tests** | `test/trading_engine_test.dart`, `backtest_engine_test.dart`, `strategies_test.dart`, `binance_candle_adapter_test.dart`, `portfolio_summary_test.dart`, `theme_test.dart` (contrast), `widget_test.dart` (every screen in light theme, landscape and large font) |
 
 ## Market data
 

@@ -46,7 +46,7 @@ class AppTheme {
       onPrimary: Colors.white,
       secondary: Color(0xFF855B00),
       onSecondary: Colors.white,
-      error: Color(0xFFC62F2F),
+      error: Color(0xFFB71C1C),
       onError: Colors.white,
       surface: Color(0xFFF7F8FD),
       onSurface: AppColors.midnight,

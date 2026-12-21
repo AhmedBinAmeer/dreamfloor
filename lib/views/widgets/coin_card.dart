@@ -37,9 +37,13 @@ class CoinCard extends StatelessWidget {
           leading: CoinIcon(symbol: ticker.symbol),
           title: Row(
             children: [
-              Text(
-                coinName(ticker.symbol),
-                style: const TextStyle(fontWeight: FontWeight.w600),
+              // Flexible lets a long name shrink instead of overflowing.
+              Flexible(
+                child: Text(
+                  coinName(ticker.symbol),
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
               if (isFavourite)
                 Padding(
@@ -57,25 +61,31 @@ class CoinCard extends StatelessWidget {
             'USDT',
             style: TextStyle(color: context.colors.onSurfaceVariant),
           ),
-          trailing: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              PriceFlash(
-                price: ticker.price,
-                child: Text(
-                  formatPrice(ticker.price),
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: context.colors.onSurface,
+          // scaleDown shrinks the price a little instead of overflowing when
+          // the phone uses a large font size.
+          trailing: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                PriceFlash(
+                  price: ticker.price,
+                  child: Text(
+                    formatPrice(ticker.price),
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: context.colors.onSurface,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                formatPercent(ticker.changePercent),
-                style: TextStyle(color: changeColor),
-              ),
-            ],
+                Text(
+                  formatPercent(ticker.changePercent),
+                  style: TextStyle(color: changeColor),
+                ),
+              ],
+            ),
           ),
         ),
       ),
