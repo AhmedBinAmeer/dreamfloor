@@ -1,30 +1,67 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:dreamfloor/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:dreamfloor/main.dart';
+/// Moves the fake clock past the splash screen. Tests never draw real frames,
+/// so the splash first hits its 5 s timeout and then waits its 2 s.
+Future<void> finishSplash(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pumpAndSettle();
+}
+
+/// Starts the app and waits for the splash screen to finish.
+Future<void> openHome(WidgetTester tester) async {
+  await tester.pumpWidget(const DreamfloorApp());
+  await finishSplash(tester);
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('splash shows the logo and then opens home', (tester) async {
+    await tester.pumpWidget(const DreamfloorApp());
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await finishSplash(tester);
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
+    expect(find.byType(Image), findsNothing); // splash was replaced
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('bottom bar switches between the four tabs', (tester) async {
+    await openHome(tester);
+    final tabs = {
+      'The Dream': 'Paper trading',
+      'Deeper Level': 'Backtesting',
+      'The Architect': 'Strategy builder',
+      'Reality Check': 'Portfolio and results',
+    };
+    final bar = find.byType(BottomNavigationBar);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    for (final tab in tabs.entries) {
+      await tester.tap(find.descendant(of: bar, matching: find.text(tab.key)));
+      await tester.pumpAndSettle();
+      expect(find.text(tab.value), findsOneWidget);
+    }
+  });
+
+  testWidgets('drawer opens each screen and back returns home', (tester) async {
+    await openHome(tester);
+    final items = {
+      'Totem': 'Learning mode',
+      'The Kick': 'Price alerts',
+      'Settings': 'Preferences',
+    };
+
+    for (final item in items.entries) {
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item.key));
+      await tester.pumpAndSettle();
+      expect(find.text(item.value), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomNavigationBar), findsOneWidget);
+    }
   });
 }
