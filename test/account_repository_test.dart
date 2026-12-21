@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/app_user.dart';
 import 'package:dreamfloor/models/order.dart';
 import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
 import 'package:dreamfloor/models/wallet.dart';
 import 'package:dreamfloor/repositories/account_repository.dart';
+import 'package:dreamfloor/repositories/alert_repository.dart';
 import 'package:dreamfloor/repositories/backtest_repository.dart';
 import 'package:dreamfloor/services/api_client.dart';
 import 'package:dreamfloor/services/database_helper.dart';
@@ -56,6 +58,24 @@ class FakeCloud implements FirebaseService {
 
   @override
   Future<void> sendPendingWrites() async {}
+
+  final alerts = <String, Map<String, Map<String, dynamic>>>{};
+
+  @override
+  Future<List<Map<String, dynamic>>> loadAlerts(String uid) async => [
+    ...?alerts[uid]?.values,
+  ];
+
+  @override
+  Future<void> saveAlert(
+    String uid,
+    String id,
+    Map<String, dynamic> data,
+  ) async => (alerts[uid] ??= {})[id] = data;
+
+  @override
+  Future<void> deleteAlert(String uid, String id) async =>
+      alerts[uid]?.remove(id);
 
   @override
   Future<AppUser> register(String name, String email, String password) =>
@@ -181,6 +201,33 @@ void main() {
 
     await repository.deleteStrategy(saved.id!);
     expect(cloud.strategies['ali'], isEmpty);
+  });
+
+  test('alerts follow the account; favourites are cleared', () async {
+    await logIn(ali);
+    final repository = AlertRepository(db, cloud: account);
+    final saved = await repository.add(
+      Alert(
+        symbol: 'BTCUSDT',
+        targetPrice: 100,
+        isAbove: true,
+        createdAt: DateTime(2026),
+      ),
+    );
+    await repository.update(saved.triggered());
+    await db.insertFavourite('ETHUSDT');
+    expect(cloud.alerts['ali']!.values.single['isActive'], 0);
+
+    await logIn(sara);
+    expect(await db.fetchAlerts(), isEmpty);
+    expect(await db.fetchFavourites(), isEmpty);
+
+    await logIn(ali);
+    final restored = (await db.fetchAlerts()).single;
+    expect(restored.isActive, isFalse);
+
+    await repository.delete(restored);
+    expect(cloud.alerts['ali'], isEmpty);
   });
 
   test('a failed download changes nothing on the phone', () async {

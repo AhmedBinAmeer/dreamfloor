@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
 import '../../models/backtest_result.dart';
+import '../../services/share_service.dart';
 import '../widgets/equity_chart.dart';
 import '../widgets/formatters.dart';
+import '../widgets/share_summary.dart';
 
 /// The outcome of a backtest in three tabs. It only displays the result it is
 /// given, so it needs no ViewModel.
@@ -20,6 +23,16 @@ class BacktestResultsScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Results'),
+          actions: [
+            IconButton(
+              tooltip: 'Share',
+              icon: const Icon(Icons.share),
+              onPressed: () => context.read<ShareService>().shareText(
+                backtestSummary(result),
+                subject: 'Dreamfloor backtest',
+              ),
+            ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Chart'),

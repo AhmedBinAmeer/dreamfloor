@@ -1,6 +1,7 @@
 import 'package:dreamfloor/app/routes.dart';
 import 'package:dreamfloor/engine/backtest_engine.dart';
 import 'package:dreamfloor/main.dart';
+import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
 import 'package:dreamfloor/models/ticker.dart';
 import 'package:dreamfloor/views/screens/price_detail_screen.dart';
@@ -19,6 +20,15 @@ Future<void> finishSplash(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The phone features of Milestone 8, faked, so a test can inspect them.
+class Fakes {
+  final alerts = FakeAlertRepository();
+  final favourites = FakeFavouritesRepository();
+  final notifications = FakeNotificationService();
+  final shake = FakeShakeDetector();
+  final share = FakeShareService();
+}
+
 /// The app with made-up prices, so tests never use the internet.
 Widget app([
   FakeMarketRepository? repository,
@@ -26,7 +36,13 @@ Widget app([
   FakeSocketServer? server,
   FakeBacktestRepository? backtests,
   FakeAccountRepository? account,
+  Fakes? fakes,
 ]) => DreamfloorApp(
+  alertRepository: (fakes ??= Fakes()).alerts,
+  favouritesRepository: fakes.favourites,
+  notificationService: fakes.notifications,
+  shakeDetector: fakes.shake,
+  shareService: fakes.share,
   accountRepository: account ?? FakeAccountRepository(),
   backtestRepository: backtests ?? FakeBacktestRepository(),
   // Isolates do not finish under the test clock, so run it directly.
@@ -199,7 +215,7 @@ void main() {
     await openHome(tester);
     final items = {
       'Totem': 'Learning mode',
-      'The Kick': 'Price alerts',
+      'The Kick': 'No alerts yet.',
       'Settings': 'Preferences',
     };
 
@@ -574,6 +590,7 @@ void main() {
   });
 
   testWidgets('running a backtest shows the three result tabs', (tester) async {
+    final fakes = Fakes();
     final backtests = FakeBacktestRepository()
       ..strategies.add(
         StrategyConfig(
@@ -584,7 +601,7 @@ void main() {
           createdAt: DateTime(2026),
         ),
       );
-    await tester.pumpWidget(app(null, null, null, backtests));
+    await tester.pumpWidget(app(null, null, null, backtests, null, fakes));
     await finishSplash(tester);
     await openTab(tester, 'Deeper Level');
 
@@ -602,6 +619,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Max drawdown'), findsOneWidget);
     expect(find.text('100.0%'), findsOneWidget); // one winning trade
+
+    await tester.tap(find.byTooltip('Share'));
+    expect(fakes.share.text, startsWith('Dreamfloor backtest: Hold it'));
+    expect(fakes.share.text, contains('on BTCUSDT (1h)'));
   });
 
   testWidgets('the DatePicker changes the start date of a backtest', (
@@ -629,5 +650,103 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     expect(find.textContaining('From 1/'), findsOneWidget);
+  });
+
+  Future<void> openKick(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('The Kick'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('create an alert, swipe it away and undo', (tester) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await openKick(tester);
+    await tester.tap(find.text('New alert'));
+    await tester.pumpAndSettle();
+
+    Future<void> save(String price) async {
+      await tester.enterText(find.byKey(const Key('target')), price);
+      await tester.ensureVisible(find.text('Save alert'));
+      await tester.tap(find.text('Save alert'));
+      await tester.pumpAndSettle();
+    }
+
+    await save('');
+    expect(find.text('Enter a price above zero'), findsOneWidget);
+    await save('90'); // the fake price is 100
+    expect(find.text('Must be higher than the current price'), findsOneWidget);
+    await save('120');
+    expect(find.text('BTC goes above 120.00'), findsOneWidget);
+    expect(find.text('Waiting'), findsOneWidget);
+
+    // Drag the row by its text: a SnackBar is a Dismissible too.
+    await tester.drag(
+      find.text('BTC goes above 120.00'),
+      const Offset(-600, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No alerts yet.'), findsOneWidget);
+    expect(fakes.alerts.alerts, isEmpty);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('BTC goes above 120.00'), findsOneWidget);
+  });
+
+  testWidgets('a live price triggers the alert', (tester) async {
+    final fakes = Fakes();
+    final server = FakeSocketServer();
+    await fakes.alerts.add(
+      Alert(
+        symbol: 'BTCUSDT',
+        targetPrice: 120,
+        isAbove: true,
+        createdAt: DateTime(2026),
+      ),
+    );
+    await tester.pumpWidget(app(null, null, server, null, null, fakes));
+    await finishSplash(tester);
+    server.send('BTCUSDT', 125);
+    await tester.pumpAndSettle();
+
+    expect(fakes.notifications.shown.single, contains('above 120.00'));
+    await openKick(tester);
+    expect(find.text('Triggered'), findsOneWidget);
+  });
+
+  testWidgets('shaking The Dream refreshes the prices', (tester) async {
+    final fakes = Fakes();
+    final repository = FakeMarketRepository()..fail = true;
+    await tester.pumpWidget(app(repository, null, null, null, null, fakes));
+    await finishSplash(tester);
+    repository.fail = false;
+
+    fakes.shake.shake();
+    await tester.pumpAndSettle();
+    expect(find.text('Refreshing prices'), findsOneWidget);
+    expect(find.text('BTC'), findsOneWidget);
+  });
+
+  testWidgets('a long press adds and removes a favourite', (tester) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    Offset at(String coin) => tester.getTopLeft(find.text(coin));
+    final firstPlace = at('BTC');
+    expect(at('SOL'), isNot(firstPlace));
+
+    await tester.longPress(find.text('SOL'));
+    await tester.pumpAndSettle();
+    expect(fakes.favourites.symbols, {'SOLUSDT'});
+    expect(find.byIcon(Icons.star), findsOneWidget);
+    expect(at('SOL').dy, firstPlace.dy); // moved to the first row
+    expect(at('SOL').dx, lessThan(at('BTC').dx));
+
+    await tester.longPress(find.text('SOL'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.star), findsNothing);
   });
 }

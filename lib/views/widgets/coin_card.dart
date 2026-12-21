@@ -7,10 +7,18 @@ import 'price_flash.dart';
 
 /// One coin in the watchlist: name, price and 24h change.
 class CoinCard extends StatelessWidget {
-  const CoinCard({super.key, required this.ticker, required this.onTap});
+  const CoinCard({
+    super.key,
+    required this.ticker,
+    required this.onTap,
+    required this.onLongPress,
+    required this.isFavourite,
+  });
 
   final Ticker ticker;
   final VoidCallback onTap;
+  final VoidCallback onLongPress; // adds or removes a favourite
+  final bool isFavourite;
 
   @override
   Widget build(BuildContext context) {
@@ -22,9 +30,24 @@ class CoinCard extends StatelessWidget {
       child: Center(
         child: ListTile(
           onTap: onTap,
-          title: Text(
-            coinName(ticker.symbol),
-            style: const TextStyle(fontWeight: FontWeight.w600),
+          onLongPress: onLongPress,
+          title: Row(
+            children: [
+              Text(
+                coinName(ticker.symbol),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              if (isFavourite)
+                const Padding(
+                  padding: EdgeInsets.only(left: 6),
+                  child: Icon(
+                    Icons.star,
+                    size: 18,
+                    color: AppColors.profitGold,
+                    semanticLabel: 'Favourite',
+                  ),
+                ),
+            ],
           ),
           subtitle: const Text(
             'USDT',

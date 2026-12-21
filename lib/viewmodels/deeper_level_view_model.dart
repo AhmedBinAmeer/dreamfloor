@@ -82,14 +82,15 @@ class DeeperLevelViewModel extends ChangeNotifier {
         _error = 'There are no candles in this range.';
       } else {
         _setStatus('Running the backtest...');
-        result = await _runner(
-          BacktestRequest(
-            candles: candles,
-            strategy: strategy,
-            startBalance: balance,
-            startIndex: startIndex,
-          ),
+        final request = BacktestRequest(
+          candles: candles,
+          strategy: strategy,
+          startBalance: balance,
+          startIndex: startIndex,
         );
+        // The choices are read before the await, so they match the run.
+        final title = '${config.name} on $symbol ($interval)';
+        result = (await _runner(request)).named(title);
       }
     } catch (e) {
       _error = e.toString();

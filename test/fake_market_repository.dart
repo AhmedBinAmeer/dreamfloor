@@ -2,6 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dreamfloor/engine/trading_engine.dart';
+import 'package:dreamfloor/models/alert.dart';
+import 'package:dreamfloor/repositories/alert_repository.dart';
+import 'package:dreamfloor/repositories/favourites_repository.dart';
+import 'package:dreamfloor/services/notification_service.dart';
+import 'package:dreamfloor/services/shake_detector.dart';
+import 'package:dreamfloor/services/share_service.dart';
 import 'package:dreamfloor/models/app_user.dart';
 import 'package:dreamfloor/repositories/account_repository.dart';
 import 'package:dreamfloor/repositories/cloud_sync.dart';
@@ -261,4 +267,80 @@ class FakeAccountRepository implements AccountRepository {
 
   @override
   Future<void> strategyDeleted(StrategyConfig strategy) async {}
+
+  @override
+  Future<void> alertSaved(Alert alert) async {}
+
+  @override
+  Future<void> alertDeleted(Alert alert) async {}
+}
+
+/// Alerts in memory instead of SQLite.
+class FakeAlertRepository implements AlertRepository {
+  final List<Alert> alerts = [];
+  var _nextId = 1;
+
+  @override
+  CloudSync? get cloud => null;
+
+  @override
+  Future<List<Alert>> load() async => List.of(alerts);
+
+  @override
+  Future<Alert> add(Alert alert) async {
+    final saved = alert.withId(_nextId++);
+    alerts.insert(0, saved);
+    return saved;
+  }
+
+  @override
+  Future<void> update(Alert alert) async =>
+      alerts[alerts.indexWhere((a) => a.id == alert.id)] = alert;
+
+  @override
+  Future<void> delete(Alert alert) async =>
+      alerts.removeWhere((a) => a.id == alert.id);
+}
+
+class FakeFavouritesRepository implements FavouritesRepository {
+  final Set<String> symbols = {};
+
+  @override
+  Future<Set<String>> load() async => Set.of(symbols);
+
+  @override
+  Future<void> add(String symbol) async => symbols.add(symbol);
+
+  @override
+  Future<void> remove(String symbol) async => symbols.remove(symbol);
+}
+
+/// Remembers the notifications instead of showing them.
+class FakeNotificationService implements NotificationService {
+  bool allowed = true;
+  final List<String> shown = [];
+
+  @override
+  Future<bool> requestPermission() async => allowed;
+
+  @override
+  Future<void> show(int id, String title, String body) async => shown.add(body);
+}
+
+/// A shake happens when the test says so.
+class FakeShakeDetector implements ShakeDetector {
+  final _shakes = StreamController<void>.broadcast();
+
+  void shake() => _shakes.add(null);
+
+  @override
+  Stream<void> get shakes => _shakes.stream;
+}
+
+class FakeShareService implements ShareService {
+  String? text;
+
+  @override
+  Future<void> shareText(String text, {String? subject}) async =>
+      this.text = text;
 }

@@ -47,7 +47,18 @@ class BacktestResult {
     required this.startBalance,
     required this.strategy,
     required this.buyAndHold,
+    this.title = '',
   });
+
+  final String title; // what was tested, e.g. "My SMA on BTCUSDT (1h)"
+
+  BacktestResult named(String title) => BacktestResult(
+    times: times,
+    startBalance: startBalance,
+    strategy: strategy,
+    buyAndHold: buyAndHold,
+    title: title,
+  );
 
   final List<DateTime> times; // one per equity value
   final double startBalance;

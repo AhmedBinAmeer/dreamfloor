@@ -30,10 +30,11 @@ class DatabaseHelper {
     // onUpgrade runs when an older install has a lower version number.
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createTables,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createAccountTable(db);
+        if (oldVersion < 3) await _createFavouritesTable(db);
       },
     );
   }
@@ -110,6 +111,7 @@ class DatabaseHelper {
       )''');
 
     await _createAccountTable(db);
+    await _createFavouritesTable(db);
 
     // First launch: give the user their virtual money.
     await db.rawInsert('INSERT INTO wallet (id, balance) VALUES (1, ?)', [
@@ -124,6 +126,11 @@ class DatabaseHelper {
         id INTEGER PRIMARY KEY CHECK (id = 1),
         ownerUid TEXT NOT NULL
       )''');
+  }
+
+  // Added in version 3: the favourite coins.
+  Future<void> _createFavouritesTable(Database db) {
+    return db.execute('CREATE TABLE favourites (symbol TEXT PRIMARY KEY)');
   }
 
   // ---------- DML ----------
@@ -509,6 +516,7 @@ class DatabaseHelper {
       await txn.rawDelete('DELETE FROM positions');
       await txn.rawDelete('DELETE FROM strategies');
       await txn.rawDelete('DELETE FROM alerts');
+      await txn.rawDelete('DELETE FROM favourites');
       await txn.rawDelete('DELETE FROM account');
       await txn.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
         Wallet.startingBalance,
@@ -563,5 +571,48 @@ class DatabaseHelper {
         );
       }
     });
+  }
+
+  Future<void> replaceAlerts(List<Alert> alerts) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.rawDelete('DELETE FROM alerts');
+      for (final a in alerts) {
+        final row = a.toJson();
+        await txn.rawInsert(
+          'INSERT INTO alerts '
+          '(symbol, targetPrice, isAbove, isActive, createdAt) '
+          'VALUES (?, ?, ?, ?, ?)',
+          [
+            row['symbol'],
+            row['targetPrice'],
+            row['isAbove'],
+            row['isActive'],
+            row['createdAt'],
+          ],
+        );
+      }
+    });
+  }
+
+  // Favourites
+
+  Future<Set<String>> fetchFavourites() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT symbol FROM favourites');
+    return {for (final row in rows) row['symbol'] as String};
+  }
+
+  Future<void> insertFavourite(String symbol) async {
+    final db = await database;
+    await db.rawInsert(
+      'INSERT OR REPLACE INTO favourites (symbol) VALUES (?)',
+      [symbol],
+    );
+  }
+
+  Future<int> deleteFavourite(String symbol) async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM favourites WHERE symbol = ?', [symbol]);
   }
 }

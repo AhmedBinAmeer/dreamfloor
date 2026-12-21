@@ -6,18 +6,25 @@ import 'app/routes.dart';
 import 'app/theme.dart';
 import 'firebase_options.dart';
 import 'repositories/account_repository.dart';
+import 'repositories/alert_repository.dart';
 import 'repositories/backtest_repository.dart';
+import 'repositories/favourites_repository.dart';
 import 'repositories/market_repository.dart';
 import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
 import 'services/firebase_service.dart';
+import 'services/notification_service.dart';
 import 'services/price_socket.dart';
+import 'services/shake_detector.dart';
+import 'services/share_service.dart';
 import 'viewmodels/architect_view_model.dart';
+import 'viewmodels/alert_view_model.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
+import 'viewmodels/favourites_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
 import 'viewmodels/trading_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
@@ -58,6 +65,11 @@ Future<void> main() async {
         cloud: account,
       ),
       priceSocket: PriceSocket(MarketRepository.watchlist),
+      alertRepository: AlertRepository(database, cloud: account),
+      favouritesRepository: FavouritesRepository(database),
+      notificationService: NotificationService(),
+      shakeDetector: ShakeDetector(),
+      shareService: ShareService(),
     ),
   );
 }
@@ -72,6 +84,11 @@ class DreamfloorApp extends StatelessWidget {
     required this.priceSocket,
     required this.backtestRepository,
     required this.accountRepository,
+    required this.alertRepository,
+    required this.favouritesRepository,
+    required this.notificationService,
+    required this.shakeDetector,
+    required this.shareService,
     this.backtestRunner,
   });
 
@@ -82,6 +99,11 @@ class DreamfloorApp extends StatelessWidget {
   final PriceSocket priceSocket;
   final BacktestRepository backtestRepository;
   final AccountRepository accountRepository;
+  final AlertRepository alertRepository;
+  final FavouritesRepository favouritesRepository;
+  final NotificationService notificationService;
+  final ShakeDetector shakeDetector;
+  final ShareService shareService;
   final BacktestRunner? backtestRunner; // null means use an isolate
 
   @override
@@ -90,19 +112,13 @@ class DreamfloorApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<MarketRepository>.value(value: marketRepository),
+        Provider<ShakeDetector>.value(value: shakeDetector),
+        Provider<ShareService>.value(value: shareService),
         ChangeNotifierProvider(
           create: (context) => ConnectivityViewModel(connectivityService),
         ),
         ChangeNotifierProvider(
           create: (context) => TradingViewModel(tradingRepository)..load(),
-        ),
-        ChangeNotifierProvider(
-          create: (context) => LivePriceViewModel(
-            priceSocket,
-            marketRepository,
-            connectivityService,
-            onPrices: context.read<TradingViewModel>().checkPendingOrders,
-          ),
         ),
         ChangeNotifierProvider(
           create: (context) => ArchitectViewModel(backtestRepository)..load(),
@@ -111,19 +127,45 @@ class DreamfloorApp extends StatelessWidget {
           create: (context) =>
               DeeperLevelViewModel(backtestRepository, runner: backtestRunner),
         ),
-        // Comes after the two view models it reloads at login.
+        ChangeNotifierProvider(
+          create: (context) =>
+              AlertViewModel(alertRepository, notificationService)..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (context) =>
+              FavouritesViewModel(favouritesRepository)..load(),
+        ),
+        // Comes after the view models it reloads at login.
         ChangeNotifierProvider(
           create: (context) {
             final trading = context.read<TradingViewModel>();
             final architect = context.read<ArchitectViewModel>();
+            final alerts = context.read<AlertViewModel>();
+            final favourites = context.read<FavouritesViewModel>();
             return AuthViewModel(
               accountRepository,
               restoreData: (restore) async {
                 await trading.replaceData(restore);
                 await architect.load();
+                await alerts.load();
+                await favourites.load();
               },
             )..start();
           },
+        ),
+        ChangeNotifierProvider(
+          create: (context) => LivePriceViewModel(
+            priceSocket,
+            marketRepository,
+            connectivityService,
+            onPrices: (prices) {
+              context.read<TradingViewModel>().checkPendingOrders(prices);
+              // Nobody's alerts may fire on the login screen.
+              if (context.read<AuthViewModel>().isSignedIn) {
+                context.read<AlertViewModel>().checkPrices(prices);
+              }
+            },
+          ),
         ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(

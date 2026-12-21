@@ -16,6 +16,24 @@ class Alert {
   final bool isActive;
   final DateTime createdAt;
 
+  /// True once [price] is on the far side of the target.
+  bool isReachedBy(double price) =>
+      isAbove ? price >= targetPrice : price <= targetPrice;
+
+  Alert withId(int newId) => _copy(id: newId);
+
+  /// The same alert after it has fired.
+  Alert triggered() => _copy(isActive: false);
+
+  Alert _copy({int? id, bool? isActive}) => Alert(
+    id: id ?? this.id,
+    symbol: symbol,
+    targetPrice: targetPrice,
+    isAbove: isAbove,
+    isActive: isActive ?? this.isActive,
+    createdAt: createdAt,
+  );
+
   // SQLite has no true/false type, so booleans are saved as 1 or 0.
   factory Alert.fromJson(Map<String, dynamic> json) {
     return Alert(

@@ -1,22 +1,74 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../models/ticker.dart';
+import '../../services/shake_detector.dart';
 import '../../viewmodels/connectivity_view_model.dart';
+import '../../viewmodels/favourites_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/coin_card.dart';
 import '../widgets/error_message.dart';
+import '../widgets/formatters.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/portfolio_sections.dart';
 
 /// The Dream tab: balance, watchlist, pending orders and positions.
 /// Has no Scaffold because HomeScreen provides it.
-class DreamScreen extends StatelessWidget {
+class DreamScreen extends StatefulWidget {
   const DreamScreen({super.key});
+
+  @override
+  State<DreamScreen> createState() => _DreamScreenState();
+}
+
+class _DreamScreenState extends State<DreamScreen> {
+  // Listens to the accelerometer only while this tab exists.
+  StreamSubscription<void>? _shakes;
+
+  @override
+  void initState() {
+    super.initState();
+    _shakes = context.read<ShakeDetector>().shakes.listen(
+      (_) => _onShake(),
+      onError: (_) {}, // a device without the sensor just cannot shake
+    );
+  }
+
+  @override
+  void dispose() {
+    _shakes?.cancel(); // switches the sensor off again
+    super.dispose();
+  }
+
+  void _onShake() {
+    // Ignore shakes while another screen or a dialog is on top.
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    context.read<WatchlistViewModel>().load();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Refreshing prices')));
+  }
+
+  Future<void> _toggleFavourite(String symbol) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final added = await context.read<FavouritesViewModel>().toggle(symbol);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '${coinName(symbol)} ${added ? 'added to' : 'removed from'} '
+            'favourites',
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,10 +177,21 @@ class DreamScreen extends StatelessWidget {
       ];
     }
 
+    // Favourites first; the rest keep their usual order.
+    final favourites = context.watch<FavouritesViewModel>();
+    final sorted = [
+      ...tickers.where((t) => favourites.isFavourite(t.symbol)),
+      ...tickers.where((t) => !favourites.isFavourite(t.symbol)),
+    ];
+
     Widget card(BuildContext context, int index) {
-      final ticker = tickers[index];
+      final ticker = sorted[index];
       return CoinCard(
+        // The key keeps each card's own state when the order changes.
+        key: ValueKey(ticker.symbol),
         ticker: ticker,
+        isFavourite: favourites.isFavourite(ticker.symbol),
+        onLongPress: () => _toggleFavourite(ticker.symbol),
         onTap: () => Navigator.pushNamed(
           context,
           AppRoutes.priceDetail,

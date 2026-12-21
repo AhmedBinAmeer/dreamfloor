@@ -19,6 +19,7 @@ class AccountException implements Exception {
 ///   users/{uid}                        profile
 ///   users/{uid}/portfolio/summary      balance and positions
 ///   users/{uid}/strategies/{createdAt} one document per saved strategy
+///   users/{uid}/alerts/{createdAt}     one document per price alert
 class FirebaseService {
   FirebaseService({required this.isReady});
 
@@ -116,6 +117,21 @@ class FirebaseService {
 
   Future<void> deleteStrategy(String uid, String id) {
     return _user(uid).collection('strategies').doc(id).delete();
+  }
+
+  Future<List<Map<String, dynamic>>> loadAlerts(String uid) {
+    return _guard(() async {
+      final result = await _user(uid).collection('alerts').get(_fromServer);
+      return [for (final doc in result.docs) doc.data()];
+    });
+  }
+
+  Future<void> saveAlert(String uid, String id, Map<String, dynamic> data) {
+    return _user(uid).collection('alerts').doc(id).set(data);
+  }
+
+  Future<void> deleteAlert(String uid, String id) {
+    return _user(uid).collection('alerts').doc(id).delete();
   }
 
   /// Uploads writes that were still waiting when the app was last closed.

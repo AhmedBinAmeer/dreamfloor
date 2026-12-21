@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/alert.dart';
 import '../models/app_user.dart';
 import '../models/portfolio_snapshot.dart';
 import '../models/strategy_config.dart';
@@ -38,6 +39,7 @@ class AccountRepository implements CloudSync {
     // Read the cloud first: if this fails, nothing on the phone has changed.
     final portfolio = await _firebase.loadPortfolio(user.uid);
     final strategies = await _firebase.loadStrategies(user.uid);
+    final alerts = await _firebase.loadAlerts(user.uid);
 
     // Never show one person's trades to another.
     final owner = await _db.fetchOwner();
@@ -50,6 +52,7 @@ class AccountRepository implements CloudSync {
       await _db.replaceStrategies([
         for (final s in strategies) StrategyConfig.fromJson(s),
       ]);
+      await _db.replaceAlerts([for (final a in alerts) Alert.fromJson(a)]);
       await _db.saveOwner(user.uid);
     } else {
       // A new account keeps what is on the phone and uploads it.
@@ -57,6 +60,9 @@ class AccountRepository implements CloudSync {
       await portfolioChanged();
       for (final s in await _db.fetchStrategies()) {
         await strategySaved(s);
+      }
+      for (final a in await _db.fetchAlerts()) {
+        await alertSaved(a);
       }
     }
     _upload(() => _firebase.saveProfile(user));
@@ -93,6 +99,23 @@ class AccountRepository implements CloudSync {
     if (uid == null) return;
     _upload(() => _firebase.deleteStrategy(uid, _docId(strategy)));
   }
+
+  @override
+  Future<void> alertSaved(Alert alert) async {
+    final uid = await _syncingUid();
+    if (uid == null) return;
+    final data = alert.toJson()..remove('id');
+    _upload(() => _firebase.saveAlert(uid, _alertId(alert), data));
+  }
+
+  @override
+  Future<void> alertDeleted(Alert alert) async {
+    final uid = await _syncingUid();
+    if (uid == null) return;
+    _upload(() => _firebase.deleteAlert(uid, _alertId(alert)));
+  }
+
+  String _alertId(Alert a) => '${a.createdAt.millisecondsSinceEpoch}';
 
   // The creation time is the same on every phone, so it names the document.
   String _docId(StrategyConfig s) => '${s.createdAt.millisecondsSinceEpoch}';
