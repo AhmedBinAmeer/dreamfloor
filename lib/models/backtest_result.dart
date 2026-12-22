@@ -28,12 +28,40 @@ class BacktestRun {
     required this.trades,
     required this.totalReturn,
     required this.maxDrawdown,
+    this.sharpe = 0,
   });
 
   final List<double> equity; // account value after each candle
   final List<BacktestTrade> trades;
   final double totalReturn; // %
   final double maxDrawdown; // %, biggest fall from a previous high
+
+  /// Sharpe ratio: average return for each unit of up-and-down movement,
+  /// scaled to a year. Higher means a smoother way to the same gain.
+  final double sharpe;
+
+  /// Money won divided by money lost. Null if no trade lost.
+  double? get profitFactor {
+    var won = 0.0;
+    var lost = 0.0;
+    for (final trade in trades) {
+      if (trade.profit > 0) {
+        won += trade.profit;
+      } else {
+        lost -= trade.profit;
+      }
+    }
+    return lost == 0 ? null : won / lost;
+  }
+
+  double get averageWin => _average(trades.where((t) => t.profit > 0));
+
+  /// A negative number, or 0 if no trade lost.
+  double get averageLoss => _average(trades.where((t) => t.profit < 0));
+
+  double _average(Iterable<BacktestTrade> some) => some.isEmpty
+      ? 0
+      : some.map((t) => t.profit).reduce((a, b) => a + b) / some.length;
 
   /// Share of trades that made money, in %.
   double get winRate => trades.isEmpty
@@ -48,11 +76,27 @@ class BacktestResult {
     required this.strategy,
     required this.buyAndHold,
     this.title = '',
+    this.name = 'Strategy',
+    this.comparisons = const {},
+    this.closes = const [],
+    this.priceLines = const {},
+    this.panelLines = const {},
   });
 
   final String title; // what was tested, e.g. "My SMA on BTCUSDT (1h)"
 
-  BacktestResult named(String title) => BacktestResult(
+  final String name; // the main strategy's name, for legends
+  final Map<String, BacktestRun> comparisons; // other strategies, by name
+  final List<double> closes; // closing price of each candle
+  final Map<String, List<double?>> priceLines; // indicators of the main one
+  final Map<String, List<double?>> panelLines;
+
+  BacktestResult named(String title, {String? name}) => BacktestResult(
+    name: name ?? this.name,
+    comparisons: comparisons,
+    closes: closes,
+    priceLines: priceLines,
+    panelLines: panelLines,
     times: times,
     startBalance: startBalance,
     strategy: strategy,

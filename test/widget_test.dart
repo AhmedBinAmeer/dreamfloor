@@ -1,5 +1,6 @@
 import 'package:dreamfloor/app/routes.dart';
 import 'package:dreamfloor/engine/backtest_engine.dart';
+import 'package:dreamfloor/engine/optimiser.dart';
 import 'package:dreamfloor/main.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/app_user.dart';
@@ -62,6 +63,7 @@ Widget app([
   backtestRepository: backtests ?? FakeBacktestRepository(),
   // Isolates do not finish under the test clock, so run it directly.
   backtestRunner: (request) async => runBacktest(request),
+  optimiserRunner: (request) => Stream.fromIterable(search(request)),
   priceSocket: (server ?? FakeSocketServer()).socket(),
   marketRepository: repository ?? FakeMarketRepository(),
   connectivityService: connectivity ?? FakeConnectivityService(),
@@ -683,6 +685,68 @@ void main() {
     expect(find.textContaining('From 1/'), findsOneWidget);
   });
 
+  StrategyConfig saved(int id, String name, String type) => StrategyConfig(
+    id: id,
+    name: name,
+    type: type,
+    params: const {},
+    createdAt: DateTime(2026),
+  );
+
+  testWidgets('compare strategies, see the price chart and export CSV', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    final backtests = FakeBacktestRepository()
+      ..strategies.addAll([
+        saved(1, 'Bands', 'bollinger'),
+        saved(2, 'Momentum', 'macd'),
+      ]);
+    await tester.pumpWidget(app(null, null, null, backtests, null, fakes));
+    await finishSplash(tester);
+    await openTab(tester, 'Deeper Level');
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Momentum'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Run backtest'));
+    await tester.tap(find.text('Run backtest'));
+    await tester.pumpAndSettle();
+    expect(find.text('Momentum'), findsOneWidget); // the chart legend
+
+    await tester.tap(find.text('Price'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lower band'), findsOneWidget);
+
+    await tester.tap(find.text('Stats'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DataTable), findsOneWidget); // the comparison
+    expect(find.text('Sharpe ratio'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Export CSV'));
+    expect(fakes.share.fileName, 'dreamfloor_backtest.csv');
+    expect(fakes.share.fileContents, contains('"Bands",Buy and hold,"Momentum"'));
+  });
+
+  testWidgets('the optimiser lists settings and saves a copy', (tester) async {
+    final backtests = FakeBacktestRepository()
+      ..strategies.add(saved(9, 'Trend', 'smaCrossover'));
+    await tester.pumpWidget(app(null, null, null, backtests));
+    await finishSplash(tester);
+    await openTab(tester, 'Deeper Level');
+
+    await tester.ensureVisible(find.text('Optimise settings'));
+    await tester.tap(find.text('Optimise settings'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('combinations for Trend'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Save as a new strategy').first);
+    await tester.pumpAndSettle();
+    expect(backtests.strategies.map((s) => s.name), [
+      'Trend',
+      'Trend (optimised)',
+    ]);
+  });
+
   Future<void> openKick(WidgetTester tester) async {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
@@ -1082,6 +1146,46 @@ void main() {
       );
       await finishSplash(tester);
       expect(find.text('Enter your App PIN'), findsOneWidget);
+    });
+
+    testWidgets('backtest screens fit: ${layout.key}', (tester) async {
+      tester.view.physicalSize = layout.value.$1;
+      tester.view.devicePixelRatio = layout.key == 'small phone' ? 2.0 : 2.625;
+      tester.platformDispatcher.textScaleFactorTestValue = layout.value.$2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final backtests = FakeBacktestRepository()
+        ..strategies.addAll([
+          saved(8, 'A strategy with a long name', 'macd'),
+          saved(9, 'Another quite long name', 'rsi'),
+        ]);
+      await tester.pumpWidget(app(null, null, null, backtests));
+      await finishSplash(tester);
+      await openTab(tester, 'Deeper Level');
+
+      Future<void> press(String text) async {
+        await tester.scrollUntilVisible(
+          find.text(text),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+      }
+
+      await press('Another quite long name'); // compare with it
+      await press('Run backtest');
+      for (final tab in ['Price', 'Trades', 'Stats', 'Chart']) {
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await press('Optimise settings');
+      expect(find.text('Optimiser'), findsOneWidget);
     });
 
     testWidgets('every screen fits: ${layout.key}, light theme', (

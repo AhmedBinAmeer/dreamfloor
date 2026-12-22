@@ -35,6 +35,10 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 take-profit on a holding; note your mood and reason for each trade and review them in Reality Check;
 show values in Pakistani rupees using a downloaded or typed rate.
 
+**Backtesting depth:** SMA, EMA, RSI, MACD and Bollinger band strategies; compare up to three on one
+chart; see buys, sells and indicators on the price; Sharpe ratio, profit factor and average win and
+loss; an optimiser that tries many settings; export to CSV.
+
 Each coin card has a 24-hour sparkline, turning the phone sideways on a coin shows the chart full
 screen, and order fills and alerts vibrate the phone.
 
@@ -179,6 +183,20 @@ test/             unit and widget tests
 | **Forms in bottom sheets and dialogs** | `widgets/targets_sheet.dart`, `widgets/pkr_rate_tile.dart` |
 | **shared_preferences** | rupee switch and rate in `repositories/settings_repository.dart` |
 
+### Milestone 13: backtesting depth
+
+| Topic | Where |
+|---|---|
+| **Inheritance and polymorphism**: three more `Strategy` subclasses | `strategies/ema_crossover.dart`, `macd.dart`, `bollinger.dart` |
+| **Method overriding**: each strategy supplies its own indicator lines | `priceLines` and `panelLines` in `strategies/strategy.dart` |
+| **Factory method** | `strategies/strategy_factory.dart` |
+| **Lists and Maps**: indicator maths, comparisons by name | `strategies/indicators.dart`, `engine/backtest_engine.dart` |
+| **Isolates**: `Isolate.spawn`, `SendPort`, `ReceivePort`, progress as a Stream | `engine/optimiser.dart`, `viewmodels/optimiser_view_model.dart` |
+| **FilterChip**, LinearProgressIndicator, four-tab TabBar, DataTable | `screens/deeper_level_screen.dart`, `optimiser_screen.dart`, `backtest_results_screen.dart` |
+| **Charts and gestures**: markers, overlays, indicator panel, pinch zoom | `widgets/signal_chart.dart`, `widgets/equity_chart.dart` |
+| **File I/O and intents**: CSV in the temporary folder, share sheet | `widgets/backtest_csv.dart`, `services/share_service.dart` |
+| **Unit tests** for every new strategy and metric | `test/strategies_test.dart`, `test/backtest_engine_test.dart` |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
@@ -200,6 +218,8 @@ Lesson articles open from Wikipedia.
 - Stop-loss and take-profit are watched only while the app is open, and sell at the price seen then,
   which can be past the target if the market jumps.
 - Price alerts and backtests offer the five default coins only.
+- The optimiser picks the settings that did best on past prices, which says little about the future.
+- The Sharpe ratio assumes a risk-free rate of zero.
 - The trade journal stays on the phone, like the trade history.
 - Trade history stays on the phone; the cloud copy holds the wallet and positions, strategies and alerts.
 - Favourites and settings belong to the phone and are not synced.

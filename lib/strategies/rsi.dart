@@ -47,6 +47,11 @@ class RsiStrategy extends Strategy {
   }
 
   @override
+  Map<String, List<double?>> panelLines(List<Candle> candles) => {
+    'RSI $period': values(candles),
+  };
+
+  @override
   List<Signal> signals(List<Candle> candles) {
     return [
       for (final rsi in values(candles))

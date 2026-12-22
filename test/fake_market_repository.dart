@@ -261,7 +261,7 @@ class FakeBacktestRepository implements BacktestRepository {
     DateTime to,
   ) async {
     return [
-      for (var i = 0; i < 50; i++)
+      for (var i = 0; i < 300; i++) // more than any warm-up
         Candle(
           openTime: from.add(length * i),
           open: 100.0 + i,
@@ -470,6 +470,15 @@ class FakeShareService implements ShareService {
   @override
   Future<void> shareText(String text, {String? subject}) async =>
       this.text = text;
+
+  String? fileName;
+  String? fileContents;
+
+  @override
+  Future<void> shareFile(String fileName, String contents) async {
+    this.fileName = fileName;
+    fileContents = contents;
+  }
 }
 
 /// The App PIN kept in memory, unhashed.

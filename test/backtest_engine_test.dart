@@ -1,6 +1,10 @@
+import 'dart:math';
+
 import 'package:dreamfloor/engine/backtest_engine.dart';
+import 'package:dreamfloor/engine/optimiser.dart';
 import 'package:dreamfloor/models/candle.dart';
 import 'package:dreamfloor/strategies/buy_and_hold.dart';
+import 'package:dreamfloor/strategies/sma_crossover.dart';
 import 'package:dreamfloor/strategies/strategy.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -129,5 +133,100 @@ void main() {
       ),
     );
     expect(result.strategy.equity.single, closeTo(1998, 1e-9));
+  });
+
+  test('profit factor, average win and average loss', () {
+    final result = run([
+      (100, 100),
+      (100, 100),
+      (200, 200),
+      (200, 200),
+      (100, 100),
+    ], Script({0: Signal.buy, 1: Signal.sell, 2: Signal.buy, 3: Signal.sell}));
+    final r = result.strategy;
+    final win = r.trades[0].profit, loss = r.trades[1].profit;
+    expect(win, greaterThan(0));
+    expect(loss, lessThan(0));
+    expect(r.averageWin, win);
+    expect(r.averageLoss, loss);
+    expect(r.profitFactor, closeTo(win / -loss, 1e-9));
+  });
+
+  test('profit factor is null when nothing lost', () {
+    final result = run([(100, 100), (100, 150)], Script({0: Signal.buy}));
+    expect(result.strategy.profitFactor, isNull);
+    expect(result.strategy.averageLoss, 0);
+  });
+
+  test('Sharpe ratio is the mean return over its spread, per year', () {
+    final result = run(
+      [(100, 100), (100, 110), (110, 99)],
+      Script({0: Signal.buy}),
+      startIndex: 1,
+    );
+    final equity = result.strategy.equity;
+    final returns = [equity[0] / 1001 - 1, equity[1] / equity[0] - 1];
+    final mean = (returns[0] + returns[1]) / 2;
+    final spread = sqrt(
+      pow(returns[0] - mean, 2) + pow(returns[1] - mean, 2),
+    ); // divided by n - 1 = 1
+    expect(
+      result.strategy.sharpe,
+      closeTo(mean / spread * sqrt(365), 1e-9), // daily candles
+    );
+  });
+
+  test('other strategies run on the same candles, lines start at the range', () {
+    final data = candles([for (var i = 1; i <= 40; i++) (i * 1.0, i * 1.0)]);
+    final result = BacktestEngine().run(
+      BacktestRequest(
+        candles: data,
+        strategy: SmaCrossoverStrategy(fast: 2, slow: 5),
+        startBalance: 1001,
+        startIndex: 10,
+        compare: {'Hold': BuyAndHoldStrategy()},
+      ),
+    );
+    expect(result.comparisons['Hold']!.equity, result.buyAndHold.equity);
+    expect(result.closes.first, 11);
+    expect(result.priceLines['SMA 5']!.length, 30);
+    expect(result.priceLines['SMA 5']!.first, 9); // already warmed up
+  });
+
+  test('the optimiser tries each sensible combination, best first', () {
+    final all = combinations('smaCrossover');
+    expect(all, isNotEmpty);
+    expect(all.every((p) => p['fast']! < p['slow']!), isTrue);
+    expect(combinations('buyAndHold'), isEmpty);
+
+    final updates = search(
+      OptimiserRequest(
+        type: 'bollinger',
+        candles: candles([
+          for (var i = 0; i < 200; i++)
+            (100.0 + i % 13 * 2, 100.0 + i % 11 * 3),
+        ]),
+        startBalance: 1000,
+        startIndex: 60,
+      ),
+    ).toList();
+    final total = combinations('bollinger').length;
+    expect(updates.length, total + 1);
+    expect(updates.first.done, 1);
+    final returns = [for (final row in updates.last.best!) row.run.totalReturn];
+    expect(returns, [...returns]..sort((a, b) => b.compareTo(a)));
+  });
+
+  test('the optimiser reports progress from its own isolate', () async {
+    final updates = await searchInIsolate(
+      OptimiserRequest(
+        type: 'bollinger',
+        candles: candles([for (var i = 0; i < 80; i++) (100, 100)]),
+        startBalance: 1000,
+        startIndex: 50,
+      ),
+    ).toList();
+    expect(updates.last.best, isNotNull);
+    expect(updates.length, combinations('bollinger').length + 1);
   });
 }

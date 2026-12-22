@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/routes.dart';
+import 'engine/optimiser.dart';
 import 'app/theme.dart';
 import 'engine/trading_engine.dart' show TargetKind;
 import 'firebase_options.dart';
@@ -34,6 +35,7 @@ import 'viewmodels/alert_view_model.dart';
 import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
+import 'viewmodels/optimiser_view_model.dart';
 import 'viewmodels/favourites_view_model.dart';
 import 'viewmodels/journal_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
@@ -119,6 +121,7 @@ class DreamfloorApp extends StatelessWidget {
     required this.journalRepository,
     this.exchangeRates,
     this.backtestRunner,
+    this.optimiserRunner,
   });
 
   // Passed in so tests can use fake ones instead of the internet.
@@ -141,6 +144,7 @@ class DreamfloorApp extends StatelessWidget {
   final JournalRepository journalRepository;
   final ExchangeRateService? exchangeRates;
   final BacktestRunner? backtestRunner; // null means use an isolate
+  final OptimiserRunner? optimiserRunner; // the same
 
   /// Keeps the live stream following every coin the user cares about, not
   /// only the five default ones.
@@ -172,6 +176,9 @@ class DreamfloorApp extends StatelessWidget {
         Provider<MarketRepository>.value(value: marketRepository),
         Provider<ShakeDetector>.value(value: shakeDetector),
         Provider<ShareService>.value(value: shareService),
+        Provider<OptimiserRunner>.value(
+          value: optimiserRunner ?? searchInIsolate,
+        ),
         Provider<ProfileRepository>.value(value: profileRepository),
         Provider<AvatarPicker>.value(value: avatarPicker),
         ChangeNotifierProvider(

@@ -2,6 +2,8 @@
 /// Pure Dart, so it can run in another isolate and be unit tested.
 library;
 
+import 'dart:math';
+
 import '../models/backtest_result.dart';
 import '../models/candle.dart';
 import '../strategies/buy_and_hold.dart';
@@ -17,12 +19,14 @@ class BacktestRequest {
     required this.strategy,
     required this.startBalance,
     this.startIndex = 0,
+    this.compare = const {},
   });
 
   final List<Candle> candles; // oldest first, including warm-up candles
   final Strategy strategy;
   final double startBalance;
   final int startIndex; // first candle of the chosen date range
+  final Map<String, Strategy> compare; // more strategies to run, by name
 }
 
 class BacktestEngine {
@@ -39,12 +43,33 @@ class BacktestEngine {
           candles[i].openTime,
       ],
       startBalance: request.startBalance,
-      strategy: _simulate(request, request.strategy),
-      buyAndHold: _simulate(request, BuyAndHoldStrategy()),
+      strategy: simulate(request, request.strategy),
+      buyAndHold: simulate(request, BuyAndHoldStrategy()),
+      comparisons: {
+        for (final other in request.compare.entries)
+          other.key: simulate(request, other.value),
+      },
+      closes: [
+        for (var i = request.startIndex; i < candles.length; i++)
+          candles[i].close,
+      ],
+      // Calculated on all candles, then cut to the chosen range, so the
+      // lines are already warmed up at the start.
+      priceLines: _fromStart(request, request.strategy.priceLines(candles)),
+      panelLines: _fromStart(request, request.strategy.panelLines(candles)),
     );
   }
 
-  BacktestRun _simulate(BacktestRequest request, Strategy strategy) {
+  Map<String, List<double?>> _fromStart(
+    BacktestRequest request,
+    Map<String, List<double?>> lines,
+  ) => {
+    for (final line in lines.entries)
+      line.key: line.value.sublist(request.startIndex),
+  };
+
+  /// Trades one strategy through the candles.
+  BacktestRun simulate(BacktestRequest request, Strategy strategy) {
     final candles = request.candles;
     final signals = strategy.signals(candles);
 
@@ -108,7 +133,29 @@ class BacktestEngine {
       trades: trades,
       totalReturn: (equity.last / request.startBalance - 1) * 100,
       maxDrawdown: drawdown,
+      sharpe: _sharpe(request, equity),
     );
+  }
+
+  /// Mean return per candle divided by its standard deviation, multiplied by
+  /// the square root of the candles in a year. Risk-free rate taken as 0.
+  double _sharpe(BacktestRequest request, List<double> equity) {
+    final candles = request.candles;
+    if (equity.length < 2) return 0;
+    final returns = <double>[];
+    var before = request.startBalance;
+    for (final value in equity) {
+      returns.add(value / before - 1);
+      before = value;
+    }
+    final mean = returns.reduce((a, b) => a + b) / returns.length;
+    final variance =
+        returns.map((r) => (r - mean) * (r - mean)).reduce((a, b) => a + b) /
+        (returns.length - 1);
+    if (variance == 0) return 0;
+    final step = candles[1].openTime.difference(candles[0].openTime);
+    final perYear = const Duration(days: 365).inMinutes / step.inMinutes;
+    return mean / sqrt(variance) * sqrt(perYear);
   }
 }
 

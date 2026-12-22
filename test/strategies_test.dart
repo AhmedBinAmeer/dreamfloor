@@ -1,5 +1,9 @@
 import 'package:dreamfloor/models/candle.dart';
+import 'package:dreamfloor/strategies/bollinger.dart';
 import 'package:dreamfloor/strategies/buy_and_hold.dart';
+import 'package:dreamfloor/strategies/ema_crossover.dart';
+import 'package:dreamfloor/strategies/indicators.dart';
+import 'package:dreamfloor/strategies/macd.dart';
 import 'package:dreamfloor/strategies/rsi.dart';
 import 'package:dreamfloor/strategies/sma_crossover.dart';
 import 'package:dreamfloor/strategies/strategy.dart';
@@ -83,5 +87,73 @@ void main() {
       StrategyFactory.validate('rsi', {'oversold': 60, 'overbought': 50}),
       isNotNull,
     );
+  });
+
+  test('SMA and EMA match hand calculations', () {
+    expect(sma([1, 2, 3, 4], 2), [null, 1.5, 2.5, 3.5]);
+    // Starts at the average of 1,2,3 = 2; then moves half way to 6, then 8.
+    expect(ema([1, 2, 3, 6, 8], 3), [null, null, 2, 4, 6]);
+    expect(ema([1, 2], 3), [null, null]);
+  });
+
+  test('EMA crossover buys on the upward cross and sells on the downward', () {
+    final strategy = EmaCrossoverStrategy(fast: 2, slow: 4);
+    final signals = strategy.signals(
+      closing([10, 9, 8, 7, 6, 9, 13, 14, 8, 4]),
+    );
+    expect(signals.where((s) => s != Signal.hold), [Signal.buy, Signal.sell]);
+  });
+
+  test('MACD waits for its signal line, then follows the crosses', () {
+    final strategy = MacdStrategy(fast: 2, slow: 4, signal: 3);
+    final prices = closing([20, 19, 18, 17, 16, 15, 14, 18, 24, 26, 18, 10]);
+    final lines = strategy.panelLines(prices);
+    expect(lines['MACD']!.indexWhere((v) => v != null), 3); // slow - 1
+    expect(lines['Signal']!.indexWhere((v) => v != null), 5);
+    final signals = strategy.signals(prices);
+    expect(signals.indexOf(Signal.buy), 7); // the first rise
+    expect(signals.indexOf(Signal.sell), greaterThan(7));
+  });
+
+  test('Bollinger bands buy below the lower band and sell above the upper', () {
+    final strategy = BollingerBandsStrategy(period: 5, deviations: 1);
+    final drop = closing([10, 11, 10, 11, 5]);
+    expect(strategy.signals(drop).last, Signal.buy);
+    final jump = closing([10, 11, 10, 11, 16]);
+    expect(strategy.signals(jump).last, Signal.sell);
+    // Flat prices: the bands sit on the price, so nothing happens.
+    expect(
+      strategy.signals(closing([5, 5, 5, 5, 5])),
+      everyElement(Signal.hold),
+    );
+    // Values 2,4,4,4,5,5,7,9 have a standard deviation of exactly 2.
+    expect(standardDeviation([2, 4, 4, 4, 5, 5, 7, 9], 8).last, 2);
+  });
+
+  test('a signal never changes when later candles arrive', () {
+    final prices = closing([
+      for (var i = 0; i < 120; i++) 100 + (i % 17) * 3 - (i % 5) * 4,
+    ]);
+    for (final type in StrategyFactory.types.keys) {
+      final strategy = StrategyFactory.create(type, {});
+      expect(
+        strategy.signals(prices).take(80),
+        strategy.signals(prices.sublist(0, 80)),
+        reason: type,
+      );
+    }
+  });
+
+  test('the factory builds the new strategies', () {
+    expect(
+      StrategyFactory.create('emaCrossover', {}),
+      isA<EmaCrossoverStrategy>(),
+    );
+    expect(StrategyFactory.create('macd', {}), isA<MacdStrategy>());
+    expect(
+      StrategyFactory.create('bollinger', {}),
+      isA<BollingerBandsStrategy>(),
+    );
+    expect(StrategyFactory.validate('macd', {'fast': 26}), isNotNull);
   });
 }

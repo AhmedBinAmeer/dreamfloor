@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../engine/optimiser.dart';
 import '../models/backtest_result.dart';
 import '../models/lesson.dart';
 import '../models/strategy_config.dart';
 import '../viewmodels/live_price_view_model.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/coin_search_view_model.dart';
+import '../viewmodels/optimiser_view_model.dart';
 import '../viewmodels/price_detail_view_model.dart';
 import '../viewmodels/profile_view_model.dart';
 import '../views/screens/article_screen.dart';
@@ -16,6 +18,7 @@ import '../views/screens/home_screen.dart';
 import '../views/screens/kick_screen.dart';
 import '../views/screens/login_screen.dart';
 import '../views/screens/onboarding_screen.dart';
+import '../views/screens/optimiser_screen.dart';
 import '../views/screens/price_detail_screen.dart';
 import '../views/screens/profile_screen.dart';
 import '../views/screens/register_screen.dart';
@@ -44,6 +47,8 @@ class AppRoutes {
   static const strategy = '/strategy'; // argument: StrategyConfig to edit
   static const results = '/results'; // argument: BacktestResult
   static const search = '/search';
+  // argument: (request: OptimiserRequest, strategy: StrategyConfig)
+  static const optimiser = '/optimiser';
 
   // Maps each route name to the function that builds its screen.
   static Map<String, WidgetBuilder> get routes => {
@@ -87,6 +92,20 @@ class AppRoutes {
         result: ModalRoute.of(context)!.settings.arguments as BacktestResult,
       ),
     ),
+    optimiser: (context) {
+      final (:request, :strategy) =
+          ModalRoute.of(context)!.settings.arguments
+              as ({OptimiserRequest request, StrategyConfig strategy});
+      return RouteGuard(
+        child: ChangeNotifierProvider(
+          create: (context) => OptimiserViewModel(
+            request,
+            runner: context.read<OptimiserRunner>(),
+          )..start(),
+          child: OptimiserScreen(strategy: strategy),
+        ),
+      );
+    },
     search: (context) => RouteGuard(
       child: ChangeNotifierProvider(
         create: (context) => CoinSearchViewModel(context.read())..load(),

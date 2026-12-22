@@ -45,9 +45,32 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
     StrategyConfig strategy,
   ) async {
     final balance = double.tryParse(_balanceController.text.trim()) ?? 0;
-    final result = await viewModel.run(strategy, balance);
+    final result = await viewModel.run(
+      strategy,
+      balance,
+      others: context
+          .read<ArchitectViewModel>()
+          .strategies
+          .where((s) => s.id != strategy.id)
+          .where((s) => viewModel.compareIds.contains(s.id))
+          .toList(),
+    );
     if (result == null || !mounted) return;
     Navigator.pushNamed(context, AppRoutes.results, arguments: result);
+  }
+
+  Future<void> _optimise(
+    DeeperLevelViewModel viewModel,
+    StrategyConfig strategy,
+  ) async {
+    final balance = double.tryParse(_balanceController.text.trim()) ?? 0;
+    final request = await viewModel.prepareOptimiser(strategy, balance);
+    if (request == null || !mounted) return;
+    Navigator.pushNamed(
+      context,
+      AppRoutes.optimiser,
+      arguments: (request: request, strategy: strategy),
+    );
   }
 
   @override
@@ -83,8 +106,29 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
           options: {for (final s in strategies) s.id!: s.name},
           onChanged: busy
               ? null
-              : (id) => viewModel.changed(() => viewModel.strategyId = id),
+              : (id) => viewModel.changed(() {
+                  viewModel.strategyId = id;
+                  viewModel.compareIds.remove(id);
+                }),
         ),
+        if (strategies.length > 1) ...[
+          const SizedBox(height: 8),
+          const Text('Compare with (up to 2)'),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final other in strategies)
+                if (other.id != strategy.id)
+                  FilterChip(
+                    label: Text(other.name),
+                    selected: viewModel.compareIds.contains(other.id),
+                    onSelected: busy
+                        ? null
+                        : (on) => viewModel.toggleCompare(other.id!, on),
+                  ),
+            ],
+          ),
+        ],
         _dropdown<String>(
           label: 'Coin',
           value: viewModel.symbol,
@@ -140,6 +184,12 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
           onPressed: busy ? null : () => _run(viewModel, strategy),
           child: const Text('Run backtest'),
         ),
+        if (strategy.type != 'buyAndHold')
+          TextButton.icon(
+            onPressed: busy ? null : () => _optimise(viewModel, strategy),
+            icon: const Icon(Icons.tune),
+            label: const Text('Optimise settings'),
+          ),
         const SizedBox(height: 8),
         Text(
           'Virtual money only. Not financial advice.',

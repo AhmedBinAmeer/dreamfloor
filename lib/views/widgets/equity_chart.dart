@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../models/backtest_result.dart';
+import 'chart_parts.dart';
 import 'formatters.dart';
 
 /// Account value over time: the strategy against buy-and-hold.
@@ -13,19 +14,12 @@ class EquityChart extends StatelessWidget {
 
   static const _maxPoints = 300; // more than this cannot be seen on a phone
 
-  /// Every n-th value (and always the last), so drawing stays fast.
-  List<FlSpot> _spots(List<double> values) {
-    final step = (values.length / _maxPoints).ceil();
-    return [
-      for (var i = 0; i < values.length - 1; i += step)
-        FlSpot(i.toDouble(), values[i]),
-      FlSpot((values.length - 1).toDouble(), values.last),
-    ];
-  }
-
   LineChartBarData _line(List<double> values, Color colour) {
     return LineChartBarData(
-      spots: _spots(values),
+      spots: [
+        for (final i in sampled(values.length, _maxPoints))
+          FlSpot(i.toDouble(), values[i]),
+      ],
       color: colour,
       barWidth: 2,
       dotData: const FlDotData(show: false),
@@ -34,32 +28,31 @@ class EquityChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const noTitles = AxisTitles(sideTitles: SideTitles(showTitles: false));
+    // One entry per line: name -> (values, colour).
+    final lines = {
+      result.name: (result.strategy.equity, context.colors.primary),
+      'Buy and hold': (result.buyAndHold.equity, context.colors.secondary),
+      for (final (i, other) in result.comparisons.entries.indexed)
+        other.key: (other.value.equity, extraLineColours[i]),
+    };
 
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _legend('Strategy', context.colors.primary),
-              const SizedBox(width: 24),
-              _legend('Buy and hold', context.colors.secondary),
-            ],
-          ),
+          ChartLegend({
+            for (final line in lines.entries) line.key: line.value.$2,
+          }),
           const SizedBox(height: 12),
           Expanded(
             child: Semantics(
               label:
-                  'Equity chart. Strategy ends at '
-                  '${formatMoney(result.strategy.equity.last)}, buy and hold at '
-                  '${formatMoney(result.buyAndHold.equity.last)} USDT.',
+                  'Equity chart. ${[for (final line in lines.entries) '${line.key} ends at ${formatMoney(line.value.$1.last)}'].join(', ')} USDT.',
               child: LineChart(
                 LineChartData(
                   lineBarsData: [
-                    _line(result.strategy.equity, context.colors.primary),
-                    _line(result.buyAndHold.equity, context.colors.secondary),
+                    for (final (values, colour) in lines.values)
+                      _line(values, colour),
                   ],
                   gridData: const FlGridData(drawVerticalLine: false),
                   borderData: FlBorderData(show: false),
@@ -76,52 +69,17 @@ class EquityChart extends StatelessWidget {
                       ],
                     ),
                   ),
-                  titlesData: FlTitlesData(
-                    topTitles: noTitles,
-                    bottomTitles: noTitles,
-                    rightTitles: noTitles,
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 60,
-                        getTitlesWidget: (value, meta) {
-                          if (value == meta.min || value == meta.max) {
-                            return const SizedBox.shrink();
-                          }
-                          return Text(
-                            formatMoney(value).split('.').first,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: context.colors.onSurfaceVariant,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                  titlesData: leftTitles(
+                    context,
+                    (value) => formatMoney(value).split('.').first,
                   ),
                 ),
               ),
             ),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(formatDate(result.times.first)),
-              Text(formatDate(result.times.last)),
-            ],
-          ),
+          ChartDates(result.times),
         ],
       ),
-    );
-  }
-
-  Widget _legend(String text, Color colour) {
-    return Row(
-      children: [
-        Container(width: 12, height: 12, color: colour),
-        const SizedBox(width: 6),
-        Text(text),
-      ],
     );
   }
 }
