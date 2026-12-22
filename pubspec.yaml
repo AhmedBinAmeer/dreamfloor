@@ -59,6 +59,8 @@ dependencies:
   workmanager: ^0.10.10
   speech_to_text: ^7.5.0
   battery_plus: ^7.1.2
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.5.1
 
 dev_dependencies:
   flutter_test:

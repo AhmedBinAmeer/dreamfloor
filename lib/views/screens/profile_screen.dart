@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/trading_stats.dart';
+import '../../viewmodels/leaderboard_view_model.dart';
 import '../../viewmodels/architect_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/lock_view_model.dart';
@@ -239,6 +240,7 @@ class ProfileScreen extends StatelessWidget {
     final auth = context.read<AuthViewModel>();
     final lock = context.read<LockViewModel>();
     final profile = context.read<ProfileViewModel>();
+    final leaderboard = context.read<LeaderboardViewModel>();
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final uid = auth.user!.uid;
@@ -263,7 +265,10 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
     if (values == null) return;
+    // Or a price tick could put the line back while the account is deleted.
+    leaderboard.isSuspended = true;
     final problem = await auth.deleteAccount(hasPassword ? values.first : null);
+    leaderboard.isSuspended = false;
     if (problem != null) {
       _say(messenger, problem);
       return;

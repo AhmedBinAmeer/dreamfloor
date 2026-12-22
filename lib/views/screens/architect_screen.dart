@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../engine/strategy_code.dart';
 import '../../models/strategy_config.dart';
 import '../../viewmodels/architect_view_model.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/strategy_qr.dart';
 import '../widgets/strategy_summary.dart';
 
 /// The Architect tab: the saved strategies.
@@ -38,13 +40,24 @@ class ArchitectScreen extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.all(12),
-          child: SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.strategy),
-              icon: const Icon(Icons.add),
-              label: const Text('New strategy'),
-            ),
+          // Wrap puts the second button below when there is no room.
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FilledButton.icon(
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.strategy),
+                icon: const Icon(Icons.add),
+                label: const Text('New strategy'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _scan(context),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scan QR'),
+              ),
+            ],
           ),
         ),
       ],
@@ -63,13 +76,66 @@ class ArchitectScreen extends StatelessWidget {
         ),
         title: Text(strategy.name),
         subtitle: Text(describeStrategy(strategy)),
-        trailing: IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: 'Delete',
-          onPressed: () => _confirmDelete(context, strategy),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.qr_code),
+              tooltip: 'Share as QR code',
+              onPressed: () => showStrategyQr(context, strategy),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Delete',
+              onPressed: () => _confirmDelete(context, strategy),
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  /// Scan, check, show what was found, and save only after a yes.
+  Future<void> _scan(BuildContext context) async {
+    final viewModel = context.read<ArchitectViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+    final code = await Navigator.pushNamed<String>(context, AppRoutes.scan);
+    if (code == null || !context.mounted) return;
+
+    final StrategyConfig scanned;
+    try {
+      scanned = decodeStrategy(code, DateTime.now());
+    } on FormatException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    // A new strategy under a free name, so nothing saved is changed.
+    final strategy = StrategyConfig(
+      name: freeName(scanned.name, viewModel.strategies.map((s) => s.name)),
+      type: scanned.type,
+      params: scanned.params,
+      createdAt: scanned.createdAt,
+    );
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save this strategy?'),
+        content: Text('${strategy.name}\n${describeStrategy(strategy)}'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await viewModel.save(strategy);
+    messenger.showSnackBar(SnackBar(content: Text('"${strategy.name}" saved')));
   }
 
   Future<void> _confirmDelete(

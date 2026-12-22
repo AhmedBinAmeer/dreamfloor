@@ -33,6 +33,8 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 | **Replay mode** | Relive a past date candle by candle and trade it with a separate wallet |
 | **Progress** | Quizzes, XP, levels, badges and a daily challenge with a streak |
 | **Home screen widget** | Shows the portfolio value without opening the app |
+| **Leaderboard** | Opt-in weekly ranking by percentage return, showing usernames only |
+| **QR strategies** | Show a strategy as a QR code, or scan one and save it after a preview |
 | **Voice order** | Say or type "buy 500 USDT of bitcoin"; the order form opens filled in, ready to confirm |
 
 **Trading depth:** search any USDT pair and star it to keep it on The Dream; set a stop-loss and
@@ -225,6 +227,18 @@ test/             unit and widget tests
 | **Parsing text** with a pure Dart function | `engine/voice_parser.dart` |
 | **Unit and widget tests** | `test/mobile_extras_test.dart` |
 
+### Milestone 16: social
+
+| Topic | Where |
+|---|---|
+| **Firestore query** (`where`, `limit`) and a shared collection | `services/firebase_service.dart`, `repositories/leaderboard_repository.dart` |
+| **Firestore security rules** with field validation | `firestore.rules` |
+| **Privacy by design**: opt-in, username and percentage only | `viewmodels/leaderboard_view_model.dart`, `models/leaderboard_entry.dart` |
+| **Camera** and its runtime permission: scanning QR codes | `views/screens/scan_screen.dart` |
+| **Named route that returns a result** | `app/routes.dart`, `views/screens/architect_screen.dart` |
+| **Checking untrusted input**, preview and confirm before saving | `engine/strategy_code.dart` |
+| **Unit and widget tests** | `test/social_test.dart`, `test/widget_test.dart` |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
@@ -246,6 +260,10 @@ Lesson articles open from Wikipedia.
   target between two checks is missed. Limit orders, stop-loss and take-profit need the app open.
 - The home screen widget shows the portfolio value even when the App PIN lock is on.
 - Voice orders understand the five default coins, with the amount given as digits.
+- Leaderboard returns are worked out on each phone, so a modified app could send a false number.
+  A real contest would calculate them on a server.
+- A week's return starts from the portfolio value when the app first ran that week (or when the user
+  joined), and only updates while the app is open. Usernames are not unique.
 - Stop-loss and take-profit are watched only while the app is open, and sell at the price seen then,
   which can be past the target if the market jumps.
 - Price alerts and backtests offer the five default coins only.

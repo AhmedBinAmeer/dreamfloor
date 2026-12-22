@@ -21,6 +21,9 @@ class AccountException implements Exception {
 ///   users/{uid}/portfolio/summary      balance and positions
 ///   users/{uid}/strategies/{createdAt} one document per saved strategy
 ///   users/{uid}/alerts/{createdAt}     one document per price alert
+///   users/{uid}/progress/summary       XP, badges and quiz scores
+///   users/{uid}/social/summary         leaderboard opt-in and week start
+///   leaderboard/{uid}                  readable by all signed-in users
 class FirebaseService {
   FirebaseService({required this.isReady});
 
@@ -172,11 +175,23 @@ class FirebaseService {
   /// each one is emptied first.
   Future<void> deleteCloudData(String uid) {
     return _guard(() async {
-      for (final name in ['portfolio', 'strategies', 'alerts', 'progress']) {
+      for (final name in [
+        'portfolio',
+        'strategies',
+        'alerts',
+        'progress',
+        'social',
+      ]) {
         final result = await _user(uid).collection(name).get(_fromServer);
         for (final doc in result.docs) {
           await doc.reference.delete();
         }
+      }
+      try {
+        await _leaderboard.doc(uid).delete();
+      } on FirebaseException catch (e) {
+        // Without the leaderboard rules nothing could have been written.
+        if (e.code != 'permission-denied') rethrow;
       }
       await _user(uid).delete();
     });
@@ -242,6 +257,41 @@ class FirebaseService {
   Future<void> saveProgress(String uid, Map<String, dynamic> data) {
     return _user(uid).collection('progress').doc('summary').set(data);
   }
+
+  // ---------- Leaderboard ----------
+
+  CollectionReference<Map<String, dynamic>> get _leaderboard =>
+      FirebaseFirestore.instance.collection('leaderboard');
+
+  Future<Map<String, dynamic>?> loadSocial(String uid) => _guard(
+    () async =>
+        (await _user(uid).collection('social').doc('summary').get()).data(),
+  );
+
+  Future<void> saveSocial(String uid, Map<String, dynamic> data) =>
+      _guard(() => _user(uid).collection('social').doc('summary').set(data));
+
+  /// The lines of [week], by user id.
+  Future<Map<String, Map<String, dynamic>>> loadLeaderboard(String week) {
+    return _guard(() async {
+      final result = await _leaderboard
+          .where('week', isEqualTo: week)
+          .limit(200)
+          .get(_fromServer);
+      return {for (final doc in result.docs) doc.id: doc.data()};
+    });
+  }
+
+  Future<void> saveLeaderboardEntry(String uid, Map<String, dynamic> data) =>
+      _guard(
+        () => _leaderboard.doc(uid).set({
+          ...data,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }),
+      );
+
+  Future<void> deleteLeaderboardEntry(String uid) =>
+      _guard(() => _leaderboard.doc(uid).delete());
 
   /// Uploads writes that were still waiting when the app was last closed.
   /// Firestore keeps them on the phone, but only sends them once it is in use.

@@ -15,9 +15,12 @@ import 'package:dreamfloor/views/screens/price_detail_screen.dart';
 import 'package:dreamfloor/views/widgets/price_chart.dart';
 import 'package:dreamfloor/views/widgets/sparkline.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:dreamfloor/viewmodels/leaderboard_view_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import 'fake_market_repository.dart';
 
@@ -46,6 +49,8 @@ class Fakes {
   final progress = FakeProgressRepository();
   final homeWidget = FakeHomeWidgetRepository();
   final battery = FakeBatteryService();
+  final leaderboard = FakeLeaderboardRepository();
+  String scannedCode = ''; // what the pretend camera sees
 }
 
 /// The app with made-up prices, so tests never use the internet.
@@ -81,6 +86,14 @@ Widget app([
   progressRepository: fakes.progress,
   homeWidgetRepository: fakes.homeWidget,
   batteryService: fakes.battery,
+  leaderboardRepository: fakes.leaderboard,
+  // A button instead of the camera.
+  scannerBuilder: (onCode) => Center(
+    child: TextButton(
+      onPressed: () => onCode(fakes!.scannedCode),
+      child: const Text('Pretend scan'),
+    ),
+  ),
 );
 
 /// Starts the app and waits for the splash screen to finish.
@@ -189,6 +202,8 @@ void main() {
     await openHome(tester);
     Future<void> chooseLogout() async {
       await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Logout'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Logout'));
       await tester.pumpAndSettle();
@@ -1640,6 +1655,8 @@ void main() {
 
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Logout'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Logout'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
@@ -1668,5 +1685,103 @@ void main() {
     fakes.battery.changes.add(false);
     await tester.pumpAndSettle();
     expect(still(), isFalse);
+  });
+
+  testWidgets('a scanned strategy is saved only after a yes', (tester) async {
+    final backtests = FakeBacktestRepository();
+    final fakes = Fakes()
+      ..scannedCode =
+          '{"app":"dreamfloor","v":1,"name":"From a friend",'
+          '"type":"rsi",'
+          '"params":{"period":14,"oversold":30,"overbought":70}}';
+    await tester.pumpWidget(app(null, null, null, backtests, null, fakes));
+    await finishSplash(tester);
+    await tester.tap(find.text('The Architect'));
+    await tester.pumpAndSettle();
+
+    Future<void> scan() async {
+      await tester.tap(find.text('Scan QR'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pretend scan'));
+      await tester.pumpAndSettle();
+    }
+
+    await scan();
+    expect(find.text('Save this strategy?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(await backtests.loadStrategies(), isEmpty);
+
+    await scan();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect((await backtests.loadStrategies()).single.name, 'From a friend');
+
+    // The QR button shows it again as a code.
+    await tester.tap(find.byTooltip('Share as QR code'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QrImageView), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    fakes.scannedCode = 'https://example.com';
+    // Wait for the "saved" message to leave the bottom of the screen.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await scan();
+    expect(
+      find.text('This is not a Dreamfloor strategy code.'),
+      findsOneWidget,
+    );
+    expect(await backtests.loadStrategies(), hasLength(1));
+  });
+
+  testWidgets('the leaderboard shows the user only after joining', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Leaderboard'));
+    await tester.tap(find.text('Leaderboard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('sara'), findsOneWidget);
+    expect(fakes.leaderboard.entries.keys, ['u9']); // nothing published yet
+
+    await tester.tap(find.text('Join the leaderboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('ali_trades (you)'), findsOneWidget);
+    expect(fakes.leaderboard.record.optedIn, isTrue);
+    expect(find.textContaining('@'), findsNothing);
+    final start = fakes.leaderboard.record.startValue;
+    expect(start, greaterThan(0));
+
+    // Leaving removes the line but keeps the week's starting value.
+    final context = tester.element(find.text('ali_trades (you)'));
+    await context.read<LeaderboardViewModel>().leave();
+    await tester.pumpAndSettle();
+    expect(fakes.leaderboard.entries.keys, ['u9']);
+    expect(fakes.leaderboard.record.optedIn, isFalse);
+    expect(fakes.leaderboard.record.startValue, start);
+  });
+
+  testWidgets('joining needs a username', (tester) async {
+    final fakes = Fakes()..leaderboard.username = '';
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Leaderboard'));
+    await tester.tap(find.text('Leaderboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join the leaderboard'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose a username in Profile first.'), findsOneWidget);
+    expect(find.text('Join the leaderboard'), findsOneWidget);
+    expect(fakes.leaderboard.entries.keys, ['u9']);
   });
 }

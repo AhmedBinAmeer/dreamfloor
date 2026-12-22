@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:dreamfloor/services/battery_service.dart';
 import 'package:dreamfloor/models/portfolio_summary.dart';
+import 'package:dreamfloor/models/leaderboard_entry.dart';
+import 'package:dreamfloor/repositories/leaderboard_repository.dart';
 import 'package:dreamfloor/repositories/home_widget_repository.dart';
 import 'package:dreamfloor/models/progress.dart';
 import 'package:dreamfloor/repositories/progress_repository.dart';
@@ -622,4 +624,37 @@ class FakeBatteryService implements BatteryService {
 
   @override
   Future<bool> isSaveMode() async => false;
+}
+
+class FakeLeaderboardRepository implements LeaderboardRepository {
+  String username = 'ali_trades';
+  SocialRecord record = const SocialRecord();
+  final entries = <String, LeaderboardEntry>{
+    'u9': const LeaderboardEntry(
+      uid: 'u9',
+      username: 'sara',
+      returnPercent: 2.5,
+    ),
+  };
+
+  @override
+  Future<SocialRecord> loadRecord(String uid) async => record;
+
+  @override
+  Future<void> saveRecord(String uid, SocialRecord record) async =>
+      this.record = record;
+
+  @override
+  Future<String> loadUsername(String uid) async => username;
+
+  @override
+  Future<List<LeaderboardEntry>> loadWeek(String week) async =>
+      entries.values.toList();
+
+  @override
+  Future<void> publish(LeaderboardEntry entry, String week) async =>
+      entries[entry.uid] = entry;
+
+  @override
+  Future<void> remove(String uid) async => entries.remove(uid);
 }

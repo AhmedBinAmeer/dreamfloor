@@ -16,6 +16,7 @@ import 'repositories/backtest_repository.dart';
 import 'repositories/favourites_repository.dart';
 import 'repositories/home_widget_repository.dart';
 import 'repositories/journal_repository.dart';
+import 'repositories/leaderboard_repository.dart';
 import 'repositories/lock_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/progress_repository.dart';
@@ -49,11 +50,13 @@ import 'viewmodels/optimiser_view_model.dart';
 import 'viewmodels/progress_view_model.dart';
 import 'viewmodels/favourites_view_model.dart';
 import 'viewmodels/journal_view_model.dart';
+import 'viewmodels/leaderboard_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
 import 'viewmodels/lock_view_model.dart';
 import 'viewmodels/settings_view_model.dart';
 import 'viewmodels/trading_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
+import 'views/screens/scan_screen.dart';
 import 'views/widgets/lifecycle_watcher.dart';
 import 'views/widgets/lock_screen.dart';
 
@@ -105,6 +108,7 @@ Future<void> main() async {
       settingsRepository: SettingsRepository(preferences),
       journalRepository: JournalRepository(database),
       progressRepository: ProgressRepository(database, cloud: account),
+      leaderboardRepository: LeaderboardRepository(firebase),
       exchangeRates: ExchangeRateService(),
       homeWidgetRepository: HomeWidgetRepository(HomeWidgetService()),
       backgroundScheduler: BackgroundScheduler(backgroundDispatcher),
@@ -136,6 +140,8 @@ class DreamfloorApp extends StatelessWidget {
     required this.settingsRepository,
     required this.journalRepository,
     required this.progressRepository,
+    required this.leaderboardRepository,
+    this.scannerBuilder = cameraScanner,
     this.exchangeRates,
     this.backtestRunner,
     this.optimiserRunner,
@@ -164,6 +170,8 @@ class DreamfloorApp extends StatelessWidget {
   final SettingsRepository settingsRepository;
   final JournalRepository journalRepository;
   final ProgressRepository progressRepository;
+  final LeaderboardRepository leaderboardRepository;
+  final ScannerBuilder scannerBuilder; // the camera
   final ExchangeRateService? exchangeRates;
   final BacktestRunner? backtestRunner; // null means use an isolate
   final OptimiserRunner? optimiserRunner; // the same
@@ -217,6 +225,7 @@ class DreamfloorApp extends StatelessWidget {
         Provider<ShareService>.value(value: shareService),
         Provider<BacktestRepository>.value(value: backtestRepository),
         Provider<SpeechService?>.value(value: speechService),
+        Provider<ScannerBuilder>.value(value: scannerBuilder),
         ChangeNotifierProvider(
           create: (context) => BatteryViewModel(batteryService),
         ),
@@ -342,6 +351,16 @@ class DreamfloorApp extends StatelessWidget {
             ),
           ),
         ),
+        // Not lazy: it keeps the user's line current in the background.
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (context) => LeaderboardViewModel(
+            leaderboardRepository,
+            context.read(),
+            context.read(),
+            context.read(),
+          ),
+        ),
         // Not lazy: nothing on screen asks for it.
         if (homeWidgetRepository != null)
           Provider<HomeWidgetViewModel>(
@@ -385,6 +404,7 @@ class DreamfloorApp extends StatelessWidget {
             themeMode: settings.themeMode,
             initialRoute: AppRoutes.splash, // the first screen shown
             routes: AppRoutes.routes,
+            onGenerateRoute: AppRoutes.onGenerateRoute,
             // Drawn above every route, so the lock covers dialogs too.
             builder: (context, child) {
               final locked = context.watch<LockViewModel>().isLocked;

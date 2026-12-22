@@ -7,6 +7,8 @@ import '../models/lesson.dart';
 import '../models/strategy_config.dart';
 import '../viewmodels/replay_view_model.dart';
 import '../views/screens/progress_screen.dart';
+import '../views/screens/leaderboard_screen.dart';
+import '../views/screens/scan_screen.dart';
 import '../views/screens/quiz_screen.dart';
 import '../views/screens/replay_screen.dart';
 import '../viewmodels/live_price_view_model.dart';
@@ -52,10 +54,21 @@ class AppRoutes {
   static const results = '/results'; // argument: BacktestResult
   static const search = '/search';
   static const progress = '/progress';
+  static const leaderboard = '/leaderboard';
+  static const scan = '/scan'; // returns the text of a scanned QR code
   static const replay = '/replay';
   static const quiz = '/quiz'; // argument: the Lesson
   // argument: (request: OptimiserRequest, strategy: StrategyConfig)
   static const optimiser = '/optimiser';
+
+  /// Routes that hand a result back need their result type named.
+  static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
+    if (settings.name != scan) return null;
+    return MaterialPageRoute<String>(
+      settings: settings,
+      builder: (context) => const RouteGuard(child: ScanScreen()),
+    );
+  }
 
   // Maps each route name to the function that builds its screen.
   static Map<String, WidgetBuilder> get routes => {
@@ -114,6 +127,7 @@ class AppRoutes {
       );
     },
     progress: (context) => const RouteGuard(child: ProgressScreen()),
+    leaderboard: (context) => const RouteGuard(child: LeaderboardScreen()),
     quiz: (context) => RouteGuard(
       child: QuizScreen(
         lesson: ModalRoute.of(context)!.settings.arguments as Lesson,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../viewmodels/leaderboard_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/settings_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
@@ -22,6 +23,7 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _resetWallet(BuildContext context) async {
     final trading = context.read<TradingViewModel>();
     final messenger = ScaffoldMessenger.of(context);
+    final leaderboard = context.read<LeaderboardViewModel>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -43,7 +45,7 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (confirmed != true) return;
-    await trading.resetWallet();
+    await leaderboard.restartWeek(trading.resetWallet);
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -57,6 +59,7 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().user;
     final settings = context.watch<SettingsViewModel>();
+    final leaderboard = context.watch<LeaderboardViewModel>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -123,6 +126,17 @@ class SettingsScreen extends StatelessWidget {
             onChanged: settings.setShowPkr,
           ),
           if (settings.showPkr) const PkrRateTile(),
+          SwitchListTile(
+            title: const Text('Weekly leaderboard'),
+            subtitle: Text(
+              leaderboard.error ??
+                  'Show your username and weekly return to other users',
+            ),
+            value: leaderboard.isJoined,
+            onChanged: leaderboard.isBusy
+                ? null
+                : (on) => on ? leaderboard.join() : leaderboard.leave(),
+          ),
           ListTile(
             title: const Text('Reset wallet'),
             subtitle: const Text('Start again with 100,000 virtual USDT'),
