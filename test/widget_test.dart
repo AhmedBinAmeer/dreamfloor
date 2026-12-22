@@ -10,8 +10,10 @@ import 'package:dreamfloor/models/ticker.dart';
 import 'package:dreamfloor/models/wallet.dart';
 import 'package:dreamfloor/views/screens/price_detail_screen.dart';
 import 'package:dreamfloor/views/widgets/price_chart.dart';
+import 'package:dreamfloor/views/widgets/sparkline.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_market_repository.dart';
@@ -1042,6 +1044,7 @@ void main() {
     'portrait': (const Size(1080, 2400), 1.0),
     'landscape': (const Size(2400, 1080), 1.0),
     'large font': (const Size(1080, 2400), 1.6),
+    'largest font': (const Size(1080, 2400), 2.0),
     'small phone': (const Size(720, 1280), 1.3), // 360 dp wide
   };
   for (final layout in layouts.entries) {
@@ -1099,6 +1102,21 @@ void main() {
       await tester.pumpWidget(app(null, null, null, null, null, fakes));
       await finishSplash(tester);
 
+      // A coin's detail screen, and the order sheet on it. Sideways it shows
+      // only the chart, so there is no Buy button there.
+      await tester.ensureVisible(find.text('BTC'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('BTC'));
+      await tester.pumpAndSettle();
+      if (layout.key != 'landscape') {
+        await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
+        await tester.pumpAndSettle();
+        Navigator.of(tester.element(find.text('Review order'))).pop();
+        await tester.pumpAndSettle();
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       final bar = find.byType(BottomNavigationBar);
       for (final tab in [
         'The Dream',
@@ -1139,4 +1157,87 @@ void main() {
       }
     });
   }
+
+  testWidgets('a phone turned sideways shows the chart full screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await openHome(tester);
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Buy'), findsOneWidget);
+
+    tester.view.physicalSize = const Size(2400, 1080);
+    await tester.pumpAndSettle();
+    expect(find.byType(PriceChart), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Buy'), findsNothing);
+    expect(find.byType(AppBar), findsNothing);
+
+    tester.view.physicalSize = const Size(1080, 2400);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilledButton, 'Buy'), findsOneWidget);
+  });
+
+  testWidgets('each coin card draws a sparkline and is a Hero', (tester) async {
+    await openHome(tester);
+    expect(find.byType(Sparkline), findsNWidgets(5));
+    expect(find.bySemanticsLabel(RegExp('24 hour trend up')), findsWidgets);
+    final tags = tester.widgetList<Hero>(find.byType(Hero)).map((h) => h.tag);
+    expect(tags, contains('coin-ETHUSDT'));
+  });
+
+  testWidgets('a filled order and a fired alert vibrate the phone', (
+    tester,
+  ) async {
+    // Records what the app asks the platform to do.
+    final buzzes = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          buzzes.add(call.arguments);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    final fakes = Fakes();
+    fakes.alerts.alerts.add(
+      Alert(
+        id: 1,
+        symbol: 'ETHUSDT',
+        targetPrice: 200,
+        isAbove: true,
+        createdAt: DateTime(2026, 1, 1),
+      ),
+    );
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server, null, null, fakes));
+    await finishSplash(tester);
+    expect(buzzes, isEmpty);
+
+    server.send('ETHUSDT', 201);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(buzzes, [null]); // the plain, longer buzz
+
+    await tester.tap(find.text('ETH'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Buy'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('amount')), '1001');
+    await tester.ensureVisible(find.text('Review order'));
+    await tester.tap(find.text('Review order'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(buzzes, [null, 'HapticFeedbackType.mediumImpact']);
+  });
 }

@@ -50,46 +50,53 @@ class EquityChart extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: LineChart(
-              LineChartData(
-                lineBarsData: [
-                  _line(result.strategy.equity, context.colors.primary),
-                  _line(result.buyAndHold.equity, context.colors.secondary),
-                ],
-                gridData: const FlGridData(drawVerticalLine: false),
-                borderData: FlBorderData(show: false),
-                lineTouchData: LineTouchData(
-                  touchTooltipData: LineTouchTooltipData(
-                    getTooltipColor: (_) => context.colors.surfaceContainerHigh,
-                    getTooltipItems: (spots) => [
-                      for (final spot in spots)
-                        LineTooltipItem(
-                          formatMoney(spot.y),
-                          TextStyle(color: spot.bar.color),
-                        ),
-                    ],
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: noTitles,
-                  bottomTitles: noTitles,
-                  rightTitles: noTitles,
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 60,
-                      getTitlesWidget: (value, meta) {
-                        if (value == meta.min || value == meta.max) {
-                          return const SizedBox.shrink();
-                        }
-                        return Text(
-                          formatMoney(value).split('.').first,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: context.colors.onSurfaceVariant,
+            child: Semantics(
+              label:
+                  'Equity chart. Strategy ends at '
+                  '${formatMoney(result.strategy.equity.last)}, buy and hold at '
+                  '${formatMoney(result.buyAndHold.equity.last)} USDT.',
+              child: LineChart(
+                LineChartData(
+                  lineBarsData: [
+                    _line(result.strategy.equity, context.colors.primary),
+                    _line(result.buyAndHold.equity, context.colors.secondary),
+                  ],
+                  gridData: const FlGridData(drawVerticalLine: false),
+                  borderData: FlBorderData(show: false),
+                  lineTouchData: LineTouchData(
+                    touchTooltipData: LineTouchTooltipData(
+                      getTooltipColor: (_) =>
+                          context.colors.surfaceContainerHigh,
+                      getTooltipItems: (spots) => [
+                        for (final spot in spots)
+                          LineTooltipItem(
+                            formatMoney(spot.y),
+                            TextStyle(color: spot.bar.color),
                           ),
-                        );
-                      },
+                      ],
+                    ),
+                  ),
+                  titlesData: FlTitlesData(
+                    topTitles: noTitles,
+                    bottomTitles: noTitles,
+                    rightTitles: noTitles,
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 60,
+                        getTitlesWidget: (value, meta) {
+                          if (value == meta.min || value == meta.max) {
+                            return const SizedBox.shrink();
+                          }
+                          return Text(
+                            formatMoney(value).split('.').first,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: context.colors.onSurfaceVariant,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),

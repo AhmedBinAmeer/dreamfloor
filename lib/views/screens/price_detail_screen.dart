@@ -8,12 +8,16 @@ import '../../viewmodels/connectivity_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/price_detail_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
+import '../widgets/animated_number.dart';
+import '../widgets/coin_icon.dart';
 import '../widgets/error_message.dart';
 import '../widgets/formatters.dart';
+import '../widgets/landscape_chart.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/order_sheet.dart';
 import '../widgets/price_chart.dart';
 import '../widgets/price_flash.dart';
+import '../widgets/skeleton.dart';
 
 /// Live price, chart and 24h statistics of one coin.
 class PriceDetailScreen extends StatelessWidget {
@@ -51,8 +55,26 @@ class PriceDetailScreen extends StatelessWidget {
       );
     }
 
+    // A phone held sideways shows only the chart. Tablets are tall enough to
+    // keep the normal layout.
+    final size = MediaQuery.sizeOf(context);
+    if (size.width > size.height && size.height < 600) {
+      return LandscapeChart(viewModel: viewModel);
+    }
+
     return Scaffold(
-      appBar: AppBar(title: Text('${coinName(viewModel.symbol)} / USDT')),
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Hero(
+              tag: 'coin-${viewModel.symbol}', // same tag as the watchlist
+              child: CoinIcon(symbol: viewModel.symbol, size: 32),
+            ),
+            const SizedBox(width: 12),
+            Flexible(child: Text('${coinName(viewModel.symbol)} / USDT')),
+          ],
+        ),
+      ),
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -122,7 +144,7 @@ class PriceDetailScreen extends StatelessWidget {
     if (ticker == null) {
       // Spinner only when there is nothing saved to show yet.
       if (viewModel.isLoading) {
-        return const Center(child: CircularProgressIndicator());
+        return const DetailSkeleton();
       }
       return Center(
         child: SingleChildScrollView(
@@ -146,8 +168,9 @@ class PriceDetailScreen extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: PriceFlash(
             price: ticker.price,
-            child: Text(
-              formatPrice(ticker.price),
+            child: AnimatedNumber(
+              value: ticker.price,
+              format: formatPrice,
               style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w600),
             ),
           ),
@@ -171,11 +194,11 @@ class PriceDetailScreen extends StatelessWidget {
         SizedBox(
           height: chartHeight,
           child: viewModel.candles.isEmpty
-              ? Center(
-                  child: viewModel.isLoading
-                      ? const CircularProgressIndicator()
-                      : const Text('No saved chart for this timeframe.'),
-                )
+              ? viewModel.isLoading
+                    ? Skeleton(child: SkeletonBox(height: chartHeight))
+                    : const Center(
+                        child: Text('No saved chart for this timeframe.'),
+                      )
               // A new key per timeframe resets zoom and selection.
               : PriceChart(
                   key: ValueKey(viewModel.interval),
@@ -208,16 +231,33 @@ class PriceDetailScreen extends StatelessWidget {
     );
   }
 
+  /// One line of the statistics card. A ListTile cannot fit a long value
+  /// beside its title at large font sizes, so this is a plain Row.
   Widget _stat(BuildContext context, String label, String value) {
-    return ListTile(
-      dense: true,
-      title: Text(label),
-      trailing: Text(
-        value,
-        style: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: context.colors.onSurface,
+    // MergeSemantics: a screen reader says the label and value together.
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Text(label),
+            const SizedBox(width: 12),
+            Expanded(
+              // scaleDown shrinks the number instead of overflowing.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: context.colors.onSurface,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

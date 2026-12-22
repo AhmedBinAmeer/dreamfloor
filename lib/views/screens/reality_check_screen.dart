@@ -8,6 +8,8 @@ import '../../models/portfolio_summary.dart';
 import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
+import '../widgets/animated_number.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
 
 /// Reality Check tab: portfolio value, allocation and trade history.
@@ -59,8 +61,9 @@ class RealityCheckScreen extends StatelessWidget {
               'Total portfolio value',
               style: TextStyle(color: context.colors.onSurfaceVariant),
             ),
-            Text(
-              '${formatMoney(summary.total)} USDT',
+            AnimatedNumber(
+              value: summary.total,
+              format: (value) => '${formatMoney(value)} USDT',
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
             ),
             Text(
@@ -104,18 +107,21 @@ class RealityCheckScreen extends StatelessWidget {
           height: 200,
           child: summary.total <= 0
               ? const Center(child: Text('Nothing to show.'))
-              : PieChart(
-                  PieChartData(
-                    centerSpaceRadius: 50,
-                    sections: [
-                      for (final (_, value, colour) in slices)
-                        PieChartSectionData(
-                          value: value,
-                          color: colour,
-                          radius: 45,
-                          showTitle: false, // the legend says it better
-                        ),
-                    ],
+              // The legend below says the same in words.
+              : ExcludeSemantics(
+                  child: PieChart(
+                    PieChartData(
+                      centerSpaceRadius: 50,
+                      sections: [
+                        for (final (_, value, colour) in slices)
+                          PieChartSectionData(
+                            value: value,
+                            color: colour,
+                            radius: 45,
+                            showTitle: false, // the legend says it better
+                          ),
+                      ],
+                    ),
                   ),
                 ),
         ),
@@ -146,7 +152,12 @@ class RealityCheckScreen extends StatelessWidget {
   }
 
   Widget _history(BuildContext context, List<Order> orders) {
-    if (orders.isEmpty) return const Text('No trades yet.');
+    if (orders.isEmpty) {
+      return const EmptyState(
+        icon: Icons.receipt_long,
+        message: 'No trades yet.',
+      );
+    }
     // A wide table scrolls sideways.
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,

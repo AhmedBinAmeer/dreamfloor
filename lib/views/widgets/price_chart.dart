@@ -80,32 +80,41 @@ class _PriceChartState extends State<PriceChart> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final plotWidth = constraints.maxWidth - _axisWidth;
-        return GestureDetector(
-          onTapUp: (d) => _select(d.localPosition.dx, plotWidth),
-          onScaleStart: _onScaleStart,
-          onScaleUpdate: (d) => _onScaleUpdate(d, plotWidth),
-          behavior: HitTestBehavior.opaque,
-          // Stack draws the crosshair and tooltip on top of the chart.
-          child: Stack(
-            children: [
-              // The chart only draws; the GestureDetector handles touches.
-              Positioned.fill(child: IgnorePointer(child: _chart(shown))),
-              if (selected != null) ...[
-                Positioned(
-                  left: (selected + 0.5) / shown.length * plotWidth,
-                  top: 0,
-                  bottom: 0,
-                  child: Container(width: 1, color: context.colors.secondary),
-                ),
-                // The tooltip sits on the side away from the finger.
-                Positioned(
-                  top: 0,
-                  left: selected < shown.length / 2 ? null : 0,
-                  right: selected < shown.length / 2 ? _axisWidth : null,
-                  child: _Tooltip(candle: shown[selected]),
-                ),
+        final last = shown.last;
+        // The drawing means nothing to a screen reader, so describe it.
+        return Semantics(
+          label:
+              'Price chart of ${shown.length} candles. '
+              'Latest price ${formatPrice(last.close)}. '
+              '${last.close >= shown.first.open ? 'Up' : 'Down'} '
+              'from ${formatPrice(shown.first.open)}.',
+          child: GestureDetector(
+            onTapUp: (d) => _select(d.localPosition.dx, plotWidth),
+            onScaleStart: _onScaleStart,
+            onScaleUpdate: (d) => _onScaleUpdate(d, plotWidth),
+            behavior: HitTestBehavior.opaque,
+            // Stack draws the crosshair and tooltip on top of the chart.
+            child: Stack(
+              children: [
+                // The chart only draws; the GestureDetector handles touches.
+                Positioned.fill(child: IgnorePointer(child: _chart(shown))),
+                if (selected != null) ...[
+                  Positioned(
+                    left: (selected + 0.5) / shown.length * plotWidth,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(width: 1, color: context.colors.secondary),
+                  ),
+                  // The tooltip sits on the side away from the finger.
+                  Positioned(
+                    top: 0,
+                    left: selected < shown.length / 2 ? null : 0,
+                    right: selected < shown.length / 2 ? _axisWidth : null,
+                    child: _Tooltip(candle: shown[selected]),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         );
       },

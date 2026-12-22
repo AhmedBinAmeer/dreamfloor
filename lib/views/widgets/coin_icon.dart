@@ -4,9 +4,10 @@ import 'formatters.dart';
 
 /// The coin's logo, downloaded from the internet (a network image).
 class CoinIcon extends StatelessWidget {
-  const CoinIcon({super.key, required this.symbol});
+  const CoinIcon({super.key, required this.symbol, this.size = 40});
 
   final String symbol;
+  final double size;
 
   // A free (CC0) icon set: github.com/spothq/cryptocurrency-icons
   static const _icons =
@@ -17,11 +18,13 @@ class CoinIcon extends StatelessWidget {
     final name = coinName(symbol);
     return Image.network(
       '$_icons/${name.toLowerCase()}.png',
-      width: 40,
-      height: 40,
+      width: size,
+      height: size,
+      excludeFromSemantics: true, // the name is written next to it
       // Fallback when offline or missing: the first letter in a circle.
-      errorBuilder: (context, error, stack) =>
-          CircleAvatar(child: Text(name[0])),
+      errorBuilder: (context, error, stack) => ExcludeSemantics(
+        child: CircleAvatar(radius: size / 2, child: Text(name[0])),
+      ),
     );
   }
 }

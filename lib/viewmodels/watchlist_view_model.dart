@@ -15,10 +15,14 @@ class WatchlistViewModel extends ChangeNotifier {
   List<Ticker> _tickers = [];
   bool _isLoading = false;
   String? _error;
+  final Map<String, List<double>> _sparklines = {}; // symbol -> closes
+  bool _isDisposed = false;
 
   List<Ticker> get tickers => _tickers;
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  List<double> sparkline(String symbol) => _sparklines[symbol] ?? const [];
 
   Future<void> load() async {
     _isLoading = true;
@@ -39,5 +43,28 @@ class WatchlistViewModel extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+    await _loadSparklines(); // after the prices, which matter more
+  }
+
+  /// Saved closes first, then fresh ones. A failure only leaves a card
+  /// without its little chart, so it is not reported.
+  Future<void> _loadSparklines() async {
+    await Future.wait(
+      MarketRepository.watchlist.map((symbol) async {
+        try {
+          if (!_sparklines.containsKey(symbol)) {
+            _sparklines[symbol] = await _repository.cachedSparkline(symbol);
+          }
+          _sparklines[symbol] = await _repository.fetchSparkline(symbol);
+        } catch (_) {}
+      }),
+    );
+    if (!_isDisposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
   }
 }

@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../models/order.dart';
 import '../../models/position.dart';
 import '../../viewmodels/trading_view_model.dart';
+import 'animated_number.dart';
 import 'formatters.dart';
 
 /// The virtual wallet balance at the top of The Dream.
@@ -28,8 +29,9 @@ class BalanceHeader extends StatelessWidget {
               'Virtual balance',
               style: TextStyle(color: context.colors.onSurfaceVariant),
             ),
-            Text(
-              '${formatMoney(trading.wallet.balance)} USDT',
+            AnimatedNumber(
+              value: trading.wallet.balance,
+              format: (value) => '${formatMoney(value)} USDT',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,

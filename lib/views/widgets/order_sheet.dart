@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../app/theme.dart';
 import '../../models/order.dart';
 import '../../models/order_rejected.dart';
+import '../../services/haptics_service.dart';
 import '../../viewmodels/connectivity_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
@@ -190,6 +191,7 @@ class _OrderSheetState extends State<OrderSheet> {
         limitPrice: limit,
       );
       if (!mounted) return;
+      if (order.status == OrderStatus.filled) HapticsService.orderFilled();
       navigator.pop(); // close the sheet
       final verb = order.side == OrderSide.buy ? 'Bought' : 'Sold';
       messenger.showSnackBar(
@@ -309,6 +311,8 @@ class _OrderSheetState extends State<OrderSheet> {
               max: 100,
               divisions: 20, // steps of 5%
               label: '${_percent.round()}%',
+              semanticFormatterCallback: (value) =>
+                  '${value.round()} percent of available',
               onChanged: maximum > 0
                   ? (value) => _onSlider(value, maximum)
                   : null,

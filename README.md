@@ -31,6 +31,9 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 | **Profile** | Username, avatar from camera or gallery, member-since date, trading stats, app lock, change password and delete account. |
 | **Settings** | Light, Dark or System theme, notification types, shake-to-refresh, and **Reset wallet**. |
 
+Each coin card has a 24-hour sparkline, turning the phone sideways on a coin shows the chart full
+screen, and order fills and alerts vibrate the phone.
+
 Also: offline-first (cached prices and candles with an "Offline" banner), prices stream only while the
 app is in the foreground, and an account (email and password) whose wallet, positions, strategies and
 alerts follow you to another phone.
@@ -144,6 +147,20 @@ test/             unit and widget tests
 | **Stack** overlay and semantics | `main.dart`, `widgets/lock_screen.dart` |
 | **Collections**: Map to count trades | `models/trading_stats.dart` |
 | **Unit and widget tests** | `test/lock_test.dart`, `profile_test.dart`, `account_repository_test.dart`, `widget_test.dart` |
+
+### Milestone 11: UI polish
+
+| Topic | Where |
+|---|---|
+| **Hero animation** between two routes | `widgets/coin_card.dart`, `screens/price_detail_screen.dart` |
+| **Explicit animation**: `AnimationController`, ticker mixin, `Transform` | `screens/splash_screen.dart`, `widgets/spinning_top.dart` |
+| **Implicit animation**: `TweenAnimationBuilder` | `widgets/animated_number.dart` |
+| **CustomPainter** and Canvas | `widgets/sparkline.dart`, `widgets/empty_state.dart` |
+| Skeleton loaders (`shimmer`) | `widgets/skeleton.dart` |
+| **Orientation** and `MediaQuery`, system UI mode | `screens/price_detail_screen.dart`, `widgets/landscape_chart.dart` |
+| **Haptic feedback** | `services/haptics_service.dart` |
+| **Accessibility**: `Semantics`, large text, "remove animations" | chart and sparkline widgets, `price_detail_screen.dart` |
+| **Widget tests**: rotation, haptics, every screen at 2x text | `test/widget_test.dart` |
 
 ## Market data
 

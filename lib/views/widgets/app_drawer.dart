@@ -5,6 +5,7 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/auth_view_model.dart';
 import 'logout_dialog.dart';
+import 'wordmark.dart';
 
 /// Side menu for the screens that are not in the bottom bar.
 class AppDrawer extends StatelessWidget {
@@ -70,27 +71,7 @@ class _Wordmark extends StatelessWidget {
       children: [
         Image.asset('assets/images/logo_icon.png', height: 48),
         const SizedBox(width: 12),
-        // Flexible + scaleDown shrinks the name instead of overflowing when
-        // the phone uses a large font size.
-        const Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            // Text.rich lets one line of text use more than one colour.
-            child: Text.rich(
-              TextSpan(
-                text: 'Dream',
-                style: TextStyle(color: AppColors.lightText),
-                children: [
-                  TextSpan(
-                    text: 'floor',
-                    style: TextStyle(color: AppColors.neonTeal),
-                  ),
-                ],
-              ),
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
-            ),
-          ),
-        ),
+        const Flexible(child: Wordmark()),
       ],
     );
   }

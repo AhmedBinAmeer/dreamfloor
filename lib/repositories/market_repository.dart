@@ -51,6 +51,17 @@ class MarketRepository {
     return candles;
   }
 
+  /// The last 24 hourly closing prices, for a watchlist card.
+  Future<List<double>> fetchSparkline(String symbol) async {
+    final candles = await fetchCandles(symbol, limit: 24);
+    return [for (final candle in candles) candle.close];
+  }
+
+  Future<List<double>> cachedSparkline(String symbol) async {
+    final candles = await cachedCandles(symbol, limit: 24);
+    return [for (final candle in candles) candle.close];
+  }
+
   /// Saves a live price, so it is there when the app is next offline.
   Future<void> saveTicker(Ticker ticker) => _db.insertTicker(ticker);
 

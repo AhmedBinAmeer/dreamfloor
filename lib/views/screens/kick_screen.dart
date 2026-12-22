@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../models/alert.dart';
 import '../../viewmodels/alert_view_model.dart';
 import '../widgets/alert_sheet.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
 
 /// The Kick: price alerts. Opened from the Drawer.
@@ -67,7 +68,14 @@ class KickScreen extends StatelessWidget {
             ),
             Expanded(
               child: alerts.isEmpty
-                  ? const Center(child: Text('No alerts yet.'))
+                  ? const Center(
+                      child: SingleChildScrollView(
+                        child: EmptyState(
+                          icon: Icons.notifications_none,
+                          message: 'No alerts yet.',
+                        ),
+                      ),
+                    )
                   : ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       itemCount: alerts.length,

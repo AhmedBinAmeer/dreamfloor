@@ -21,6 +21,7 @@ import 'services/biometric_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
 import 'services/firebase_service.dart';
+import 'services/haptics_service.dart';
 import 'services/notification_service.dart';
 import 'services/price_socket.dart';
 import 'services/shake_detector.dart';
@@ -202,9 +203,18 @@ class DreamfloorApp extends StatelessWidget {
               final trading = context.read<TradingViewModel>();
               // Nobody's notifications may appear on the login screen.
               if (auth.isSignedIn) {
-                alerts.checkPrices(prices, notify: settings.priceAlerts);
+                alerts.checkPrices(prices, notify: settings.priceAlerts).then((
+                  fired,
+                ) {
+                  if (fired && settings.priceAlerts) {
+                    HapticsService.alertFired();
+                  }
+                });
               }
               final filled = await trading.checkPendingOrders(prices);
+              if (auth.isSignedIn && filled.isNotEmpty) {
+                HapticsService.orderFilled();
+              }
               if (auth.isSignedIn && settings.orderFills) {
                 filled.forEach(alerts.notifyFill);
               }

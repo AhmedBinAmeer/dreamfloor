@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../views/screens/login_screen.dart';
 import '../views/screens/verify_email_screen.dart';
+import '../views/widgets/skeleton.dart';
 import 'routes.dart';
 
 /// Wraps a protected screen: it is only built for a signed-in user.
@@ -20,7 +21,7 @@ class RouteGuard extends StatelessWidget {
     if (auth.isSignedIn) return child;
     if (auth.needsVerification) return const VerifyEmailScreen();
     if (auth.isStarting) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: SafeArea(child: DetailSkeleton()));
     }
     return const LoginScreen();
   }
@@ -48,6 +49,6 @@ class GuestGuard extends StatelessWidget {
         navigator.pushReplacementNamed(AppRoutes.home);
       }
     });
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return const Scaffold(body: SafeArea(child: DetailSkeleton()));
   }
 }

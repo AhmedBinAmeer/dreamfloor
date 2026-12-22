@@ -43,6 +43,15 @@ class FakeMarketRepository implements MarketRepository {
   final List<Ticker> saved = []; // live prices written to the cache
 
   @override
+  Future<List<double>> fetchSparkline(String symbol) async {
+    if (fail) throw ApiException('No connection');
+    return [95, 98, 97, 100];
+  }
+
+  @override
+  Future<List<double>> cachedSparkline(String symbol) async => [];
+
+  @override
   Future<void> saveTicker(Ticker ticker) async => saved.add(ticker);
 
   @override

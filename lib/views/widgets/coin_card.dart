@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import '../../models/ticker.dart';
+import 'animated_number.dart';
 import 'coin_icon.dart';
 import 'formatters.dart';
 import 'price_flash.dart';
+import 'sparkline.dart';
 
 /// One coin in the watchlist: name, price and 24h change.
 class CoinCard extends StatelessWidget {
@@ -14,12 +16,14 @@ class CoinCard extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     required this.isFavourite,
+    this.closes = const [],
   });
 
   final Ticker ticker;
   final VoidCallback onTap;
   final VoidCallback onLongPress; // adds or removes a favourite
   final bool isFavourite;
+  final List<double> closes; // hourly prices for the sparkline
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,11 @@ class CoinCard extends StatelessWidget {
         child: ListTile(
           onTap: onTap,
           onLongPress: onLongPress,
-          leading: CoinIcon(symbol: ticker.symbol),
+          // Hero: the icon with the same tag on the next screen "flies" there.
+          leading: Hero(
+            tag: 'coin-${ticker.symbol}',
+            child: CoinIcon(symbol: ticker.symbol),
+          ),
           title: Row(
             children: [
               // Flexible lets a long name shrink instead of overflowing.
@@ -57,9 +65,22 @@ class CoinCard extends StatelessWidget {
                 ),
             ],
           ),
-          subtitle: Text(
-            'USDT',
-            style: TextStyle(color: context.colors.onSurfaceVariant),
+          subtitle: Row(
+            children: [
+              Text(
+                'USDT',
+                style: TextStyle(color: context.colors.onSurfaceVariant),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Sparkline(
+                  // The last point follows the live price.
+                  values: closes.isEmpty
+                      ? closes
+                      : [...closes.take(closes.length - 1), ticker.price],
+                ),
+              ),
+            ],
           ),
           // scaleDown shrinks the price a little instead of overflowing when
           // the phone uses a large font size.
@@ -72,8 +93,9 @@ class CoinCard extends StatelessWidget {
               children: [
                 PriceFlash(
                   price: ticker.price,
-                  child: Text(
-                    formatPrice(ticker.price),
+                  child: AnimatedNumber(
+                    value: ticker.price,
+                    format: formatPrice,
                     style: TextStyle(
                       fontSize: 16,
                       color: context.colors.onSurface,

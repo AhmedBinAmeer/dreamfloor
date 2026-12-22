@@ -14,10 +14,12 @@ import '../../viewmodels/settings_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/coin_card.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/error_message.dart';
 import '../widgets/formatters.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/portfolio_sections.dart';
+import '../widgets/skeleton.dart';
 
 /// The Dream tab: balance, watchlist, pending orders and positions.
 /// Has no Scaffold because HomeScreen provides it.
@@ -126,12 +128,9 @@ class _DreamScreenState extends State<DreamScreen> {
             ),
           _heading('Open positions'),
           if (trading.positions.isEmpty)
-            Padding(
-              padding: EdgeInsets.all(8),
-              child: Text(
-                'Nothing yet. Tap a coin, then Buy.',
-                style: TextStyle(color: context.colors.onSurfaceVariant),
-              ),
+            const EmptyState(
+              icon: Icons.account_balance_wallet_outlined,
+              message: 'Nothing yet. Tap a coin, then Buy.',
             ),
           ListView.builder(
             // Sized to its content; the outer list does the scrolling.
@@ -175,10 +174,7 @@ class _DreamScreenState extends State<DreamScreen> {
         if (viewModel.error != null)
           ErrorMessage(message: viewModel.error!, onRetry: viewModel.load)
         else
-          const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          const ListSkeleton(),
       ];
     }
 
@@ -196,6 +192,7 @@ class _DreamScreenState extends State<DreamScreen> {
         key: ValueKey(ticker.symbol),
         ticker: ticker,
         isFavourite: favourites.isFavourite(ticker.symbol),
+        closes: viewModel.sparkline(ticker.symbol),
         onLongPress: () => _toggleFavourite(ticker.symbol),
         onTap: () => Navigator.pushNamed(
           context,

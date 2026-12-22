@@ -5,6 +5,7 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../models/strategy_config.dart';
 import '../../viewmodels/architect_view_model.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/strategy_summary.dart';
 
 /// The Architect tab: the saved strategies.
@@ -21,11 +22,10 @@ class ArchitectScreen extends StatelessWidget {
         Expanded(
           child: strategies.isEmpty
               ? const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'No strategies yet. Design your first one.',
-                      textAlign: TextAlign.center,
+                  child: SingleChildScrollView(
+                    child: EmptyState(
+                      icon: Icons.architecture,
+                      message: 'No strategies yet. Design your first one.',
                     ),
                   ),
                 )

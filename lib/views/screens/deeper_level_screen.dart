@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../models/strategy_config.dart';
 import '../../viewmodels/architect_view_model.dart';
 import '../../viewmodels/deeper_level_view_model.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
 
 /// Deeper Level tab: choose what to test, then run the backtest.
@@ -56,11 +57,11 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
 
     if (strategies.isEmpty) {
       return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Create a strategy in The Architect first, then test it here.',
-            textAlign: TextAlign.center,
+        child: SingleChildScrollView(
+          child: EmptyState(
+            icon: Icons.layers_outlined,
+            message:
+                'Create a strategy in The Architect first, then test it here.',
           ),
         ),
       );

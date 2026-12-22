@@ -56,15 +56,18 @@ class AlertViewModel extends ChangeNotifier {
 
   /// Called with fresh prices. Fires every active alert that is reached.
   /// With [notify] off, the alert is only marked as triggered.
-  Future<void> checkPrices(
+  /// Returns true if any alert fired.
+  Future<bool> checkPrices(
     Map<String, double> prices, {
     bool notify = true,
   }) async {
+    var fired = false;
     for (final alert in List.of(_alerts)) {
       final price = prices[alert.symbol];
       if (!alert.isActive || price == null || !alert.isReachedBy(price)) {
         continue;
       }
+      fired = true;
       final triggered = alert.triggered();
       // Marked before any await, so the next price cannot fire it again.
       _alerts = [for (final a in _alerts) a.id == alert.id ? triggered : a];
@@ -82,6 +85,7 @@ class AlertViewModel extends ChangeNotifier {
             '(now ${formatPrice(price)} USDT)',
       );
     }
+    return fired;
   }
 
   /// Tells the user that a waiting limit order has been filled.
