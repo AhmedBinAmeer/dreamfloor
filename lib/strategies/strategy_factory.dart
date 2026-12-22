@@ -49,22 +49,18 @@ class StrategyFactory {
     ],
     'rsi': [
       ParameterSpec('period', 'RSI period', 2, 30, 14, [7, 10, 14, 21]),
-      ParameterSpec(
-        'oversold',
-        'Oversold level (buy below)',
-        10,
-        60,
+      ParameterSpec('oversold', 'Oversold level (buy below)', 10, 60, 30, [
+        20,
+        25,
         30,
-        [20, 25, 30, 35],
-      ),
-      ParameterSpec(
-        'overbought',
-        'Overbought level (sell above)',
-        40,
-        90,
+        35,
+      ]),
+      ParameterSpec('overbought', 'Overbought level (sell above)', 40, 90, 70, [
+        65,
         70,
-        [65, 70, 75, 80],
-      ),
+        75,
+        80,
+      ]),
     ],
     'macd': [
       ParameterSpec('fast', 'Fast period', 2, 30, 12, [8, 12, 16]),
@@ -73,7 +69,11 @@ class StrategyFactory {
     ],
     'bollinger': [
       ParameterSpec('period', 'Average period', 5, 100, 20, [10, 20, 30, 50]),
-      ParameterSpec('deviations', 'Band width (deviations)', 1, 4, 2, [1, 2, 3]),
+      ParameterSpec('deviations', 'Band width (deviations)', 1, 4, 2, [
+        1,
+        2,
+        3,
+      ]),
     ],
     'buyAndHold': <ParameterSpec>[],
   };

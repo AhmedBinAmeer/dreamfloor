@@ -6,6 +6,7 @@ import '../models/candle.dart';
 import '../models/journal_entry.dart';
 import '../models/order.dart';
 import '../models/position.dart';
+import '../models/progress.dart';
 import '../models/strategy_config.dart';
 import '../models/ticker.dart';
 import '../models/wallet.dart';
@@ -31,12 +32,13 @@ class DatabaseHelper {
     // onUpgrade runs when an older install has a lower version number.
     return openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _createTables,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createAccountTable(db);
         if (oldVersion < 3) await _createFavouritesTable(db);
         if (oldVersion < 4) await _upgradeToTradingDepth(db);
+        if (oldVersion < 5) await _createProgressTables(db);
       },
     );
   }
@@ -115,6 +117,7 @@ class DatabaseHelper {
     await _createAccountTable(db);
     await _createFavouritesTable(db);
     await _upgradeToTradingDepth(db);
+    await _createProgressTables(db);
 
     // First launch: give the user their virtual money.
     await db.rawInsert('INSERT INTO wallet (id, balance) VALUES (1, ?)', [
@@ -147,6 +150,23 @@ class DatabaseHelper {
         orderId INTEGER PRIMARY KEY,
         mood TEXT NOT NULL,
         note TEXT NOT NULL
+      )''');
+  }
+
+  // Added in version 5: XP, badges, streak and quiz scores.
+  Future<void> _createProgressTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE progress (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        xp INTEGER NOT NULL,
+        badges TEXT NOT NULL,
+        streak INTEGER NOT NULL,
+        lastChallengeDay TEXT
+      )''');
+    await db.execute('''
+      CREATE TABLE quiz_scores (
+        lesson TEXT PRIMARY KEY,
+        score INTEGER NOT NULL
       )''');
   }
 
@@ -535,6 +555,8 @@ class DatabaseHelper {
       await txn.rawDelete('DELETE FROM alerts');
       await txn.rawDelete('DELETE FROM favourites');
       await txn.rawDelete('DELETE FROM journal');
+      await txn.rawDelete('DELETE FROM progress');
+      await txn.rawDelete('DELETE FROM quiz_scores');
       await txn.rawDelete('DELETE FROM account');
       await txn.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
         Wallet.startingBalance,
@@ -684,5 +706,44 @@ class DatabaseHelper {
   Future<int> deleteJournalEntry(int orderId) async {
     final db = await database;
     return db.rawDelete('DELETE FROM journal WHERE orderId = ?', [orderId]);
+  }
+
+  // Progress: one row, plus one row per quiz taken.
+
+  Future<Progress> fetchProgress() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT * FROM progress WHERE id = 1');
+    final scores = await db.rawQuery('SELECT * FROM quiz_scores');
+    final row = rows.firstOrNull ?? const <String, Object?>{};
+    // The badges are kept as one text: "firstTrade,scholar".
+    return Progress.fromJson({
+      ...row,
+      'badges': (row['badges'] as String?)?.split(','),
+      'quizScores': {for (final s in scores) s['lesson']: s['score']},
+    });
+  }
+
+  Future<void> saveProgress(Progress progress) async {
+    final db = await database;
+    final json = progress.toJson();
+    await db.transaction((txn) async {
+      await txn.rawInsert(
+        'INSERT OR REPLACE INTO progress '
+        '(id, xp, badges, streak, lastChallengeDay) VALUES (1, ?, ?, ?, ?)',
+        [
+          progress.xp,
+          progress.badges.map((b) => b.name).join(','),
+          progress.streak,
+          json['lastChallengeDay'],
+        ],
+      );
+      await txn.rawDelete('DELETE FROM quiz_scores');
+      for (final entry in progress.quizScores.entries) {
+        await txn.rawInsert(
+          'INSERT INTO quiz_scores (lesson, score) VALUES (?, ?)',
+          [entry.key, entry.value],
+        );
+      }
+    });
   }
 }

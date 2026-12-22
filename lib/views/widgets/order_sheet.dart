@@ -3,12 +3,15 @@ import 'package:provider/provider.dart';
 
 import '../../app/theme.dart';
 import '../../models/order.dart';
+import '../../models/progress.dart';
 import '../../models/order_rejected.dart';
 import '../../services/haptics_service.dart';
 import '../../viewmodels/connectivity_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
+import '../../viewmodels/progress_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import 'formatters.dart';
+import 'progress_messages.dart';
 
 /// The Buy/Sell form, shown in a ModalBottomSheet.
 class OrderSheet extends StatefulWidget {
@@ -181,6 +184,7 @@ class _OrderSheetState extends State<OrderSheet> {
     // Take these now: this sheet is gone after Navigator.pop.
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final progress = context.read<ProgressViewModel>();
     try {
       final order = await trading.placeOrder(
         symbol: widget.symbol,
@@ -203,6 +207,12 @@ class _OrderSheetState extends State<OrderSheet> {
           ),
         ),
       );
+      if (order.status == OrderStatus.filled) {
+        showProgressMessages(
+          messenger,
+          await progress.record(ActivityType.trade),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {

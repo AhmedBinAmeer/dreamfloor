@@ -117,53 +117,48 @@ class BacktestResultsScreen extends StatelessWidget {
 
     final factor = run.profitFactor;
     final metrics = [
-        _metric(
-          context,
-          'Total return',
-          formatPercent(run.totalReturn),
-          _colour(context, run.totalReturn),
-        ),
-        _metric(
-          context,
-          'Buy and hold',
-          formatPercent(hold.totalReturn),
-          _colour(context, hold.totalReturn),
-        ),
-        _metric(
-          context,
-          'Vs buy and hold',
-          formatPercent(difference),
-          _colour(context, difference),
-        ),
-        _metric(context, 'Final balance', formatMoney(run.equity.last), null),
-        _metric(
-          context,
-          'Max drawdown',
-          '${run.maxDrawdown.toStringAsFixed(2)}%',
-          null,
-        ),
-        _metric(
-          context,
-          'Hold drawdown',
-          '${hold.maxDrawdown.toStringAsFixed(2)}%',
-          null,
-        ),
-        _metric(
-          context,
-          'Win rate',
-          '${run.winRate.toStringAsFixed(1)}%',
-          null,
-        ),
-        _metric(context, 'Trades', '${run.trades.length}', null),
-        _metric(context, 'Sharpe ratio', run.sharpe.toStringAsFixed(2), null),
-        _metric(
-          context,
-          'Profit factor',
-          factor == null ? 'No losses' : factor.toStringAsFixed(2),
-          null,
-        ),
-        _metric(context, 'Average win', formatMoney(run.averageWin), null),
-        _metric(context, 'Average loss', formatMoney(run.averageLoss), null),
+      _metric(
+        context,
+        'Total return',
+        formatPercent(run.totalReturn),
+        _colour(context, run.totalReturn),
+      ),
+      _metric(
+        context,
+        'Buy and hold',
+        formatPercent(hold.totalReturn),
+        _colour(context, hold.totalReturn),
+      ),
+      _metric(
+        context,
+        'Vs buy and hold',
+        formatPercent(difference),
+        _colour(context, difference),
+      ),
+      _metric(context, 'Final balance', formatMoney(run.equity.last), null),
+      _metric(
+        context,
+        'Max drawdown',
+        '${run.maxDrawdown.toStringAsFixed(2)}%',
+        null,
+      ),
+      _metric(
+        context,
+        'Hold drawdown',
+        '${hold.maxDrawdown.toStringAsFixed(2)}%',
+        null,
+      ),
+      _metric(context, 'Win rate', '${run.winRate.toStringAsFixed(1)}%', null),
+      _metric(context, 'Trades', '${run.trades.length}', null),
+      _metric(context, 'Sharpe ratio', run.sharpe.toStringAsFixed(2), null),
+      _metric(
+        context,
+        'Profit factor',
+        factor == null ? 'No losses' : factor.toStringAsFixed(2),
+        null,
+      ),
+      _metric(context, 'Average win', formatMoney(run.averageWin), null),
+      _metric(context, 'Average loss', formatMoney(run.averageLoss), null),
     ];
 
     return CustomScrollView(

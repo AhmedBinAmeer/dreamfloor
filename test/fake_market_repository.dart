@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dreamfloor/models/progress.dart';
+import 'package:dreamfloor/repositories/progress_repository.dart';
 import 'package:dreamfloor/models/user_profile.dart';
 import 'package:dreamfloor/repositories/lock_repository.dart';
 import 'package:dreamfloor/repositories/profile_repository.dart';
@@ -280,6 +282,9 @@ class FakeAccountRepository implements AccountRepository {
     : currentUser = signedIn ? _ali : null;
 
   static const _ali = AppUser(uid: 'u1', email: 'ali@example.com', name: 'Ali');
+
+  @override
+  Future<void> progressSaved(Progress progress) async {}
 
   @override
   AppUser? currentUser;
@@ -569,4 +574,17 @@ class FakeExchangeRateService implements ExchangeRateService {
 
   @override
   Future<double?> fetchPkrPerUsd() async => rate;
+}
+
+class FakeProgressRepository implements ProgressRepository {
+  Progress saved = const Progress();
+
+  @override
+  Future<Progress> load() async => saved;
+
+  @override
+  Future<void> save(Progress progress) async => saved = progress;
+
+  @override
+  Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

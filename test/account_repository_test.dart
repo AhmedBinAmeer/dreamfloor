@@ -98,6 +98,15 @@ class FakeCloud implements FirebaseService {
   Future<void> deleteAlert(String uid, String id) async =>
       alerts[uid]?.remove(id);
 
+  final progress = <String, Map<String, dynamic>>{};
+
+  @override
+  Future<Map<String, dynamic>?> loadProgress(String uid) async => progress[uid];
+
+  @override
+  Future<void> saveProgress(String uid, Map<String, dynamic> data) async =>
+      progress[uid] = data;
+
   @override
   Future<void> signOut() async => currentUser = null;
 }

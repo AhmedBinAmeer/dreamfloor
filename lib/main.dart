@@ -8,6 +8,7 @@ import 'engine/optimiser.dart';
 import 'app/theme.dart';
 import 'engine/trading_engine.dart' show TargetKind;
 import 'firebase_options.dart';
+import 'models/progress.dart';
 import 'repositories/account_repository.dart';
 import 'repositories/alert_repository.dart';
 import 'repositories/backtest_repository.dart';
@@ -15,6 +16,7 @@ import 'repositories/favourites_repository.dart';
 import 'repositories/journal_repository.dart';
 import 'repositories/lock_repository.dart';
 import 'repositories/profile_repository.dart';
+import 'repositories/progress_repository.dart';
 import 'repositories/market_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'repositories/trading_repository.dart';
@@ -36,6 +38,7 @@ import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
 import 'viewmodels/optimiser_view_model.dart';
+import 'viewmodels/progress_view_model.dart';
 import 'viewmodels/favourites_view_model.dart';
 import 'viewmodels/journal_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
@@ -93,6 +96,7 @@ Future<void> main() async {
       shareService: ShareService(),
       settingsRepository: SettingsRepository(preferences),
       journalRepository: JournalRepository(database),
+      progressRepository: ProgressRepository(database, cloud: account),
       exchangeRates: ExchangeRateService(),
     ),
   );
@@ -119,6 +123,7 @@ class DreamfloorApp extends StatelessWidget {
     required this.shareService,
     required this.settingsRepository,
     required this.journalRepository,
+    required this.progressRepository,
     this.exchangeRates,
     this.backtestRunner,
     this.optimiserRunner,
@@ -142,6 +147,7 @@ class DreamfloorApp extends StatelessWidget {
   final ShareService shareService;
   final SettingsRepository settingsRepository;
   final JournalRepository journalRepository;
+  final ProgressRepository progressRepository;
   final ExchangeRateService? exchangeRates;
   final BacktestRunner? backtestRunner; // null means use an isolate
   final OptimiserRunner? optimiserRunner; // the same
@@ -176,6 +182,10 @@ class DreamfloorApp extends StatelessWidget {
         Provider<MarketRepository>.value(value: marketRepository),
         Provider<ShakeDetector>.value(value: shakeDetector),
         Provider<ShareService>.value(value: shareService),
+        Provider<BacktestRepository>.value(value: backtestRepository),
+        ChangeNotifierProvider(
+          create: (context) => ProgressViewModel(progressRepository)..load(),
+        ),
         Provider<OptimiserRunner>.value(
           value: optimiserRunner ?? searchInIsolate,
         ),
@@ -217,6 +227,7 @@ class DreamfloorApp extends StatelessWidget {
             final alerts = context.read<AlertViewModel>();
             final favourites = context.read<FavouritesViewModel>();
             final journal = context.read<JournalViewModel>();
+            final progress = context.read<ProgressViewModel>();
             return AuthViewModel(
               accountRepository,
               restoreData: (restore) async {
@@ -225,6 +236,7 @@ class DreamfloorApp extends StatelessWidget {
                 await alerts.load();
                 await favourites.load();
                 await journal.load();
+                await progress.load();
               },
             )..start();
           },
@@ -248,6 +260,7 @@ class DreamfloorApp extends StatelessWidget {
                 final auth = context.read<AuthViewModel>();
                 final alerts = context.read<AlertViewModel>();
                 final trading = context.read<TradingViewModel>();
+                final progress = context.read<ProgressViewModel>();
                 // Nobody's notifications may appear on the login screen.
                 if (auth.isSignedIn) {
                   alerts.checkPrices(prices, notify: settings.priceAlerts).then(
@@ -278,6 +291,12 @@ class DreamfloorApp extends StatelessWidget {
                 }
                 if (auth.isSignedIn && settings.orderFills) {
                   filled.forEach(alerts.notifyFill);
+                }
+                // Waiting orders and targets are trades too (XP).
+                if (auth.isSignedIn) {
+                  for (var i = 0; i < sold.length + filled.length; i++) {
+                    await progress.record(ActivityType.trade);
+                  }
                 }
               },
             ),

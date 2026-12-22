@@ -172,7 +172,7 @@ class FirebaseService {
   /// each one is emptied first.
   Future<void> deleteCloudData(String uid) {
     return _guard(() async {
-      for (final name in ['portfolio', 'strategies', 'alerts']) {
+      for (final name in ['portfolio', 'strategies', 'alerts', 'progress']) {
         final result = await _user(uid).collection(name).get(_fromServer);
         for (final doc in result.docs) {
           await doc.reference.delete();
@@ -226,6 +226,21 @@ class FirebaseService {
 
   Future<void> deleteAlert(String uid, String id) {
     return _user(uid).collection('alerts').doc(id).delete();
+  }
+
+  /// XP, badges, streak and quiz scores. Null if never synced.
+  Future<Map<String, dynamic>?> loadProgress(String uid) {
+    return _guard(() async {
+      final doc = await _user(uid)
+          .collection('progress')
+          .doc('summary')
+          .get(_fromServer);
+      return doc.data();
+    });
+  }
+
+  Future<void> saveProgress(String uid, Map<String, dynamic> data) {
+    return _user(uid).collection('progress').doc('summary').set(data);
   }
 
   /// Uploads writes that were still waiting when the app was last closed.

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../models/alert.dart';
 import '../models/app_user.dart';
 import '../models/portfolio_snapshot.dart';
+import '../models/progress.dart';
 import '../models/strategy_config.dart';
 import '../services/database_helper.dart';
 import '../services/firebase_service.dart';
@@ -67,6 +68,7 @@ class AccountRepository implements CloudSync {
     final portfolio = await _firebase.loadPortfolio(user.uid);
     final strategies = await _firebase.loadStrategies(user.uid);
     final alerts = await _firebase.loadAlerts(user.uid);
+    final progress = await _firebase.loadProgress(user.uid);
 
     // Never show one person's trades to another.
     final owner = await _db.fetchOwner();
@@ -81,6 +83,12 @@ class AccountRepository implements CloudSync {
       ]);
       await _db.replaceAlerts([for (final a in alerts) Alert.fromJson(a)]);
       await _db.saveOwner(user.uid);
+      // An account from an older version has no progress in the cloud yet.
+      if (progress != null) {
+        await _db.saveProgress(Progress.fromJson(progress));
+      } else {
+        await progressSaved(await _db.fetchProgress());
+      }
     } else {
       // A new account keeps what is on the phone and uploads it.
       await _db.saveOwner(user.uid);
@@ -91,6 +99,7 @@ class AccountRepository implements CloudSync {
       for (final a in await _db.fetchAlerts()) {
         await alertSaved(a);
       }
+      await progressSaved(await _db.fetchProgress());
     }
     _upload(() => _firebase.saveProfile(user));
   }
@@ -140,6 +149,13 @@ class AccountRepository implements CloudSync {
     final uid = await _syncingUid();
     if (uid == null) return;
     _upload(() => _firebase.deleteAlert(uid, _alertId(alert)));
+  }
+
+  @override
+  Future<void> progressSaved(Progress progress) async {
+    final uid = await _syncingUid();
+    if (uid == null) return;
+    _upload(() => _firebase.saveProgress(uid, progress.toJson()));
   }
 
   String _alertId(Alert a) => '${a.createdAt.millisecondsSinceEpoch}';

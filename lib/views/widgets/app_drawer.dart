@@ -24,6 +24,8 @@ class AppDrawer extends StatelessWidget {
           ),
           _item(context, Icons.person, 'Profile', AppRoutes.profile),
           _item(context, Icons.school, 'Totem', AppRoutes.totem),
+          _item(context, Icons.emoji_events, 'Progress', AppRoutes.progress),
+          _item(context, Icons.history, 'Replay mode', AppRoutes.replay),
           _item(context, Icons.notifications, 'The Kick', AppRoutes.kick),
           _item(context, Icons.settings, 'Settings', AppRoutes.settings),
           const Divider(),

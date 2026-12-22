@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:dreamfloor/models/progress.dart';
 import 'package:dreamfloor/engine/trading_engine.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/candle.dart';
@@ -239,4 +240,24 @@ void main() {
     await db.resetPortfolio(); // the trades go, so their notes go too
     expect(await db.fetchJournal(), isEmpty);
   });
+
+  test(
+    'progress and quiz scores are saved, and cleared with the user',
+    () async {
+      expect((await db.fetchProgress()).xp, 0);
+      final progress = Progress(
+        xp: 120,
+        badges: {Achievement.firstTrade, Achievement.scholar},
+        streak: 3,
+        lastChallengeDay: DateTime(2026, 3, 9),
+        quizScores: {'Drawdown': 2},
+      );
+      await db.saveProgress(progress);
+      await db.close(); // as after restarting the app
+      expect((await db.fetchProgress()).toJson(), progress.toJson());
+
+      await db.clearUserData();
+      expect((await db.fetchProgress()).toJson(), const Progress().toJson());
+    },
+  );
 }

@@ -23,7 +23,11 @@ class BollingerBandsStrategy extends Strategy {
       for (var i = 0; i < closes.length; i++)
         middle[i] == null ? null : middle[i]! + side * deviations * spread[i]!,
     ];
-    return {'Upper band': band(1), 'SMA $period': middle, 'Lower band': band(-1)};
+    return {
+      'Upper band': band(1),
+      'SMA $period': middle,
+      'Lower band': band(-1),
+    };
   }
 
   @override

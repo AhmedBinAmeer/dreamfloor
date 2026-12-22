@@ -3,11 +3,14 @@ import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../models/progress.dart';
 import '../../models/strategy_config.dart';
 import '../../viewmodels/architect_view_model.dart';
 import '../../viewmodels/deeper_level_view_model.dart';
+import '../../viewmodels/progress_view_model.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
+import '../widgets/progress_messages.dart';
 
 /// Deeper Level tab: choose what to test, then run the backtest.
 class DeeperLevelScreen extends StatefulWidget {
@@ -56,7 +59,17 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
           .toList(),
     );
     if (result == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final progress = context.read<ProgressViewModel>();
     Navigator.pushNamed(context, AppRoutes.results, arguments: result);
+    showProgressMessages(
+      messenger,
+      await progress.record(
+        ActivityType.backtest,
+        totalReturn: result.strategy.totalReturn,
+        maxDrawdown: result.strategy.maxDrawdown,
+      ),
+    );
   }
 
   Future<void> _optimise(
@@ -190,6 +203,13 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
             icon: const Icon(Icons.tune),
             label: const Text('Optimise settings'),
           ),
+        TextButton.icon(
+          onPressed: busy
+              ? null
+              : () => Navigator.pushNamed(context, AppRoutes.replay),
+          icon: const Icon(Icons.history),
+          label: const Text('Replay a past day'),
+        ),
         const SizedBox(height: 8),
         Text(
           'Virtual money only. Not financial advice.',

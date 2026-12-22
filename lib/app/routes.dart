@@ -5,6 +5,10 @@ import '../engine/optimiser.dart';
 import '../models/backtest_result.dart';
 import '../models/lesson.dart';
 import '../models/strategy_config.dart';
+import '../viewmodels/replay_view_model.dart';
+import '../views/screens/progress_screen.dart';
+import '../views/screens/quiz_screen.dart';
+import '../views/screens/replay_screen.dart';
 import '../viewmodels/live_price_view_model.dart';
 import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/coin_search_view_model.dart';
@@ -47,6 +51,9 @@ class AppRoutes {
   static const strategy = '/strategy'; // argument: StrategyConfig to edit
   static const results = '/results'; // argument: BacktestResult
   static const search = '/search';
+  static const progress = '/progress';
+  static const replay = '/replay';
+  static const quiz = '/quiz'; // argument: the Lesson
   // argument: (request: OptimiserRequest, strategy: StrategyConfig)
   static const optimiser = '/optimiser';
 
@@ -106,6 +113,19 @@ class AppRoutes {
         ),
       );
     },
+    progress: (context) => const RouteGuard(child: ProgressScreen()),
+    quiz: (context) => RouteGuard(
+      child: QuizScreen(
+        lesson: ModalRoute.of(context)!.settings.arguments as Lesson,
+      ),
+    ),
+    // A new ViewModel each visit; provider disposes it (and its timer).
+    replay: (context) => RouteGuard(
+      child: ChangeNotifierProvider(
+        create: (context) => ReplayViewModel(context.read()),
+        child: const ReplayScreen(),
+      ),
+    ),
     search: (context) => RouteGuard(
       child: ChangeNotifierProvider(
         create: (context) => CoinSearchViewModel(context.read())..load(),

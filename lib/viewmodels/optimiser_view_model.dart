@@ -5,8 +5,9 @@ import 'package:flutter/foundation.dart';
 import '../engine/optimiser.dart';
 
 /// Starts a search. The app uses searchInIsolate; tests run it directly.
-typedef OptimiserRunner =
-    Stream<OptimiserUpdate> Function(OptimiserRequest request);
+typedef OptimiserRunner = Stream<OptimiserUpdate> Function(
+  OptimiserRequest request,
+);
 
 /// Progress and results of one optimiser run.
 class OptimiserViewModel extends ChangeNotifier {

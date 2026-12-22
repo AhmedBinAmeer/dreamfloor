@@ -30,6 +30,8 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 | **Reality Check** | Total portfolio value (cash plus coins), total profit and loss, an allocation chart and the trade history. |
 | **Profile** | Username, avatar from camera or gallery, member-since date, trading stats, app lock, change password and delete account. |
 | **Settings** | Light, Dark or System theme, notification types, shake-to-refresh, and **Reset wallet**. |
+| **Replay mode** | Relive a past date candle by candle and trade it with a separate wallet |
+| **Progress** | Quizzes, XP, levels, badges and a daily challenge with a streak |
 
 **Trading depth:** search any USDT pair and star it to keep it on The Dream; set a stop-loss and
 take-profit on a holding; note your mood and reason for each trade and review them in Reality Check;
@@ -197,6 +199,19 @@ test/             unit and widget tests
 | **File I/O and intents**: CSV in the temporary folder, share sheet | `widgets/backtest_csv.dart`, `services/share_service.dart` |
 | **Unit tests** for every new strategy and metric | `test/strategies_test.dart`, `test/backtest_engine_test.dart` |
 
+### Milestone 14: learning and gamification
+
+| Topic | Where |
+|---|---|
+| **Pure Dart rules** with records and enums with fields | `engine/progress_engine.dart`, `models/progress.dart` |
+| **Timer.periodic**: candles appear one by one, play, pause, speed | `viewmodels/replay_view_model.dart` |
+| **App lifecycle**: the replay pauses in the background | `screens/replay_screen.dart` |
+| **DatePicker, Slider, ChoiceChip, DropdownButtonFormField** | `screens/replay_screen.dart` |
+| **Radio** buttons for multiple choice | `screens/quiz_screen.dart` |
+| **SQLite** `onUpgrade` to version 5: two new tables | `services/database_helper.dart` |
+| **Cloud Firestore** sync of XP, badges and scores | `repositories/account_repository.dart`, `services/firebase_service.dart` |
+| **Unit and widget tests** | `test/progress_test.dart`, `test/widget_test.dart` |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
@@ -221,6 +236,7 @@ Lesson articles open from Wikipedia.
 - The optimiser picks the settings that did best on past prices, which says little about the future.
 - The Sharpe ratio assumes a risk-free rate of zero.
 - The trade journal stays on the phone, like the trade history.
+- A replay and its wallet are not saved; leaving the screen ends it.
 - Trade history stays on the phone; the cloud copy holds the wallet and positions, strategies and alerts.
 - Favourites and settings belong to the phone and are not synced.
 - The App PIN belongs to one phone. It guards against casual access, not against someone who can copy

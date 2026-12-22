@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../models/lesson.dart';
+import '../../viewmodels/progress_view_model.dart';
 
 /// Totem: learning mode. Opened from the Drawer.
 class TotemScreen extends StatefulWidget {
@@ -48,24 +50,45 @@ class _TotemScreenState extends State<TotemScreen> {
   }
 
   ExpansionPanel _panel(BuildContext context, int index, Lesson lesson) {
+    final best = context
+        .watch<ProgressViewModel>()
+        .progress
+        .quizScores[lesson.title];
     return ExpansionPanel(
       isExpanded: _open.contains(index),
       canTapOnHeader: true,
-      headerBuilder: (context, isExpanded) =>
-          ListTile(title: Text(lesson.title)),
+      headerBuilder: (context, isExpanded) => ListTile(
+        title: Text(lesson.title),
+        subtitle: best == null
+            ? null
+            : Text('Quiz best: $best of ${lesson.questions.length}'),
+      ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(lesson.summary),
-            TextButton(
-              onPressed: () => Navigator.pushNamed(
-                context,
-                AppRoutes.article,
-                arguments: lesson,
-              ),
-              child: const Text('Read more'),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.article,
+                    arguments: lesson,
+                  ),
+                  child: const Text('Read more'),
+                ),
+                FilledButton.tonal(
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.quiz,
+                    arguments: lesson,
+                  ),
+                  child: const Text('Take the quiz'),
+                ),
+              ],
             ),
           ],
         ),

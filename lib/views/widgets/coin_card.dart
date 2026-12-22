@@ -65,23 +65,29 @@ class CoinCard extends StatelessWidget {
                 ),
             ],
           ),
-          subtitle: Row(
-            children: [
-              Text(
-                'USDT',
-                style: TextStyle(color: context.colors.onSurfaceVariant),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Sparkline(
-                  // The last point follows the live price.
-                  values: closes.isEmpty
-                      ? closes
-                      : [...closes.take(closes.length - 1), ticker.price],
+          // At very large text there is no room left for the sparkline.
+          subtitle: MediaQuery.textScalerOf(context).scale(10) > 16
+              ? Text(
+                  'USDT',
+                  style: TextStyle(color: context.colors.onSurfaceVariant),
+                )
+              : Row(
+                  children: [
+                    Text(
+                      'USDT',
+                      style: TextStyle(color: context.colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Sparkline(
+                        // The last point follows the live price.
+                        values: closes.isEmpty
+                            ? closes
+                            : [...closes.take(closes.length - 1), ticker.price],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
           // scaleDown shrinks the price a little instead of overflowing when
           // the phone uses a large font size.
           trailing: FittedBox(

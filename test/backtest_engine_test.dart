@@ -176,22 +176,25 @@ void main() {
     );
   });
 
-  test('other strategies run on the same candles, lines start at the range', () {
-    final data = candles([for (var i = 1; i <= 40; i++) (i * 1.0, i * 1.0)]);
-    final result = BacktestEngine().run(
-      BacktestRequest(
-        candles: data,
-        strategy: SmaCrossoverStrategy(fast: 2, slow: 5),
-        startBalance: 1001,
-        startIndex: 10,
-        compare: {'Hold': BuyAndHoldStrategy()},
-      ),
-    );
-    expect(result.comparisons['Hold']!.equity, result.buyAndHold.equity);
-    expect(result.closes.first, 11);
-    expect(result.priceLines['SMA 5']!.length, 30);
-    expect(result.priceLines['SMA 5']!.first, 9); // already warmed up
-  });
+  test(
+    'other strategies run on the same candles, lines start at the range',
+    () {
+      final data = candles([for (var i = 1; i <= 40; i++) (i * 1.0, i * 1.0)]);
+      final result = BacktestEngine().run(
+        BacktestRequest(
+          candles: data,
+          strategy: SmaCrossoverStrategy(fast: 2, slow: 5),
+          startBalance: 1001,
+          startIndex: 10,
+          compare: {'Hold': BuyAndHoldStrategy()},
+        ),
+      );
+      expect(result.comparisons['Hold']!.equity, result.buyAndHold.equity);
+      expect(result.closes.first, 11);
+      expect(result.priceLines['SMA 5']!.length, 30);
+      expect(result.priceLines['SMA 5']!.first, 9); // already warmed up
+    },
+  );
 
   test('the optimiser tries each sensible combination, best first', () {
     final all = combinations('smaCrossover');

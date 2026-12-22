@@ -5,6 +5,7 @@ import 'package:dreamfloor/main.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/app_user.dart';
 import 'package:dreamfloor/models/journal_entry.dart';
+import 'package:dreamfloor/models/lesson.dart';
 import 'package:dreamfloor/models/order.dart';
 import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
@@ -42,6 +43,7 @@ class Fakes {
   final profile = FakeProfileRepository();
   final journal = FakeJournalRepository();
   final rates = FakeExchangeRateService();
+  final progress = FakeProgressRepository();
 }
 
 /// The app with made-up prices, so tests never use the internet.
@@ -74,6 +76,7 @@ Widget app([
   avatarPicker: FakeAvatarPicker(),
   journalRepository: fakes.journal,
   exchangeRates: fakes.rates,
+  progressRepository: fakes.progress,
 );
 
 /// Starts the app and waits for the splash screen to finish.
@@ -724,7 +727,10 @@ void main() {
 
     await tester.tap(find.byTooltip('Export CSV'));
     expect(fakes.share.fileName, 'dreamfloor_backtest.csv');
-    expect(fakes.share.fileContents, contains('"Bands",Buy and hold,"Momentum"'));
+    expect(
+      fakes.share.fileContents,
+      contains('"Bands",Buy and hold,"Momentum"'),
+    );
   });
 
   testWidgets('the optimiser lists settings and saves a copy', (tester) async {
@@ -849,7 +855,21 @@ void main() {
   Future<void> openFromDrawer(WidgetTester tester, String name) async {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, name));
+    final item = find.widgetWithText(ListTile, name);
+    // On a short screen the menu has to be scrolled.
+    await tester.scrollUntilVisible(
+      item,
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(Drawer),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(item);
+    await tester.pumpAndSettle();
+    await tester.tap(item);
     await tester.pumpAndSettle();
   }
 
@@ -1241,7 +1261,14 @@ void main() {
         await tester.tap(find.descendant(of: bar, matching: find.text(tab)));
         await tester.pumpAndSettle();
       }
-      for (final item in ['Profile', 'Totem', 'The Kick', 'Settings']) {
+      for (final item in [
+        'Profile',
+        'Totem',
+        'Progress',
+        'Replay mode',
+        'The Kick',
+        'Settings',
+      ]) {
         await openFromDrawer(tester, item);
         if (item == 'Profile') {
           await tester.scrollUntilVisible(find.text('Delete account'), 200);
@@ -1499,5 +1526,70 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(fakes.settings.pkrRate, 300);
+  });
+
+  testWidgets('a quiz is scored, saved and shown in Totem', (tester) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await openFromDrawer(tester, 'Totem');
+
+    await tester.tap(find.text('What is a candle?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take the quiz').first);
+    await tester.pumpAndSettle();
+    for (final question in Lesson.all.first.questions) {
+      final answer = find.text(question.options[question.answer]);
+      await tester.scrollUntilVisible(answer, 200);
+      await tester.tap(answer);
+      await tester.pump();
+    }
+    await tester.scrollUntilVisible(find.text('Check my answers'), 200);
+    await tester.tap(find.text('Check my answers'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('You got 3 of 3.'), findsOneWidget);
+    expect(fakes.progress.saved.quizScores['What is a candle?'], 3);
+    expect(fakes.progress.saved.xp, greaterThanOrEqualTo(30));
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Quiz best: 3 of 3'), findsOneWidget);
+  });
+
+  testWidgets('replay and progress screens work and fit at large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    navigator.pushNamed(AppRoutes.replay);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Start replay'), 200);
+    await tester.tap(find.text('Start replay'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('candles to go'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Buy 50%'), 150);
+    await tester.ensureVisible(find.text('Buy 50%'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buy 50%'));
+    await tester.pumpAndSettle();
+    expect(fakes.progress.saved.xp, greaterThanOrEqualTo(5));
+    // The real portfolio is untouched.
+    expect(fakes.trading.filled, isEmpty);
+
+    navigator.pop();
+    navigator.pushNamed(AppRoutes.progress);
+    await tester.pumpAndSettle();
+    expect(find.text('Level 1'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Scholar'), 200);
+    expect(tester.takeException(), isNull);
   });
 }
