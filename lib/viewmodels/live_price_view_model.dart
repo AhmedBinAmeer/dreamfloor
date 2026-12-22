@@ -39,10 +39,28 @@ class LivePriceViewModel extends ChangeNotifier {
   final Map<String, DateTime> _savedAt = {};
   bool _isForeground = true;
   bool _isDisposed = false;
+  bool _isSlow = false; // battery-aware mode
+  Timer? _slowTimer; // the redraw that is waiting
+
+  static const slowInterval = Duration(seconds: 5);
 
   // Coins streamed besides the five default ones.
   Set<String> _held = {}; // held, pending, favourite or with an alert
   String? _viewing; // the coin whose screen is open
+
+  /// With a low battery the screens redraw less often. Prices still arrive,
+  /// so orders and targets are still checked.
+  set slowUpdates(bool slow) => _isSlow = slow;
+
+  void _announcePrice() {
+    if (!_isSlow) {
+      notifyListeners();
+      return;
+    }
+    // One redraw shows everything that arrived during the wait.
+    if (_slowTimer?.isActive ?? false) return;
+    _slowTimer = Timer(slowInterval, notifyListeners);
+  }
 
   Ticker? latest(String symbol) => _latest[symbol];
 
@@ -96,7 +114,7 @@ class LivePriceViewModel extends ChangeNotifier {
       _savedAt[symbol] = now;
       _repository.saveTicker(ticker);
     }
-    notifyListeners(); // screens rebuild with the new price
+    _announcePrice(); // screens rebuild with the new price
   }
 
   void _onConnection(bool connected) {
@@ -146,6 +164,7 @@ class LivePriceViewModel extends ChangeNotifier {
     _networkSubscription.cancel();
     _socket.disconnect();
     _forgetRecent();
+    _slowTimer?.cancel();
     super.dispose();
   }
 }

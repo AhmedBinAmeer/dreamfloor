@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../../viewmodels/alert_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/lock_view_model.dart';
 
@@ -43,6 +44,7 @@ class _LifecycleWatcherState extends State<LifecycleWatcher>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      context.read<AlertViewModel>().reload(); // fired in the background?
       _prices.resume();
       _lock.onForeground(); // locks if we were away long enough
     } else if (state != AppLifecycleState.inactive) {

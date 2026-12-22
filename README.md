@@ -32,6 +32,8 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 | **Settings** | Light, Dark or System theme, notification types, shake-to-refresh, and **Reset wallet**. |
 | **Replay mode** | Relive a past date candle by candle and trade it with a separate wallet |
 | **Progress** | Quizzes, XP, levels, badges and a daily challenge with a streak |
+| **Home screen widget** | Shows the portfolio value without opening the app |
+| **Voice order** | Say or type "buy 500 USDT of bitcoin"; the order form opens filled in, ready to confirm |
 
 **Trading depth:** search any USDT pair and star it to keep it on The Dream; set a stop-loss and
 take-profit on a holding; note your mood and reason for each trade and review them in Reality Check;
@@ -212,6 +214,17 @@ test/             unit and widget tests
 | **Cloud Firestore** sync of XP, badges and scores | `repositories/account_repository.dart`, `services/firebase_service.dart` |
 | **Unit and widget tests** | `test/progress_test.dart`, `test/widget_test.dart` |
 
+### Milestone 15: mobile computing extras
+
+| Topic | Where |
+|---|---|
+| **App widget** (BroadcastReceiver, RemoteViews, XML layout, PendingIntent) | `PortfolioWidgetProvider.kt`, `res/layout/portfolio_widget.xml`, `services/home_widget_service.dart` |
+| **Background work** with WorkManager, in its own isolate | `services/background_scheduler.dart`, `app/background_task.dart` |
+| **Battery awareness**: a Stream of battery states, fewer redraws, no animations | `services/battery_service.dart`, `viewmodels/battery_view_model.dart` |
+| **Speech recognition** and the microphone permission | `services/speech_service.dart`, `widgets/voice_order_sheet.dart` |
+| **Parsing text** with a pure Dart function | `engine/voice_parser.dart` |
+| **Unit and widget tests** | `test/mobile_extras_test.dart` |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
@@ -228,8 +241,11 @@ Lesson articles open from Wikipedia.
 
 ## Known limits
 
-- Price alerts and order-fill notifications only work while Dreamfloor is open, because live prices
-  stream only in the foreground (this saves battery and data).
+- When the app is closed, price alerts are checked about every 15 minutes (Android's minimum, and it
+  may be later), not at all on a low battery or in battery saver, and a price that only touched the
+  target between two checks is missed. Limit orders, stop-loss and take-profit need the app open.
+- The home screen widget shows the portfolio value even when the App PIN lock is on.
+- Voice orders understand the five default coins, with the amount given as digits.
 - Stop-loss and take-profit are watched only while the app is open, and sell at the price seen then,
   which can be past the target if the market jumps.
 - Price alerts and backtests offer the five default coins only.

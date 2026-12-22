@@ -7,6 +7,7 @@ import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../models/ticker.dart';
 import '../../services/shake_detector.dart';
+import '../../viewmodels/battery_view_model.dart';
 import '../../viewmodels/connectivity_view_model.dart';
 import '../../viewmodels/favourites_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
@@ -83,6 +84,12 @@ class _DreamScreenState extends State<DreamScreen> {
     return Column(
       children: [
         if (isOffline) const OfflineBanner(),
+        if (context.watch<BatteryViewModel>().isSaving)
+          const ListTile(
+            dense: true,
+            leading: Icon(Icons.battery_alert),
+            title: Text('Low battery: slower updates, no animations'),
+          ),
         Expanded(child: _content(context, viewModel, isOffline)),
         Padding(
           padding: EdgeInsets.all(8),

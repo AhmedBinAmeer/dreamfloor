@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/routes.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/voice_order_sheet.dart';
 import 'architect_screen.dart';
 import 'deeper_level_screen.dart';
 import 'dream_screen.dart';
@@ -38,6 +39,17 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text(_titles[_selectedIndex]),
         actions: [
+          if (_selectedIndex == 0)
+            IconButton(
+              tooltip: 'Voice order',
+              icon: const Icon(Icons.mic),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                builder: (context) => const VoiceOrderSheet(),
+              ),
+            ),
           if (_selectedIndex == 0)
             IconButton(
               tooltip: 'Search coins',

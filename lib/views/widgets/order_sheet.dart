@@ -20,11 +20,13 @@ class OrderSheet extends StatefulWidget {
     required this.symbol,
     required this.price,
     this.side = OrderSide.buy,
+    this.amount,
   });
 
   final String symbol;
   final double price; // the price when the sheet was opened
   final OrderSide side; // which button was tapped
+  final double? amount; // filled in by a voice order: USDT, or coins to sell
 
   @override
   State<OrderSheet> createState() => _OrderSheetState();
@@ -42,6 +44,20 @@ class _OrderSheetState extends State<OrderSheet> {
   double _percent = 0; // slider position, 0 to 100
   bool _isBusy = false; // stops a second tap placing a second order
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final amount = widget.amount;
+    if (amount == null) return;
+    _amountController.text = _isBuy
+        ? amount.toStringAsFixed(2)
+        : formatQuantity(amount);
+    // Moves the slider to match.
+    final maximum = _maximum(context.read<TradingViewModel>());
+    final percent = maximum > 0 ? amount / maximum * 100 : 0.0;
+    _percent = percent.clamp(0, 100).toDouble();
+  }
 
   @override
   void dispose() {

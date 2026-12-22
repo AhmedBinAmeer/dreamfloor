@@ -13,6 +13,10 @@ class SettingsRepository {
   bool get shakeToRefresh => _prefs.getBool('shakeToRefresh') ?? true;
   bool get onboardingDone => _prefs.getBool('onboardingDone') ?? false;
 
+  // Read by the background task, which cannot ask the login screen.
+  bool get signedIn => _prefs.getBool('signedIn') ?? false;
+  Future<void> saveSignedIn(bool on) => _prefs.setBool('signedIn', on);
+
   bool get showPkr => _prefs.getBool('showPkr') ?? false;
   double get pkrRate => _prefs.getDouble('pkrRate') ?? 0; // 0 means not set
 

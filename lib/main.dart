@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app/background_task.dart';
 import 'app/routes.dart';
 import 'engine/optimiser.dart';
 import 'app/theme.dart';
@@ -13,6 +14,7 @@ import 'repositories/account_repository.dart';
 import 'repositories/alert_repository.dart';
 import 'repositories/backtest_repository.dart';
 import 'repositories/favourites_repository.dart';
+import 'repositories/home_widget_repository.dart';
 import 'repositories/journal_repository.dart';
 import 'repositories/lock_repository.dart';
 import 'repositories/profile_repository.dart';
@@ -22,19 +24,25 @@ import 'repositories/settings_repository.dart';
 import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
 import 'services/avatar_picker.dart';
+import 'services/background_scheduler.dart';
+import 'services/battery_service.dart';
 import 'services/biometric_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
 import 'services/exchange_rate_service.dart';
 import 'services/firebase_service.dart';
 import 'services/haptics_service.dart';
+import 'services/home_widget_service.dart';
 import 'services/notification_service.dart';
 import 'services/price_socket.dart';
 import 'services/shake_detector.dart';
 import 'services/share_service.dart';
+import 'services/speech_service.dart';
 import 'viewmodels/architect_view_model.dart';
 import 'viewmodels/alert_view_model.dart';
 import 'viewmodels/auth_view_model.dart';
+import 'viewmodels/battery_view_model.dart';
+import 'viewmodels/home_widget_view_model.dart';
 import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
 import 'viewmodels/optimiser_view_model.dart';
@@ -98,6 +106,10 @@ Future<void> main() async {
       journalRepository: JournalRepository(database),
       progressRepository: ProgressRepository(database, cloud: account),
       exchangeRates: ExchangeRateService(),
+      homeWidgetRepository: HomeWidgetRepository(HomeWidgetService()),
+      backgroundScheduler: BackgroundScheduler(backgroundDispatcher),
+      batteryService: BatteryService(),
+      speechService: SpeechService(),
     ),
   );
 }
@@ -127,6 +139,10 @@ class DreamfloorApp extends StatelessWidget {
     this.exchangeRates,
     this.backtestRunner,
     this.optimiserRunner,
+    this.homeWidgetRepository,
+    this.backgroundScheduler,
+    this.batteryService,
+    this.speechService,
   });
 
   // Passed in so tests can use fake ones instead of the internet.
@@ -151,6 +167,11 @@ class DreamfloorApp extends StatelessWidget {
   final ExchangeRateService? exchangeRates;
   final BacktestRunner? backtestRunner; // null means use an isolate
   final OptimiserRunner? optimiserRunner; // the same
+  // Phone features that are left out (null) in most tests.
+  final HomeWidgetRepository? homeWidgetRepository;
+  final BackgroundScheduler? backgroundScheduler;
+  final BatteryService? batteryService;
+  final SpeechService? speechService;
 
   /// Keeps the live stream following every coin the user cares about, not
   /// only the five default ones.
@@ -174,6 +195,18 @@ class DreamfloorApp extends StatelessWidget {
     return live;
   }
 
+  /// Redraws prices less often while the battery is low.
+  LivePriceViewModel _savingBattery(
+    BuildContext context,
+    LivePriceViewModel live,
+  ) {
+    final battery = context.read<BatteryViewModel>();
+    void apply() => live.slowUpdates = battery.isSaving;
+    battery.addListener(apply);
+    apply();
+    return live;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Providers sit above MaterialApp so every screen can reach them.
@@ -183,6 +216,10 @@ class DreamfloorApp extends StatelessWidget {
         Provider<ShakeDetector>.value(value: shakeDetector),
         Provider<ShareService>.value(value: shareService),
         Provider<BacktestRepository>.value(value: backtestRepository),
+        Provider<SpeechService?>.value(value: speechService),
+        ChangeNotifierProvider(
+          create: (context) => BatteryViewModel(batteryService),
+        ),
         ChangeNotifierProvider(
           create: (context) => ProgressViewModel(progressRepository)..load(),
         ),
@@ -249,59 +286,76 @@ class DreamfloorApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => _trackingCoins(
+          create: (context) => _savingBattery(
             context,
-            LivePriceViewModel(
-              priceSocket,
-              marketRepository,
-              connectivityService,
-              onPrices: (prices) async {
-                final settings = context.read<SettingsViewModel>();
-                final auth = context.read<AuthViewModel>();
-                final alerts = context.read<AlertViewModel>();
-                final trading = context.read<TradingViewModel>();
-                final progress = context.read<ProgressViewModel>();
-                // Nobody's notifications may appear on the login screen.
-                if (auth.isSignedIn) {
-                  alerts.checkPrices(prices, notify: settings.priceAlerts).then(
-                    (fired) {
-                      if (fired && settings.priceAlerts) {
-                        HapticsService.alertFired();
-                      }
-                    },
-                  );
-                }
-                final sold = await trading.checkTargets(prices);
-                if (auth.isSignedIn && sold.isNotEmpty) {
-                  HapticsService.orderFilled();
-                }
-                if (auth.isSignedIn && settings.orderFills) {
-                  for (final (:order, :kind) in sold) {
-                    alerts.notifyFill(
-                      order,
-                      title: kind == TargetKind.stopLoss
-                          ? 'Stop-loss sold'
-                          : 'Take-profit sold',
-                    );
+            _trackingCoins(
+              context,
+              LivePriceViewModel(
+                priceSocket,
+                marketRepository,
+                connectivityService,
+                onPrices: (prices) async {
+                  final settings = context.read<SettingsViewModel>();
+                  final auth = context.read<AuthViewModel>();
+                  final alerts = context.read<AlertViewModel>();
+                  final trading = context.read<TradingViewModel>();
+                  final progress = context.read<ProgressViewModel>();
+                  // Nobody's notifications may appear on the login screen.
+                  if (auth.isSignedIn) {
+                    alerts
+                        .checkPrices(prices, notify: settings.priceAlerts)
+                        .then((fired) {
+                          if (fired && settings.priceAlerts) {
+                            HapticsService.alertFired();
+                          }
+                        });
                   }
-                }
-                final filled = await trading.checkPendingOrders(prices);
-                if (auth.isSignedIn && filled.isNotEmpty) {
-                  HapticsService.orderFilled();
-                }
-                if (auth.isSignedIn && settings.orderFills) {
-                  filled.forEach(alerts.notifyFill);
-                }
-                // Waiting orders and targets are trades too (XP).
-                if (auth.isSignedIn) {
-                  for (var i = 0; i < sold.length + filled.length; i++) {
-                    await progress.record(ActivityType.trade);
+                  final sold = await trading.checkTargets(prices);
+                  if (auth.isSignedIn && sold.isNotEmpty) {
+                    HapticsService.orderFilled();
                   }
-                }
-              },
+                  if (auth.isSignedIn && settings.orderFills) {
+                    for (final (:order, :kind) in sold) {
+                      alerts.notifyFill(
+                        order,
+                        title: kind == TargetKind.stopLoss
+                            ? 'Stop-loss sold'
+                            : 'Take-profit sold',
+                      );
+                    }
+                  }
+                  final filled = await trading.checkPendingOrders(prices);
+                  if (auth.isSignedIn && filled.isNotEmpty) {
+                    HapticsService.orderFilled();
+                  }
+                  if (auth.isSignedIn && settings.orderFills) {
+                    filled.forEach(alerts.notifyFill);
+                  }
+                  // Waiting orders and targets are trades too (XP).
+                  if (auth.isSignedIn) {
+                    for (var i = 0; i < sold.length + filled.length; i++) {
+                      await progress.record(ActivityType.trade);
+                    }
+                  }
+                },
+              ),
             ),
           ),
         ),
+        // Not lazy: nothing on screen asks for it.
+        if (homeWidgetRepository != null)
+          Provider<HomeWidgetViewModel>(
+            lazy: false,
+            create: (context) => HomeWidgetViewModel(
+              homeWidgetRepository!,
+              backgroundScheduler,
+              context.read(),
+              context.read(),
+              context.read(),
+              saveSignedIn: settingsRepository.saveSignedIn,
+            ),
+            dispose: (context, viewModel) => viewModel.dispose(),
+          ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(
           create: (context) {
@@ -334,12 +388,20 @@ class DreamfloorApp extends StatelessWidget {
             // Drawn above every route, so the lock covers dialogs too.
             builder: (context, child) {
               final locked = context.watch<LockViewModel>().isLocked;
-              return Stack(
-                children: [
-                  // Screen readers must not read what is behind the lock.
-                  ExcludeSemantics(excluding: locked, child: child),
-                  if (locked) const LockScreen(),
-                ],
+              final saving = context.watch<BatteryViewModel>().isSaving;
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                // Widgets that animate check this flag.
+                data: media.copyWith(
+                  disableAnimations: media.disableAnimations || saving,
+                ),
+                child: Stack(
+                  children: [
+                    // Screen readers must not read what is behind the lock.
+                    ExcludeSemantics(excluding: locked, child: child),
+                    if (locked) const LockScreen(),
+                  ],
+                ),
               );
             },
           ),

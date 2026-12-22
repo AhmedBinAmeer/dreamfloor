@@ -24,6 +24,11 @@ class _PriceFlashState extends State<PriceFlash> {
   void didUpdateWidget(PriceFlash old) {
     super.didUpdateWidget(old);
     if (widget.price == old.price) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _timer?.cancel();
+      _color = Colors.transparent;
+      return;
+    }
     final up = widget.price > old.price;
     _color = (up ? context.colors.primary : context.colors.error).withValues(
       alpha: 0.3,

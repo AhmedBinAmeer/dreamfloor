@@ -22,6 +22,21 @@ class AlertViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Back in the app: the background task may have fired some alerts. Saving
+  /// those again also updates the cloud copy, which it could not do.
+  Future<void> reload() async {
+    final waiting = {
+      for (final a in _alerts)
+        if (a.isActive) a.id,
+    };
+    await load();
+    for (final alert in _alerts) {
+      if (!alert.isActive && waiting.contains(alert.id)) {
+        await _repository.update(alert);
+      }
+    }
+  }
+
   /// Saves a new alert. Returns false if notifications are not allowed.
   Future<bool> create({
     required String symbol,
@@ -60,6 +75,7 @@ class AlertViewModel extends ChangeNotifier {
   Future<bool> checkPrices(
     Map<String, double> prices, {
     bool notify = true,
+    bool askPermission = true, // false in the background: there is no screen
   }) async {
     var fired = false;
     for (final alert in List.of(_alerts)) {
@@ -76,7 +92,7 @@ class AlertViewModel extends ChangeNotifier {
       if (!notify) continue;
       // An alert restored from the cloud may be on a phone that was never
       // asked. Android only shows the question if it has not been answered.
-      await _notifications.requestPermission();
+      if (askPermission) await _notifications.requestPermission();
       await _notifications.show(
         alert.id!,
         'The Kick: ${coinName(alert.symbol)}',

@@ -44,6 +44,8 @@ class Fakes {
   final journal = FakeJournalRepository();
   final rates = FakeExchangeRateService();
   final progress = FakeProgressRepository();
+  final homeWidget = FakeHomeWidgetRepository();
+  final battery = FakeBatteryService();
 }
 
 /// The app with made-up prices, so tests never use the internet.
@@ -77,6 +79,8 @@ Widget app([
   journalRepository: fakes.journal,
   exchangeRates: fakes.rates,
   progressRepository: fakes.progress,
+  homeWidgetRepository: fakes.homeWidget,
+  batteryService: fakes.battery,
 );
 
 /// Starts the app and waits for the splash screen to finish.
@@ -1591,5 +1595,78 @@ void main() {
     expect(find.text('Level 1'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Scholar'), 200);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a typed voice order only fills in the form', (tester) async {
+    final fakes = Fakes();
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server, null, null, fakes));
+    await finishSplash(tester);
+
+    await tester.tap(find.byTooltip('Voice order'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('command')), 'hello');
+    await tester.tap(find.text('Fill in the order'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not understood'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('command')),
+      'buy 500 USDT of bitcoin',
+    );
+    await tester.pump();
+    expect(find.text('Buy 500 USDT of BTC'), findsOneWidget);
+    await tester.tap(find.text('Fill in the order'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Review order'), findsOneWidget);
+    final amount = tester.widget<TextFormField>(
+      find.byKey(const Key('amount')),
+    );
+    expect(amount.controller!.text, '500.00');
+    // Nothing is traded until the user confirms.
+    expect(fakes.trading.filled, isEmpty);
+    expect(fakes.trading.wallet.balance, Wallet.startingBalance);
+  });
+
+  testWidgets('the home widget follows the portfolio and the login', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    expect(fakes.settings.signedIn, isTrue);
+    expect(fakes.homeWidget.saved!.total, Wallet.startingBalance);
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Logout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.signedIn, isFalse);
+    expect(fakes.homeWidget.saved, isNull);
+  });
+
+  testWidgets('a low battery slows redraws and stops animations', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server, null, null, fakes));
+    await finishSplash(tester);
+    bool still() => MediaQuery.disableAnimationsOf(
+      tester.element(find.byType(BottomNavigationBar)),
+    );
+    expect(still(), isFalse);
+
+    fakes.battery.changes.add(true);
+    await tester.pumpAndSettle();
+    expect(still(), isTrue);
+    expect(find.textContaining('Low battery'), findsOneWidget);
+
+    fakes.battery.changes.add(false);
+    await tester.pumpAndSettle();
+    expect(still(), isFalse);
   });
 }

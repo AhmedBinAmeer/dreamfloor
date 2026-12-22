@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dreamfloor/services/battery_service.dart';
+import 'package:dreamfloor/models/portfolio_summary.dart';
+import 'package:dreamfloor/repositories/home_widget_repository.dart';
 import 'package:dreamfloor/models/progress.dart';
 import 'package:dreamfloor/repositories/progress_repository.dart';
 import 'package:dreamfloor/models/user_profile.dart';
@@ -412,9 +415,13 @@ class FakeFavouritesRepository implements FavouritesRepository {
 class FakeNotificationService implements NotificationService {
   bool allowed = true;
   final List<String> shown = [];
+  var permissionRequests = 0;
 
   @override
-  Future<bool> requestPermission() async => allowed;
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return allowed;
+  }
 
   @override
   Future<void> show(
@@ -437,6 +444,11 @@ class FakeSettingsRepository implements SettingsRepository {
   bool shakeToRefresh = true;
   @override
   bool onboardingDone = true;
+
+  @override
+  bool signedIn = false;
+  @override
+  Future<void> saveSignedIn(bool on) async => signedIn = on;
 
   @override
   bool showPkr = false;
@@ -587,4 +599,27 @@ class FakeProgressRepository implements ProgressRepository {
 
   @override
   Never noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// Remembers what the home screen widget would show.
+class FakeHomeWidgetRepository implements HomeWidgetRepository {
+  PortfolioSummary? saved; // null: cleared, or never filled
+
+  @override
+  Future<void> save(PortfolioSummary summary, DateTime now) async =>
+      saved = summary;
+
+  @override
+  Future<void> clear() async => saved = null;
+}
+
+/// The battery is low when the test says so.
+class FakeBatteryService implements BatteryService {
+  final changes = StreamController<bool>.broadcast();
+
+  @override
+  Stream<bool> get lowBattery => changes.stream;
+
+  @override
+  Future<bool> isSaveMode() async => false;
 }
