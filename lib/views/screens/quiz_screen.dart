@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/lesson.dart';
 import '../../viewmodels/progress_view_model.dart';
@@ -41,7 +42,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget build(BuildContext context) {
     final titles = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Quiz')),
+      appBar: AppBar(title: Text(context.tr('Quiz'))),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -52,11 +53,11 @@ class _QuizScreenState extends State<QuizScreen> {
             FilledButton(
               // Disabled until every question has an answer.
               onPressed: _answers.length == _questions.length ? _submit : null,
-              child: const Text('Check my answers'),
+              child: Text(context.tr('Check my answers')),
             )
           else ...[
             Text(
-              'You got $_score of ${_questions.length}.',
+              context.tr('You got {0} of {1}.', [_score, _questions.length]),
               textAlign: TextAlign.center,
               style: titles.titleLarge,
             ),
@@ -66,7 +67,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 _answers.clear();
                 _submitted = false;
               }),
-              child: const Text('Try again'),
+              child: Text(context.tr('Try again')),
             ),
           ],
         ],
@@ -116,14 +117,14 @@ class _QuizScreenState extends State<QuizScreen> {
       return Icon(
         Icons.check,
         color: context.colors.primary,
-        semanticLabel: 'Right answer',
+        semanticLabel: context.tr('Right answer'),
       );
     }
     if (option != _answers[index]) return null;
     return Icon(
       Icons.close,
       color: context.colors.error,
-      semanticLabel: 'Wrong answer',
+      semanticLabel: context.tr('Wrong answer'),
     );
   }
 }

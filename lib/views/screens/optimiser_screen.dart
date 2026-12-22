@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/strategy_config.dart';
 import '../../viewmodels/architect_view_model.dart';
@@ -20,19 +21,20 @@ class OptimiserScreen extends StatelessWidget {
     final best = viewModel.best;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Optimiser')),
+      appBar: AppBar(title: Text(context.tr('Optimiser'))),
       body: SafeArea(
         child: viewModel.error != null
             ? Center(child: Text(viewModel.error!))
             : best == null
-            ? _progress(viewModel)
+            ? _progress(context, viewModel)
             : ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
                   Text(
-                    'Best of ${viewModel.total} combinations for '
-                    '${strategy.name}. They fit the past, which does not mean '
-                    'they will work next time.',
+                    context.tr(
+                      'Best of {0} combinations for {1}. They fit the past, which does not mean they will work next time.',
+                      [viewModel.total, strategy.name],
+                    ),
                     style: TextStyle(color: context.colors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 8),
@@ -49,13 +51,15 @@ class OptimiserScreen extends StatelessWidget {
                           ),
                         ),
                         subtitle: Text(
-                          '${_settings(best[i].params)}\n'
-                          'Drawdown ${best[i].run.maxDrawdown.toStringAsFixed(1)}%, '
-                          '${best[i].run.trades.length} trades',
+                          context.tr('{0}\nDrawdown {1}%, {2} trades', [
+                            _settings(best[i].params),
+                            best[i].run.maxDrawdown.toStringAsFixed(1),
+                            best[i].run.trades.length,
+                          ]),
                         ),
                         isThreeLine: true,
                         trailing: IconButton(
-                          tooltip: 'Save as a new strategy',
+                          tooltip: context.tr('Save as a new strategy'),
                           icon: const Icon(Icons.save_alt),
                           onPressed: () => _save(context, best[i].params),
                         ),
@@ -70,7 +74,7 @@ class OptimiserScreen extends StatelessWidget {
   String _settings(Map<String, num> params) =>
       describeStrategy(_copy(params, strategy.name));
 
-  Widget _progress(OptimiserViewModel viewModel) {
+  Widget _progress(BuildContext context, OptimiserViewModel viewModel) {
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -83,7 +87,9 @@ class OptimiserScreen extends StatelessWidget {
                 : viewModel.done / viewModel.total,
           ),
           const SizedBox(height: 12),
-          Text('Tested ${viewModel.done} of ${viewModel.total}'),
+          Text(
+            context.tr('Tested {0} of {1}', [viewModel.done, viewModel.total]),
+          ),
         ],
       ),
     );
@@ -103,8 +109,9 @@ class OptimiserScreen extends StatelessWidget {
         ? strategy.name.substring(0, 18)
         : strategy.name;
     final copy = _copy(params, '$base (optimised)');
+    final saved = context.tr('Saved "{0}"', [copy.name]);
     // A new strategy: the original is never overwritten.
     await context.read<ArchitectViewModel>().save(copy);
-    messenger.showSnackBar(SnackBar(content: Text('Saved "${copy.name}"')));
+    messenger.showSnackBar(SnackBar(content: Text(saved)));
   }
 }

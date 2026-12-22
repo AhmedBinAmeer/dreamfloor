@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../engine/strategy_code.dart';
@@ -23,11 +24,13 @@ class ArchitectScreen extends StatelessWidget {
       children: [
         Expanded(
           child: strategies.isEmpty
-              ? const Center(
+              ? Center(
                   child: SingleChildScrollView(
                     child: EmptyState(
                       icon: Icons.architecture,
-                      message: 'No strategies yet. Design your first one.',
+                      message: context.tr(
+                        'No strategies yet. Design your first one.',
+                      ),
                     ),
                   ),
                 )
@@ -50,12 +53,12 @@ class ArchitectScreen extends StatelessWidget {
                 onPressed: () =>
                     Navigator.pushNamed(context, AppRoutes.strategy),
                 icon: const Icon(Icons.add),
-                label: const Text('New strategy'),
+                label: Text(context.tr('New strategy')),
               ),
               OutlinedButton.icon(
                 onPressed: () => _scan(context),
                 icon: const Icon(Icons.qr_code_scanner),
-                label: const Text('Scan QR'),
+                label: Text(context.tr('Scan QR')),
               ),
             ],
           ),
@@ -81,12 +84,12 @@ class ArchitectScreen extends StatelessWidget {
           children: [
             IconButton(
               icon: const Icon(Icons.qr_code),
-              tooltip: 'Share as QR code',
+              tooltip: context.tr('Share as QR code'),
               onPressed: () => showStrategyQr(context, strategy),
             ),
             IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: 'Delete',
+              tooltip: context.tr('Delete'),
               onPressed: () => _confirmDelete(context, strategy),
             ),
           ],
@@ -119,23 +122,25 @@ class ArchitectScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Save this strategy?'),
+        title: Text(context.tr('Save this strategy?')),
         content: Text('${strategy.name}\n${describeStrategy(strategy)}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
+            child: Text(context.tr('Save')),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
+    if (!context.mounted) return;
+    final saved = context.tr('"{0}" saved', [strategy.name]);
     await viewModel.save(strategy);
-    messenger.showSnackBar(SnackBar(content: Text('"${strategy.name}" saved')));
+    messenger.showSnackBar(SnackBar(content: Text(saved)));
   }
 
   Future<void> _confirmDelete(
@@ -146,16 +151,16 @@ class ArchitectScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete strategy?'),
-        content: Text('"${strategy.name}" will be removed.'),
+        title: Text(context.tr('Delete strategy?')),
+        content: Text(context.tr('"{0}" will be removed.', [strategy.name])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(context.tr('Delete')),
           ),
         ],
       ),

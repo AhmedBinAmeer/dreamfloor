@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/settings_view_model.dart';
@@ -64,8 +65,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           children: [
             Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(onPressed: _finish, child: const Text('Skip')),
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: _finish,
+                child: Text(context.tr('Skip')),
+              ),
             ),
             Expanded(
               // PageView gives the swipe gesture.
@@ -106,7 +110,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           duration: const Duration(milliseconds: 300),
                           curve: Curves.easeOut,
                         ),
-                  child: Text(isLast ? 'Get started' : 'Next'),
+                  child: Text(
+                    isLast ? context.tr('Get started') : context.tr('Next'),
+                  ),
                 ),
               ),
             ),
@@ -130,9 +136,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           children: [
             Icon(icon, size: 96, color: context.colors.primary),
             const SizedBox(height: 24),
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              context.tr(title),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
-            Text(text, textAlign: TextAlign.center),
+            Text(context.tr(text), textAlign: TextAlign.center),
           ],
         ),
       ),

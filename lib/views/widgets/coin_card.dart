@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/ticker.dart';
 import 'animated_number.dart';
@@ -55,12 +56,12 @@ class CoinCard extends StatelessWidget {
               ),
               if (isFavourite)
                 Padding(
-                  padding: EdgeInsets.only(left: 6),
+                  padding: EdgeInsetsDirectional.only(start: 6),
                   child: Icon(
                     Icons.star,
                     size: 18,
                     color: context.colors.secondary,
-                    semanticLabel: 'Favourite',
+                    semanticLabel: context.tr('Favourite'),
                   ),
                 ),
             ],
@@ -92,7 +93,7 @@ class CoinCard extends StatelessWidget {
           // the phone uses a large font size.
           trailing: FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -109,7 +110,7 @@ class CoinCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  formatPercent(ticker.changePercent),
+                  context.ltr(formatPercent(ticker.changePercent)),
                   style: TextStyle(color: changeColor),
                 ),
               ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/leaderboard_entry.dart';
 import '../../viewmodels/leaderboard_view_model.dart';
@@ -28,16 +29,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget build(BuildContext context) {
     final viewModel = context.watch<LeaderboardViewModel>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Leaderboard')),
+      appBar: AppBar(title: Text(context.tr('Leaderboard'))),
       body: RefreshIndicator(
         onRefresh: viewModel.refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(12),
           children: [
-            const Text(
-              'Return this week on virtual money. A new week starts every '
-              'Monday (UTC).',
+            Text(
+              context.tr(
+                'Return this week on virtual money. A new week starts every Monday (UTC).',
+              ),
             ),
             const SizedBox(height: 8),
             if (viewModel.isBusy) const LinearProgressIndicator(),
@@ -47,23 +49,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 style: TextStyle(color: context.colors.error),
               ),
             if (!viewModel.isJoined) ...[
-              const Text(
-                'Joining shows your username and weekly percentage to other '
-                'users. Your email and balance are never shown.',
+              Text(
+                context.tr(
+                  'Joining shows your username and weekly percentage to other users. Your email and balance are never shown.',
+                ),
               ),
               const SizedBox(height: 8),
               FilledButton(
                 onPressed: viewModel.isBusy ? null : viewModel.join,
-                child: const Text('Join the leaderboard'),
+                child: Text(context.tr('Join the leaderboard')),
               ),
             ],
             // Not after an error: then the list was never read.
             if (viewModel.entries.isEmpty &&
                 !viewModel.isBusy &&
                 viewModel.error == null)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.leaderboard_outlined,
-                message: 'Nobody is on this week\'s list yet.',
+                message: context.tr("Nobody is on this week's list yet."),
               ),
             for (var i = 0; i < viewModel.entries.length; i++)
               _row(context, i + 1, viewModel.entries[i], viewModel.uid),
@@ -85,9 +88,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       color: mine ? context.colors.surfaceContainerHigh : null,
       child: ListTile(
         leading: CircleAvatar(child: Text('$rank')),
-        title: Text(mine ? '${entry.username} (you)' : entry.username),
+        title: Text(
+          mine ? context.tr('{0} (you)', [entry.username]) : entry.username,
+        ),
         trailing: Text(
-          formatPercent(entry.returnPercent),
+          context.ltr(formatPercent(entry.returnPercent)),
           style: TextStyle(
             fontWeight: FontWeight.w600,
             color: up ? context.colors.primary : context.colors.error,

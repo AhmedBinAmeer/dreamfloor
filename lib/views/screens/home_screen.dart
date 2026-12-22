@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/voice_order_sheet.dart';
@@ -37,11 +38,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_selectedIndex]),
+        title: Text(context.tr(_titles[_selectedIndex])),
         actions: [
           if (_selectedIndex == 0)
             IconButton(
-              tooltip: 'Voice order',
+              tooltip: context.tr('Voice order'),
               icon: const Icon(Icons.mic),
               onPressed: () => showModalBottomSheet<void>(
                 context: context,
@@ -52,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           if (_selectedIndex == 0)
             IconButton(
-              tooltip: 'Search coins',
+              tooltip: context.tr('Search coins'),
               icon: const Icon(Icons.search),
               onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
             ),
@@ -66,22 +67,22 @@ class _HomeScreenState extends State<HomeScreen> {
         currentIndex: _selectedIndex,
         // setState rebuilds the screen with the newly selected tab.
         onTap: (index) => setState(() => _selectedIndex = index),
-        items: const [
+        items: [
           BottomNavigationBarItem(
             icon: Icon(Icons.candlestick_chart),
-            label: 'The Dream',
+            label: context.tr('The Dream'),
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.layers),
-            label: 'Deeper Level',
+            label: context.tr('Deeper Level'),
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.architecture),
-            label: 'The Architect',
+            label: context.tr('The Architect'),
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.pie_chart),
-            label: 'Reality Check',
+            label: context.tr('Reality Check'),
           ),
         ],
       ),

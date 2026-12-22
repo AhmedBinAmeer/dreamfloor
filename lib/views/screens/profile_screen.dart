@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../models/trading_stats.dart';
 import '../../viewmodels/leaderboard_view_model.dart';
 import '../../viewmodels/architect_view_model.dart';
@@ -15,11 +17,6 @@ import '../widgets/formatters.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June', //
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthViewModel>().user;
@@ -32,13 +29,13 @@ class ProfileScreen extends StatelessWidget {
     final since = user.createdAt;
     final avatar = profile.avatar;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(context.tr('Profile'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Center(
             child: Semantics(
-              label: 'Change profile picture',
+              label: context.tr('Change profile picture'),
               button: true,
               child: InkWell(
                 customBorder: const CircleBorder(),
@@ -56,19 +53,25 @@ class ProfileScreen extends StatelessWidget {
           if (profile.isBusy) const LinearProgressIndicator(),
           ListTile(
             title: Text(
-              profile.username.isEmpty ? 'Choose a username' : profile.username,
+              profile.username.isEmpty
+                  ? context.tr('Choose a username')
+                  : profile.username,
             ),
             subtitle: Text(
               [
                 if (user.name.isNotEmpty) user.name,
-                user.email,
+                context.ltr(user.email),
                 if (since != null)
-                  'Member since ${since.day} ${_months[since.month - 1]} '
-                      '${since.year}',
+                  context.tr('Member since {0}', [
+                    // intl writes the month in the app's language.
+                    DateFormat.yMMMMd(
+                      Localizations.localeOf(context).languageCode,
+                    ).format(since),
+                  ]),
               ].join('\n'),
             ),
             trailing: IconButton(
-              tooltip: 'Edit username',
+              tooltip: context.tr('Edit username'),
               icon: const Icon(Icons.edit),
               onPressed: () => _editUsername(context),
             ),
@@ -76,33 +79,45 @@ class ProfileScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
-                const ListTile(
-                  title: Text('Trading stats'),
-                  subtitle: Text('Trades made on this phone'),
+                ListTile(
+                  title: Text(context.tr('Trading stats')),
+                  subtitle: Text(context.tr('Trades made on this phone')),
                 ),
-                _stat('Trades', '${stats.trades}'),
-                _stat('Buys / sells', '${stats.buys} / ${stats.sells}'),
-                _stat('Volume', '${formatPrice(stats.volume)} USDT'),
-                _stat('Most traded', stats.favouriteSymbol ?? '-'),
-                _stat('Saved strategies', '$strategies'),
+                _stat(context, context.tr('Trades'), '${stats.trades}'),
+                _stat(
+                  context,
+                  context.tr('Buys / sells'),
+                  '${stats.buys} / ${stats.sells}',
+                ),
+                _stat(
+                  context,
+                  context.tr('Volume'),
+                  '${formatPrice(stats.volume)} USDT',
+                ),
+                _stat(
+                  context,
+                  context.tr('Most traded'),
+                  stats.favouriteSymbol ?? '-',
+                ),
+                _stat(context, context.tr('Saved strategies'), '$strategies'),
               ],
             ),
           ),
           SwitchListTile(
-            title: const Text('App lock'),
-            subtitle: const Text('Ask for a PIN after 30 seconds away'),
+            title: Text(context.tr('App lock')),
+            subtitle: Text(context.tr('Ask for a PIN after 30 seconds away')),
             value: lock.isEnabled,
             onChanged: (on) => on ? _setPin(context) : lock.turnOff(),
           ),
           if (lock.isEnabled) ...[
             SwitchListTile(
-              title: const Text('Unlock with fingerprint'),
+              title: Text(context.tr('Unlock with fingerprint')),
               value: lock.usesBiometrics,
               onChanged: (on) => _setBiometrics(context, on),
             ),
             ListTile(
               leading: const Icon(Icons.pin),
-              title: const Text('Change PIN'),
+              title: Text(context.tr('Change PIN')),
               onTap: () => _setPin(context),
             ),
           ],
@@ -110,7 +125,7 @@ class ProfileScreen extends StatelessWidget {
           if (user.hasPassword)
             ListTile(
               leading: const Icon(Icons.password),
-              title: const Text('Change password'),
+              title: Text(context.tr('Change password')),
               onTap: () => _changePassword(context),
             ),
           ListTile(
@@ -118,7 +133,7 @@ class ProfileScreen extends StatelessWidget {
               Icons.delete_forever,
               color: Theme.of(context).colorScheme.error,
             ),
-            title: const Text('Delete account'),
+            title: Text(context.tr('Delete account')),
             onTap: () => _deleteAccount(context, user.hasPassword),
           ),
         ],
@@ -127,24 +142,25 @@ class ProfileScreen extends StatelessWidget {
   }
 
   // A plain Row: a ListTile cannot fit a long value at large font sizes.
-  Widget _stat(String label, String value) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)), // wraps if it must
-          const SizedBox(width: 12),
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(value),
-            ),
+  Widget _stat(BuildContext context, String label, String value) =>
+      MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(child: Text(label)), // wraps if it must
+              const SizedBox(width: 12),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(context.ltr(value)),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 
   void _say(ScaffoldMessengerState messenger, String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));
@@ -159,12 +175,12 @@ class ProfileScreen extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera),
-              title: const Text('Take a photo'),
+              title: Text(context.tr('Take a photo')),
               onTap: () => Navigator.pop(context, true),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from gallery'),
+              title: Text(context.tr('Choose from gallery')),
               onTap: () => Navigator.pop(context, false),
             ),
           ],
@@ -182,14 +198,16 @@ class ProfileScreen extends StatelessWidget {
     final values = await FormDialog.show(
       context,
       FormDialog(
-        title: 'Username',
-        action: 'Save',
-        fields: [DialogField.username(profile.username)],
+        title: context.tr('Username'),
+        action: context.tr('Save'),
+        fields: [DialogField.username(context, profile.username)],
       ),
     );
     if (values == null) return;
+    if (!context.mounted) return;
+    final saved = context.tr('Username saved');
     final problem = await profile.saveUsername(values.first);
-    _say(messenger, problem ?? 'Username saved');
+    _say(messenger, problem ?? saved);
   }
 
   Future<void> _setPin(BuildContext context) async {
@@ -198,22 +216,29 @@ class ProfileScreen extends StatelessWidget {
     final values = await FormDialog.show(
       context,
       FormDialog(
-        title: 'App PIN',
-        message: 'If you forget it, you can log in with your account again.',
-        action: 'Save PIN',
-        fields: DialogField.newPin(),
+        title: context.tr('App PIN'),
+        message: context.tr(
+          'If you forget it, you can log in with your account again.',
+        ),
+        action: context.tr('Save PIN'),
+        fields: DialogField.newPin(context),
       ),
     );
     if (values == null) return;
+    if (!context.mounted) return;
+    final isOn = context.tr('App lock is on');
     await lock.setPin(values.first);
-    _say(messenger, 'App lock is on');
+    _say(messenger, isOn);
   }
 
   Future<void> _setBiometrics(BuildContext context, bool on) async {
     final lock = context.read<LockViewModel>();
     final messenger = ScaffoldMessenger.of(context);
+    final needsSetUp = context.tr(
+      'Set up a fingerprint in the phone settings first',
+    );
     if (on && !await lock.canUseBiometrics()) {
-      _say(messenger, 'Set up a fingerprint in the phone settings first');
+      _say(messenger, needsSetUp);
       return;
     }
     await lock.setBiometrics(on);
@@ -225,14 +250,16 @@ class ProfileScreen extends StatelessWidget {
     final values = await FormDialog.show(
       context,
       FormDialog(
-        title: 'Change password',
-        action: 'Change',
-        fields: DialogField.newPassword(),
+        title: context.tr('Change password'),
+        action: context.tr('Change'),
+        fields: DialogField.newPassword(context),
       ),
     );
     if (values == null) return;
+    if (!context.mounted) return;
+    final changed = context.tr('Password changed');
     final problem = await auth.changePassword(values[0], values[1]);
-    _say(messenger, problem ?? 'Password changed');
+    _say(messenger, problem ?? changed);
   }
 
   Future<void> _deleteAccount(BuildContext context, bool hasPassword) async {
@@ -248,23 +275,27 @@ class ProfileScreen extends StatelessWidget {
     final values = await FormDialog.show(
       context,
       FormDialog(
-        title: 'Delete account?',
-        message:
+        title: context.tr('Delete account?'),
+        message: [
+          context.tr(
             'Your login, cloud data and the wallet, trades, strategies and '
-            'alerts on this phone are removed. This cannot be undone.'
-            '${hasPassword ? '' : '\nGoogle will ask you to sign in again.'}',
-        action: 'Delete forever',
+            'alerts on this phone are removed. This cannot be undone.',
+          ),
+          if (!hasPassword) context.tr('Google will ask you to sign in again.'),
+        ].join('\n'),
+        action: context.tr('Delete forever'),
         fields: [
           if (hasPassword)
             DialogField(
-              'Your password',
-              (v, _) => v.isEmpty ? 'Enter your password' : null,
+              context.tr('Your password'),
+              (v, _) => v.isEmpty ? context.tr('Enter your password') : null,
               hidden: true,
             ),
         ],
       ),
     );
-    if (values == null) return;
+    if (values == null || !context.mounted) return;
+    final deleted = context.tr('Your account was deleted');
     // Or a price tick could put the line back while the account is deleted.
     leaderboard.isSuspended = true;
     final problem = await auth.deleteAccount(hasPassword ? values.first : null);
@@ -276,6 +307,6 @@ class ProfileScreen extends StatelessWidget {
     await lock.forget(uid);
     await profile.deleteAvatarFile();
     navigator.popUntil((route) => route.isFirst);
-    _say(messenger, 'Your account was deleted');
+    _say(messenger, deleted);
   }
 }

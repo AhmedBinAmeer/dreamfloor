@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../l10n/translations.dart';
 import '../../models/lesson.dart';
 import '../widgets/error_message.dart';
 
@@ -60,7 +61,9 @@ class _ArticleScreenState extends State<ArticleScreen> {
       body: _failed
           ? Center(
               child: ErrorMessage(
-                message: 'The article needs an internet connection.',
+                message: context.tr(
+                  'The article needs an internet connection.',
+                ),
                 onRetry: _retry,
               ),
             )

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/backtest_result.dart';
 import '../../services/share_service.dart';
@@ -24,10 +25,10 @@ class BacktestResultsScreen extends StatelessWidget {
       length: 4,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Results'),
+          title: Text(context.tr('Results')),
           actions: [
             IconButton(
-              tooltip: 'Export CSV',
+              tooltip: context.tr('Export CSV'),
               icon: const Icon(Icons.table_view),
               onPressed: () => context.read<ShareService>().shareFile(
                 'dreamfloor_backtest.csv',
@@ -35,7 +36,7 @@ class BacktestResultsScreen extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Share',
+              tooltip: context.tr('Share'),
               icon: const Icon(Icons.share),
               onPressed: () => context.read<ShareService>().shareText(
                 backtestSummary(result),
@@ -43,12 +44,12 @@ class BacktestResultsScreen extends StatelessWidget {
               ),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Chart'),
-              Tab(text: 'Price'),
-              Tab(text: 'Trades'),
-              Tab(text: 'Stats'),
+              Tab(text: context.tr('Chart')),
+              Tab(text: context.tr('Price')),
+              Tab(text: context.tr('Trades')),
+              Tab(text: context.tr('Stats')),
             ],
           ),
         ),
@@ -69,7 +70,7 @@ class BacktestResultsScreen extends StatelessWidget {
   Widget _trades(BuildContext context) {
     final trades = result.strategy.trades;
     if (trades.isEmpty) {
-      return const Center(child: Text('The strategy never traded.'));
+      return Center(child: Text(context.tr('The strategy never traded.')));
     }
     // Two scroll views, so the table can move down and sideways.
     return SingleChildScrollView(
@@ -77,13 +78,13 @@ class BacktestResultsScreen extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: DataTable(
           columnSpacing: 24,
-          columns: const [
+          columns: [
             DataColumn(label: Text('#'), numeric: true),
-            DataColumn(label: Text('Result'), numeric: true),
-            DataColumn(label: Text('Bought')),
-            DataColumn(label: Text('Price'), numeric: true),
-            DataColumn(label: Text('Sold')),
-            DataColumn(label: Text('Price'), numeric: true),
+            DataColumn(label: Text(context.tr('Result')), numeric: true),
+            DataColumn(label: Text(context.tr('Bought'))),
+            DataColumn(label: Text(context.tr('Price')), numeric: true),
+            DataColumn(label: Text(context.tr('Sold'))),
+            DataColumn(label: Text(context.tr('Price')), numeric: true),
           ],
           rows: [
             for (var i = 0; i < trades.length; i++)
@@ -119,52 +120,77 @@ class BacktestResultsScreen extends StatelessWidget {
     final metrics = [
       _metric(
         context,
-        'Total return',
+        context.tr('Total return'),
         formatPercent(run.totalReturn),
         _colour(context, run.totalReturn),
       ),
       _metric(
         context,
-        'Buy and hold',
+        context.tr('Buy and hold'),
         formatPercent(hold.totalReturn),
         _colour(context, hold.totalReturn),
       ),
       _metric(
         context,
-        'Vs buy and hold',
+        context.tr('Vs buy and hold'),
         formatPercent(difference),
         _colour(context, difference),
       ),
-      _metric(context, 'Final balance', formatMoney(run.equity.last), null),
       _metric(
         context,
-        'Max drawdown',
+        context.tr('Final balance'),
+        formatMoney(run.equity.last),
+        null,
+      ),
+      _metric(
+        context,
+        context.tr('Max drawdown'),
         '${run.maxDrawdown.toStringAsFixed(2)}%',
         null,
       ),
       _metric(
         context,
-        'Hold drawdown',
+        context.tr('Hold drawdown'),
         '${hold.maxDrawdown.toStringAsFixed(2)}%',
         null,
       ),
-      _metric(context, 'Win rate', '${run.winRate.toStringAsFixed(1)}%', null),
-      _metric(context, 'Trades', '${run.trades.length}', null),
-      _metric(context, 'Sharpe ratio', run.sharpe.toStringAsFixed(2), null),
       _metric(
         context,
-        'Profit factor',
-        factor == null ? 'No losses' : factor.toStringAsFixed(2),
+        context.tr('Win rate'),
+        '${run.winRate.toStringAsFixed(1)}%',
         null,
       ),
-      _metric(context, 'Average win', formatMoney(run.averageWin), null),
-      _metric(context, 'Average loss', formatMoney(run.averageLoss), null),
+      _metric(context, context.tr('Trades'), '${run.trades.length}', null),
+      _metric(
+        context,
+        context.tr('Sharpe ratio'),
+        run.sharpe.toStringAsFixed(2),
+        null,
+      ),
+      _metric(
+        context,
+        context.tr('Profit factor'),
+        factor == null ? context.tr('No losses') : factor.toStringAsFixed(2),
+        null,
+      ),
+      _metric(
+        context,
+        context.tr('Average win'),
+        formatMoney(run.averageWin),
+        null,
+      ),
+      _metric(
+        context,
+        context.tr('Average loss'),
+        formatMoney(run.averageLoss),
+        null,
+      ),
     ];
 
     return CustomScrollView(
       slivers: [
         if (result.comparisons.isNotEmpty)
-          SliverToBoxAdapter(child: _comparison()),
+          SliverToBoxAdapter(child: _comparison(context)),
         SliverPadding(
           padding: const EdgeInsets.all(8),
           sliver: SliverGrid(
@@ -180,18 +206,18 @@ class BacktestResultsScreen extends StatelessWidget {
   }
 
   /// The strategies side by side; the cards below describe the main one.
-  Widget _comparison() {
+  Widget _comparison(BuildContext context) {
     final runs = {result.name: result.strategy, ...result.comparisons};
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
         columnSpacing: 24,
-        columns: const [
-          DataColumn(label: Text('Strategy')),
-          DataColumn(label: Text('Return'), numeric: true),
-          DataColumn(label: Text('Drawdown'), numeric: true),
-          DataColumn(label: Text('Sharpe'), numeric: true),
-          DataColumn(label: Text('Trades'), numeric: true),
+        columns: [
+          DataColumn(label: Text(context.tr('Strategy'))),
+          DataColumn(label: Text(context.tr('Return')), numeric: true),
+          DataColumn(label: Text(context.tr('Drawdown')), numeric: true),
+          DataColumn(label: Text(context.tr('Sharpe')), numeric: true),
+          DataColumn(label: Text(context.tr('Trades')), numeric: true),
         ],
         rows: [
           for (final entry in runs.entries)
@@ -236,7 +262,7 @@ class BacktestResultsScreen extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              value,
+              context.ltr(value),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,

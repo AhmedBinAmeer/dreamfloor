@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/auth_view_model.dart';
@@ -20,24 +21,52 @@ class AppDrawer extends StatelessWidget {
         children: [
           const DrawerHeader(
             decoration: BoxDecoration(color: AppColors.dreamPurple),
-            child: Align(alignment: Alignment.bottomLeft, child: _Wordmark()),
+            child: Align(
+              alignment: AlignmentDirectional.bottomStart,
+              child: _Wordmark(),
+            ),
           ),
-          _item(context, Icons.person, 'Profile', AppRoutes.profile),
-          _item(context, Icons.school, 'Totem', AppRoutes.totem),
-          _item(context, Icons.emoji_events, 'Progress', AppRoutes.progress),
-          _item(context, Icons.history, 'Replay mode', AppRoutes.replay),
+          _item(
+            context,
+            Icons.person,
+            context.tr('Profile'),
+            AppRoutes.profile,
+          ),
+          _item(context, Icons.school, context.tr('Totem'), AppRoutes.totem),
+          _item(
+            context,
+            Icons.emoji_events,
+            context.tr('Progress'),
+            AppRoutes.progress,
+          ),
+          _item(
+            context,
+            Icons.history,
+            context.tr('Replay mode'),
+            AppRoutes.replay,
+          ),
           _item(
             context,
             Icons.leaderboard,
-            'Leaderboard',
+            context.tr('Leaderboard'),
             AppRoutes.leaderboard,
           ),
-          _item(context, Icons.notifications, 'The Kick', AppRoutes.kick),
-          _item(context, Icons.settings, 'Settings', AppRoutes.settings),
+          _item(
+            context,
+            Icons.notifications,
+            context.tr('The Kick'),
+            AppRoutes.kick,
+          ),
+          _item(
+            context,
+            Icons.settings,
+            context.tr('Settings'),
+            AppRoutes.settings,
+          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout),
-            title: const Text('Logout'),
+            title: Text(context.tr('Logout')),
             onTap: () {
               // Read these first: closing the drawer removes its context.
               final navigator = Navigator.of(context);

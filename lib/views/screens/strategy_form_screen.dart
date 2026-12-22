@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/strategy_config.dart';
 import '../../strategies/strategy_factory.dart';
@@ -53,7 +54,9 @@ class _StrategyFormScreenState extends State<StrategyFormScreen> {
     );
     if (!mounted) return;
     navigator.pop();
-    messenger.showSnackBar(const SnackBar(content: Text('Strategy saved')));
+    messenger.showSnackBar(
+      SnackBar(content: Text(context.tr('Strategy saved'))),
+    );
   }
 
   @override
@@ -61,7 +64,11 @@ class _StrategyFormScreenState extends State<StrategyFormScreen> {
     final isNew = widget.existing == null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(isNew ? 'New strategy' : 'Edit strategy')),
+      appBar: AppBar(
+        title: Text(
+          isNew ? context.tr('New strategy') : context.tr('Edit strategy'),
+        ),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -70,14 +77,16 @@ class _StrategyFormScreenState extends State<StrategyFormScreen> {
             TextFormField(
               controller: _nameController,
               maxLength: 30,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: InputDecoration(labelText: context.tr('Name')),
               validator: (text) => (text ?? '').trim().isEmpty
-                  ? 'Give your strategy a name'
+                  ? context.tr('Give your strategy a name')
                   : null,
             ),
             DropdownButtonFormField<String>(
               initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Strategy type'),
+              decoration: InputDecoration(
+                labelText: context.tr('Strategy type'),
+              ),
               items: [
                 for (final entry in StrategyFactory.types.entries)
                   DropdownMenuItem(value: entry.key, child: Text(entry.value)),
@@ -90,7 +99,7 @@ class _StrategyFormScreenState extends State<StrategyFormScreen> {
             ),
             const SizedBox(height: 16),
             if (_type == 'buyAndHold')
-              const Text('Buys on the first day and holds. No settings.'),
+              Text(context.tr('Buys on the first day and holds. No settings.')),
             for (final spec in StrategyFactory.parametersOf(_type)) ...[
               Text('${spec.label}: ${_params[spec.key]}'),
               Slider(
@@ -113,7 +122,7 @@ class _StrategyFormScreenState extends State<StrategyFormScreen> {
             if (_problem != null)
               Text(_problem!, style: TextStyle(color: context.colors.error)),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _save, child: const Text('Save')),
+            FilledButton(onPressed: _save, child: Text(context.tr('Save'))),
           ],
         ),
       ),

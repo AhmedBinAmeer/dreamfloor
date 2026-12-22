@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 
 /// The layout and fields shared by the Login and Register screens.
@@ -102,9 +103,10 @@ class EmailField extends StatelessWidget {
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.next,
       autocorrect: false,
-      decoration: const InputDecoration(labelText: 'Email'),
-      validator: (value) =>
-          _format.hasMatch((value ?? '').trim()) ? null : 'Enter a valid email',
+      decoration: InputDecoration(labelText: context.tr('Email')),
+      validator: (value) => _format.hasMatch((value ?? '').trim())
+          ? null
+          : context.tr('Enter a valid email'),
     );
   }
 }
@@ -115,7 +117,7 @@ class PasswordField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.validator,
-    this.label = 'Password',
+    this.label = 'Password', // English, translated when shown
     this.onSubmitted, // null means "move to the next box"
   });
 
@@ -125,8 +127,8 @@ class PasswordField extends StatefulWidget {
   final VoidCallback? onSubmitted;
 
   /// Firebase needs at least six characters.
-  static String? checkLength(String? value) =>
-      (value ?? '').length < 6 ? 'At least 6 characters' : null;
+  static String? checkLength(BuildContext context, String? value) =>
+      (value ?? '').length < 6 ? context.tr('At least 6 characters') : null;
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();
@@ -145,9 +147,11 @@ class _PasswordFieldState extends State<PasswordField> {
           : TextInputAction.done,
       onFieldSubmitted: (_) => widget.onSubmitted?.call(),
       decoration: InputDecoration(
-        labelText: widget.label,
+        labelText: context.tr(widget.label),
         suffixIcon: IconButton(
-          tooltip: _hidden ? 'Show password' : 'Hide password',
+          tooltip: _hidden
+              ? context.tr('Show password')
+              : context.tr('Hide password'),
           icon: Icon(_hidden ? Icons.visibility : Icons.visibility_off),
           onPressed: () => setState(() => _hidden = !_hidden),
         ),
@@ -168,7 +172,7 @@ class GoogleButton extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: onPressed,
       icon: const Icon(Icons.account_circle),
-      label: const Text('Continue with Google'),
+      label: Text(context.tr('Continue with Google')),
     );
   }
 }

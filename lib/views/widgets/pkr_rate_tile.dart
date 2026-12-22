@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../viewmodels/settings_view_model.dart';
 
 /// The rupee rate in Settings: download it, or type your own.
@@ -9,14 +10,10 @@ class PkrRateTile extends StatelessWidget {
 
   Future<void> _refresh(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final updated = context.tr('Rate updated');
+    final failed = context.tr('Could not get the rate. Type it instead.');
     final ok = await context.read<SettingsViewModel>().refreshPkrRate();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          ok ? 'Rate updated' : 'Could not get the rate. Type it instead.',
-        ),
-      ),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(ok ? updated : failed)));
   }
 
   Future<void> _edit(BuildContext context) async {
@@ -33,19 +30,22 @@ class PkrRateTile extends StatelessWidget {
     final rate = context.watch<SettingsViewModel>().pkrRate;
     return ListTile(
       title: Text(
-        rate > 0 ? '1 USDT = ${rate.toStringAsFixed(2)} PKR' : 'No rate yet',
+        rate > 0
+            // An equation reads left to right in Urdu too.
+            ? context.ltr('1 USDT = ${rate.toStringAsFixed(2)} PKR')
+            : context.tr('No rate yet'),
       ),
-      subtitle: const Text('Downloaded rates: Exchange Rate API'),
+      subtitle: Text(context.tr('Downloaded rates: Exchange Rate API')),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            tooltip: 'Download the latest rate',
+            tooltip: context.tr('Download the latest rate'),
             icon: const Icon(Icons.refresh),
             onPressed: () => _refresh(context),
           ),
           IconButton(
-            tooltip: 'Type a rate',
+            tooltip: context.tr('Type a rate'),
             icon: const Icon(Icons.edit),
             onPressed: () => _edit(context),
           ),
@@ -79,7 +79,7 @@ class _RateDialogState extends State<_RateDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Rupees per USDT'),
+      title: Text(context.tr('Rupees per USDT')),
       content: Form(
         key: _formKey,
         child: TextFormField(
@@ -90,7 +90,7 @@ class _RateDialogState extends State<_RateDialog> {
           validator: (text) {
             final rate = double.tryParse((text ?? '').trim());
             return rate == null || !rate.isFinite || rate <= 0
-                ? 'Enter a number above zero'
+                ? context.tr('Enter a number above zero')
                 : null;
           },
         ),
@@ -98,14 +98,14 @@ class _RateDialogState extends State<_RateDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
             Navigator.pop(context, double.parse(_rate.text.trim()));
           },
-          child: const Text('Save'),
+          child: Text(context.tr('Save')),
         ),
       ],
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/progress.dart';
 import '../../repositories/market_repository.dart';
@@ -73,13 +74,13 @@ class _ReplayScreenState extends State<ReplayScreen>
       appBar: AppBar(
         title: Text(
           viewModel.hasStarted
-              ? 'Replay ${coinName(viewModel.symbol)}'
-              : 'Replay mode',
+              ? context.tr('Replay {0}', [coinName(viewModel.symbol)])
+              : context.tr('Replay mode'),
         ),
         actions: [
           if (viewModel.hasStarted)
             IconButton(
-              tooltip: 'Choose another date',
+              tooltip: context.tr('Choose another date'),
               icon: const Icon(Icons.restart_alt),
               onPressed: viewModel.stop,
             ),
@@ -93,14 +94,15 @@ class _ReplayScreenState extends State<ReplayScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Pick a day in the past. The candles after it appear one by one, and '
-          'you trade with a separate replay wallet of 10,000 USDT.',
+        Text(
+          context.tr(
+            'Pick a day in the past. The candles after it appear one by one, and you trade with a separate replay wallet of 10,000 USDT.',
+          ),
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
           initialValue: _symbol,
-          decoration: const InputDecoration(labelText: 'Coin'),
+          decoration: InputDecoration(labelText: context.tr('Coin')),
           items: [
             for (final s in MarketRepository.watchlist)
               DropdownMenuItem(value: s, child: Text(coinName(s))),
@@ -109,7 +111,7 @@ class _ReplayScreenState extends State<ReplayScreen>
         ),
         DropdownButtonFormField<String>(
           initialValue: _interval,
-          decoration: const InputDecoration(labelText: 'Timeframe'),
+          decoration: InputDecoration(labelText: context.tr('Timeframe')),
           items: [
             for (final i in PriceDetailViewModel.intervals.keys)
               DropdownMenuItem(value: i, child: Text(i)),
@@ -119,7 +121,7 @@ class _ReplayScreenState extends State<ReplayScreen>
         const SizedBox(height: 12),
         OutlinedButton(
           onPressed: _pickDate,
-          child: Text('Start on ${formatDate(_date)}'),
+          child: Text(context.tr('Start on {0}', [formatDate(_date)])),
         ),
         const SizedBox(height: 16),
         if (viewModel.error != null)
@@ -129,7 +131,7 @@ class _ReplayScreenState extends State<ReplayScreen>
           onPressed: viewModel.isLoading
               ? null
               : () => viewModel.start(_symbol, _interval, _date),
-          child: const Text('Start replay'),
+          child: Text(context.tr('Start replay')),
         ),
       ],
     );
@@ -143,15 +145,19 @@ class _ReplayScreenState extends State<ReplayScreen>
       padding: const EdgeInsets.all(12),
       children: [
         Text(
-          '${formatDate(now)} ${now.hour.toString().padLeft(2, '0')}:00   '
-          '${formatPrice(viewModel.price)} USDT',
+          context.ltr(
+            '${formatDate(now)} ${now.hour.toString().padLeft(2, '0')}:00   '
+            '${formatPrice(viewModel.price)} USDT',
+          ),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         SizedBox(height: 260, child: PriceChart(candles: viewModel.shown)),
         Row(
           children: [
             IconButton.filled(
-              tooltip: viewModel.isPlaying ? 'Pause' : 'Play',
+              tooltip: viewModel.isPlaying
+                  ? context.tr('Pause')
+                  : context.tr('Play'),
               icon: Icon(viewModel.isPlaying ? Icons.pause : Icons.play_arrow),
               onPressed: viewModel.isFinished
                   ? null
@@ -160,7 +166,7 @@ class _ReplayScreenState extends State<ReplayScreen>
                   : viewModel.play,
             ),
             IconButton(
-              tooltip: 'Next candle',
+              tooltip: context.tr('Next candle'),
               icon: const Icon(Icons.skip_next),
               onPressed: viewModel.isFinished ? null : viewModel.step,
             ),
@@ -182,18 +188,23 @@ class _ReplayScreenState extends State<ReplayScreen>
         ),
         Text(
           viewModel.isFinished
-              ? 'Replay finished.'
-              : '${viewModel.remaining} candles to go',
+              ? context.tr('Replay finished.')
+              : context.tr('{0} candles to go', [viewModel.remaining]),
         ),
         Card(
           child: ListTile(
-            title: Text('Value ${formatMoney(viewModel.value)} USDT'),
+            title: Text(
+              context.tr('Value {0} USDT', [formatMoney(viewModel.value)]),
+            ),
             subtitle: Text(
-              'Cash ${formatMoney(viewModel.balance)} USDT\n'
-              'Holding ${formatQuantity(viewModel.holding)} $coin',
+              context.tr('Cash {0} USDT\nHolding {1} {2}', [
+                formatMoney(viewModel.balance),
+                formatQuantity(viewModel.holding),
+                coin,
+              ]),
             ),
             trailing: Text(
-              '${profit >= 0 ? '+' : ''}${formatMoney(profit)}',
+              context.ltr('${profit >= 0 ? '+' : ''}${formatMoney(profit)}'),
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 color: profit >= 0
@@ -209,7 +220,8 @@ class _ReplayScreenState extends State<ReplayScreen>
           max: 1,
           divisions: 3,
           label: '${(_part * 100).round()}%',
-          semanticFormatterCallback: (v) => '${(v * 100).round()} percent',
+          semanticFormatterCallback: (v) =>
+              context.tr('{0} percent', [(v * 100).round()]),
           onChanged: (v) => setState(() => _part = v),
         ),
         Row(
@@ -217,7 +229,7 @@ class _ReplayScreenState extends State<ReplayScreen>
             Expanded(
               child: FilledButton(
                 onPressed: () => _trade(() => viewModel.buy(_part)),
-                child: Text('Buy ${(_part * 100).round()}%'),
+                child: Text(context.tr('Buy {0}%', [(_part * 100).round()])),
               ),
             ),
             const SizedBox(width: 12),
@@ -230,7 +242,7 @@ class _ReplayScreenState extends State<ReplayScreen>
                 onPressed: viewModel.holding > 0
                     ? () => _trade(() => viewModel.sell(_part))
                     : null,
-                child: Text('Sell ${(_part * 100).round()}%'),
+                child: Text(context.tr('Sell {0}%', [(_part * 100).round()])),
               ),
             ),
           ],
@@ -239,7 +251,7 @@ class _ReplayScreenState extends State<ReplayScreen>
           Text(viewModel.error!, style: TextStyle(color: context.colors.error)),
         const SizedBox(height: 8),
         Text(
-          'Virtual money only. Not financial advice.',
+          context.tr('Virtual money only. Not financial advice.'),
           textAlign: TextAlign.center,
           style: TextStyle(
             color: context.colors.onSurfaceVariant,

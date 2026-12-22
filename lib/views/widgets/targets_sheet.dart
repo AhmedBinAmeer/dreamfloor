@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/order_rejected.dart';
 import '../../models/position.dart';
@@ -45,7 +46,9 @@ class _TargetsSheetState extends State<TargetsSheet> {
         ?.price;
     if (price == null ||
         !context.read<LivePriceViewModel>().isRecent(widget.position.symbol)) {
-      setState(() => _error = 'No recent price. Check your connection.');
+      setState(
+        () => _error = context.tr('No recent price. Check your connection.'),
+      );
       return;
     }
     // An empty box removes that target; text that is not a number is refused
@@ -67,7 +70,9 @@ class _TargetsSheetState extends State<TargetsSheet> {
       );
       if (!mounted) return;
       navigator.pop();
-      messenger.showSnackBar(const SnackBar(content: Text('Targets saved')));
+      messenger.showSnackBar(
+        SnackBar(content: Text(context.tr('Targets saved'))),
+      );
     } on OrderRejected catch (e) {
       if (!mounted) return;
       setState(() {
@@ -104,17 +109,18 @@ class _TargetsSheetState extends State<TargetsSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Protect your ${coinName(symbol)}',
+            context.tr('Protect your {0}', [coinName(symbol)]),
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          if (price != null) Text('Now ${formatPrice(price)} USDT'),
-          _field('stop', 'Stop-loss: sell if it falls to', _stop),
-          _field('take', 'Take-profit: sell if it rises to', _take),
+          if (price != null)
+            Text(context.tr('Now {0} USDT', [formatPrice(price)])),
+          _field('stop', context.tr('Stop-loss: sell if it falls to'), _stop),
+          _field('take', context.tr('Take-profit: sell if it rises to'), _take),
           const SizedBox(height: 8),
           Text(
-            'Everything you hold is sold at the market price. Targets are '
-            'watched only while Dreamfloor is open. Leave a box empty for '
-            'no target.',
+            context.tr(
+              'Everything you hold is sold at the market price. Targets are watched only while Dreamfloor is open. Leave a box empty for no target.',
+            ),
             style: TextStyle(
               color: context.colors.onSurfaceVariant,
               fontSize: 12,
@@ -125,7 +131,7 @@ class _TargetsSheetState extends State<TargetsSheet> {
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _isBusy ? null : _save,
-            child: const Text('Save targets'),
+            child: Text(context.tr('Save targets')),
           ),
         ],
       ),

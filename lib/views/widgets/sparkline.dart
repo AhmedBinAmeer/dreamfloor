@@ -1,3 +1,5 @@
+import '../../l10n/translations.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -15,13 +17,17 @@ class Sparkline extends StatelessWidget {
     if (values.length < 2) return SizedBox(height: height);
     final isUp = values.last >= values.first;
     // A screen reader cannot see the line, so say what it shows.
-    return Semantics(
-      label: '24 hour trend ${isUp ? 'up' : 'down'}',
-      child: CustomPaint(
-        size: Size(double.infinity, height),
-        painter: _LinePainter(
-          values,
-          isUp ? context.colors.primary : context.colors.error,
+    return Directionality(
+      // Time runs left to right on a chart, in Urdu too.
+      textDirection: TextDirection.ltr,
+      child: Semantics(
+        label: context.tr(isUp ? '24 hour trend up' : '24 hour trend down'),
+        child: CustomPaint(
+          size: Size(double.infinity, height),
+          painter: _LinePainter(
+            values,
+            isUp ? context.colors.primary : context.colors.error,
+          ),
         ),
       ),
     );

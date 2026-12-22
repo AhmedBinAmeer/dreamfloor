@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/alert.dart';
 import '../../viewmodels/alert_view_model.dart';
@@ -20,14 +21,15 @@ class KickScreen extends StatelessWidget {
       isScrollControlled: true, // lets the sheet move above the keyboard
       builder: (context) => const AlertSheet(),
     );
-    if (allowed == null) return; // closed without saving
+    if (allowed == null || !context.mounted) return; // closed without saving
     messenger.showSnackBar(
       SnackBar(
         content: Text(
           allowed
-              ? 'Alert saved'
-              : 'Alert saved, but notifications are off. '
-                    'Allow them in the phone settings.',
+              ? context.tr('Alert saved')
+              : context.tr(
+                  'Alert saved, but notifications are off. Allow them in the phone settings.',
+                ),
         ),
       ),
     );
@@ -40,10 +42,12 @@ class KickScreen extends StatelessWidget {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('${coinName(alert.symbol)} alert deleted'),
+          content: Text(
+            context.tr('{0} alert deleted', [coinName(alert.symbol)]),
+          ),
           persist: false, // go away by itself, even with a button
           action: SnackBarAction(
-            label: 'Undo',
+            label: context.tr('Undo'),
             onPressed: () => viewModel.restore(alert),
           ),
         ),
@@ -55,24 +59,24 @@ class KickScreen extends StatelessWidget {
     final alerts = context.watch<AlertViewModel>().alerts;
     return Scaffold(
       // AppBar adds a back button automatically for a pushed route.
-      appBar: AppBar(title: const Text('The Kick')),
+      appBar: AppBar(title: Text(context.tr('The Kick'))),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
               padding: EdgeInsets.all(12),
               child: Text(
-                'Alerts are checked while Dreamfloor is open.',
+                context.tr('Alerts are checked while Dreamfloor is open.'),
                 style: TextStyle(color: context.colors.onSurfaceVariant),
               ),
             ),
             Expanded(
               child: alerts.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: SingleChildScrollView(
                         child: EmptyState(
                           icon: Icons.notifications_none,
-                          message: 'No alerts yet.',
+                          message: context.tr('No alerts yet.'),
                         ),
                       ),
                     )
@@ -90,7 +94,7 @@ class KickScreen extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => _newAlert(context),
                   icon: const Icon(Icons.add_alert),
-                  label: const Text('New alert'),
+                  label: Text(context.tr('New alert')),
                 ),
               ),
             ),
@@ -108,8 +112,10 @@ class KickScreen extends StatelessWidget {
     return Dismissible(
       key: ValueKey(alert.id), // tells Flutter which row was swiped
       onDismissed: (_) => _delete(context, alert),
-      background: const _DeleteBackground(Alignment.centerLeft),
-      secondaryBackground: const _DeleteBackground(Alignment.centerRight),
+      background: const _DeleteBackground(AlignmentDirectional.centerStart),
+      secondaryBackground: const _DeleteBackground(
+        AlignmentDirectional.centerEnd,
+      ),
       child: Card(
         color: context.colors.surfaceContainer,
         child: ListTile(
@@ -118,12 +124,13 @@ class KickScreen extends StatelessWidget {
             color: colour,
           ),
           title: Text(
-            '${coinName(alert.symbol)} goes '
-            '${alert.isAbove ? 'above' : 'below'} '
-            '${formatPrice(alert.targetPrice)}',
+            context.tr(
+              alert.isAbove ? '{0} goes above {1}' : '{0} goes below {1}',
+              [coinName(alert.symbol), formatPrice(alert.targetPrice)],
+            ),
           ),
           subtitle: Text(
-            alert.isActive ? 'Waiting' : 'Triggered',
+            alert.isActive ? context.tr('Waiting') : context.tr('Triggered'),
             style: TextStyle(
               color: alert.isActive
                   ? context.colors.onSurfaceVariant
@@ -140,7 +147,7 @@ class KickScreen extends StatelessWidget {
 class _DeleteBackground extends StatelessWidget {
   const _DeleteBackground(this.alignment);
 
-  final Alignment alignment;
+  final AlignmentGeometry alignment;
 
   @override
   Widget build(BuildContext context) {

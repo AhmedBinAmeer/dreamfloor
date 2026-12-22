@@ -65,8 +65,19 @@ flutter pub get
 flutter run                    # debug build on the connected device
 flutter analyze                # static checks
 flutter test                   # unit and widget tests
+flutter test integration_test --no-uninstall   # on a device; see the note below
 flutter build apk --release    # build/app/outputs/flutter-apk/app-release.apk
 ```
+
+**Integration test.** `integration_test/app_test.dart` logs in, buys and checks Reality Check with
+made-up accounts and prices. Keep `--no-uninstall`: without it Flutter removes the app afterwards,
+together with everything saved on the device.
+
+**Automatic checks.** `.github/workflows/checks.yml` runs `flutter analyze` and `flutter test` on
+GitHub after every push.
+
+**Crashlytics** must be switched on once in the Firebase console (**Crashlytics** in the menu). Debug
+builds have **Settings > Send a test crash report** to check that reports arrive.
 
 **Firebase.** Login and cloud sync use Firebase Authentication and Cloud Firestore. The project's
 `lib/firebase_options.dart` and `android/app/google-services.json` point at the student Firebase
@@ -86,8 +97,32 @@ The app icon is generated from `assets/images/logo_icon.png` with
 
 MVVM, following the Flutter app architecture guide:
 
-```
-View (widgets)  ->  ViewModel (ChangeNotifier)  ->  Repository  ->  Service
+```mermaid
+flowchart TD
+    subgraph UI
+        V["Views<br/>screens and widgets"]
+        VM["ViewModels<br/>ChangeNotifier"]
+    end
+    subgraph Data
+        R["Repositories"]
+        S["Services"]
+    end
+    E["Engine and strategies<br/>pure Dart rules"]
+    DB[("SQLite and<br/>shared_preferences")]
+    FB[("Firebase Auth,<br/>Firestore, Crashlytics")]
+    API[("Binance REST<br/>and WebSocket")]
+    PH["Phone: camera, microphone,<br/>sensors, notifications, widget"]
+
+    V -- "user actions" --> VM
+    VM -- "state (provider)" --> V
+    VM --> R
+    VM --> E
+    R --> S
+    S --> DB
+    S --> FB
+    S --> API
+    S --> PH
+    BG["Background task<br/>WorkManager isolate"] --> VM
 ```
 
 Data flows one way: a view reads state from a ViewModel with `provider` and sends user actions back to it.
@@ -99,12 +134,14 @@ lib/
   models/         Candle, Order, Position, Wallet, Alert, Lesson, PortfolioSummary ...
   strategies/     abstract Strategy and its subclasses, StrategyFactory
   adapters/       BinanceCandleAdapter
+  l10n/           the Urdu text and context.tr(...)
   engine/         trading_engine, backtest_engine (pure Dart, unit tested)
   services/       ApiClient, PriceSocket, DatabaseHelper, FirebaseService, notifications, sensors
   repositories/   one per area of data
   viewmodels/     one ChangeNotifier per screen or feature
   views/          screens/ and widgets/
 test/             unit and widget tests
+integration_test/ one journey on a real device
 ```
 
 ## Course topics and where to find them
@@ -239,6 +276,17 @@ test/             unit and widget tests
 | **Checking untrusted input**, preview and confirm before saving | `engine/strategy_code.dart` |
 | **Unit and widget tests** | `test/social_test.dart`, `test/widget_test.dart` |
 
+### Milestone 17: quality
+
+| Topic | Where |
+|---|---|
+| **Widget tests** for the screens | `test/widget_test.dart` |
+| **Integration test** on a device | `integration_test/app_test.dart` |
+| **Continuous integration** with GitHub Actions | `.github/workflows/checks.yml` |
+| **Crash reporting** | `services/crash_service.dart` |
+| **Localisation and right-to-left layout** (`Localizations`, delegates, `intl`) | `l10n/translations.dart`, `l10n/urdu.dart`, `test/l10n_test.dart` |
+| **Directional layout** (start and end instead of left and right) | `widgets/coin_card.dart`, the charts |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
@@ -259,6 +307,9 @@ Lesson articles open from Wikipedia.
   may be later), not at all on a low battery or in battery saver, and a price that only touched the
   target between two checks is missed. Limit orders, stop-loss and take-profit need the app open.
 - The home screen widget shows the portfolio value even when the App PIN lock is on.
+- Urdu covers the screens. Lessons, quizzes, badges, daily challenges, strategy names and settings,
+  error messages from the server, notifications, the home screen widget and exported files stay in
+  English. Voice orders are spoken in English.
 - Voice orders understand the five default coins, with the amount given as digits.
 - Leaderboard returns are worked out on each phone, so a modified app could send a false number.
   A real contest would calculate them on a server.

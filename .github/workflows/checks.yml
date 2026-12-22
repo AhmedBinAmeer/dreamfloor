@@ -1,0 +1,24 @@
+# Runs on GitHub's servers after every push: the same two checks as at home.
+name: checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read # it only needs to read the code
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.7 # the version used to write the app
+          cache: true
+      # The database tests use the computer's own SQLite.
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

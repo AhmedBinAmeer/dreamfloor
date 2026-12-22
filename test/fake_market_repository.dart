@@ -439,6 +439,10 @@ class FakeSettingsRepository implements SettingsRepository {
   @override
   String themeName = 'dark';
   @override
+  String languageCode = 'en';
+  @override
+  Future<void> saveLanguageCode(String code) async => languageCode = code;
+  @override
   bool priceAlerts = true;
   @override
   bool orderFills = true;

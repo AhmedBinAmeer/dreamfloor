@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../viewmodels/trading_view_model.dart';
 
 /// Totem: a step-by-step guide to a first paper trade.
@@ -49,7 +50,7 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
     final last = _steps.length - 1;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Your first trade')),
+      appBar: AppBar(title: Text(context.tr('Your first trade'))),
       body: Stepper(
         currentStep: _step,
         onStepTapped: (index) => setState(() => _step = index),
@@ -69,19 +70,21 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
             children: [
               FilledButton(
                 onPressed: details.onStepContinue,
-                child: Text(_step == last ? 'Finish' : 'Next'),
+                child: Text(
+                  _step == last ? context.tr('Finish') : context.tr('Next'),
+                ),
               ),
               if (_step > 0)
                 TextButton(
                   onPressed: details.onStepCancel,
-                  child: const Text('Back'),
+                  child: Text(context.tr('Back')),
                 ),
               if (_step < last)
                 // The home screen is the first route, so this goes back to it.
                 TextButton(
                   onPressed: () =>
                       Navigator.popUntil(context, (route) => route.isFirst),
-                  child: const Text('Open The Dream'),
+                  child: Text(context.tr('Open The Dream')),
                 ),
             ],
           ),
@@ -89,21 +92,21 @@ class _WalkthroughScreenState extends State<WalkthroughScreen> {
         steps: [
           for (var i = 0; i < _steps.length; i++)
             Step(
-              title: Text(_steps[i].$1),
+              title: Text(context.tr(_steps[i].$1)),
               isActive: i == _step,
               state: i < _step ? StepState.complete : StepState.indexed,
               content: Align(
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_steps[i].$2),
+                    Text(context.tr(_steps[i].$2)),
                     if (i == last) ...[
                       const SizedBox(height: 8),
                       Text(
                         traded
-                            ? 'You have made a trade. Well done!'
-                            : 'You have not made a trade yet.',
+                            ? context.tr('You have made a trade. Well done!')
+                            : context.tr('You have not made a trade yet.'),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: traded

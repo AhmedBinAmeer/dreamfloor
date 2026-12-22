@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
+import '../../services/crash_service.dart';
 import '../../viewmodels/leaderboard_view_model.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../../viewmodels/settings_view_model.dart';
@@ -12,6 +15,8 @@ import '../widgets/pkr_rate_tile.dart';
 /// App settings. Opened from the Drawer.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  static const _languages = {'en': 'English', 'ur': 'اردو'};
 
   static const _themeNames = {
     ThemeMode.light: 'Light',
@@ -27,30 +32,30 @@ class SettingsScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Reset wallet?'),
-        content: const Text(
-          'Your balance goes back to 100,000 USDT. All positions, orders and '
-          'trade history are deleted. This cannot be undone.',
+        title: Text(context.tr('Reset wallet?')),
+        content: Text(
+          context.tr(
+            'Your balance goes back to 100,000 USDT. All positions, orders and trade history are deleted. This cannot be undone.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Reset'),
+            child: Text(context.tr('Reset')),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !context.mounted) return;
+    final done = context.tr('Wallet reset to {0} USDT', ['{0}']);
     await leaderboard.restartWeek(trading.resetWallet);
     messenger.showSnackBar(
       SnackBar(
-        content: Text(
-          'Wallet reset to ${formatMoney(trading.wallet.balance)} USDT',
-        ),
+        content: Text(fill(done, [formatMoney(trading.wallet.balance)])),
       ),
     );
   }
@@ -62,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
     final leaderboard = context.watch<LeaderboardViewModel>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(context.tr('Settings'))),
       body: ListView(
         padding: const EdgeInsets.all(8),
         children: [
@@ -70,32 +75,52 @@ class SettingsScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.account_circle),
-                title: Text(user.name.isEmpty ? 'Signed in' : user.name),
-                subtitle: Text(user.email),
+                title: Text(
+                  user.name.isEmpty ? context.tr('Signed in') : user.name,
+                ),
+                subtitle: Text(context.ltr(user.email)),
                 trailing: TextButton(
                   onPressed: () => confirmLogout(
                     Navigator.of(context),
                     context.read<AuthViewModel>(),
                   ),
-                  child: const Text('Log out'),
+                  child: Text(context.tr('Log out')),
                 ),
               ),
             ),
           ListTile(
-            title: const Text('Theme'),
-            subtitle: Text(_themeNames[settings.themeMode]!),
+            title: Text(context.tr('Theme')),
+            subtitle: Text(context.tr(_themeNames[settings.themeMode]!)),
             trailing: PopupMenuButton<ThemeMode>(
-              tooltip: 'Choose theme',
+              tooltip: context.tr('Choose theme'),
               icon: const Icon(Icons.palette),
               initialValue: settings.themeMode,
               onSelected: settings.setThemeMode,
               itemBuilder: (context) => [
                 for (final entry in _themeNames.entries)
+                  PopupMenuItem(
+                    value: entry.key,
+                    child: Text(context.tr(entry.value)),
+                  ),
+              ],
+            ),
+          ),
+          ListTile(
+            title: Text(context.tr('Language')),
+            // Each language is named in itself, so it can always be found.
+            subtitle: Text(_languages[settings.locale.languageCode]!),
+            trailing: PopupMenuButton<String>(
+              tooltip: context.tr('Choose language'),
+              icon: const Icon(Icons.language),
+              initialValue: settings.locale.languageCode,
+              onSelected: settings.setLanguage,
+              itemBuilder: (context) => [
+                for (final entry in _languages.entries)
                   PopupMenuItem(value: entry.key, child: Text(entry.value)),
               ],
             ),
           ),
-          const ListTile(title: Text('Notifications')),
+          ListTile(title: Text(context.tr('Notifications'))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             // Scrolls sideways if a very large font makes the buttons too wide.
@@ -109,39 +134,52 @@ class SettingsScreen extends StatelessWidget {
                     : settings.setOrderFills(!settings.orderFills),
                 borderRadius: BorderRadius.circular(8),
                 constraints: const BoxConstraints(minHeight: 44, minWidth: 110),
-                children: const [Text('Price alerts'), Text('Order fills')],
+                children: [
+                  Text(context.tr('Price alerts')),
+                  Text(context.tr('Order fills')),
+                ],
               ),
             ),
           ),
           SwitchListTile(
-            title: const Text('Shake to refresh'),
-            subtitle: const Text('Shake the phone on The Dream tab'),
+            title: Text(context.tr('Shake to refresh')),
+            subtitle: Text(context.tr('Shake the phone on The Dream tab')),
             value: settings.shakeToRefresh,
             onChanged: settings.setShakeToRefresh,
           ),
           SwitchListTile(
-            title: const Text('Show values in rupees'),
-            subtitle: const Text('Adds a PKR estimate under your balance'),
+            title: Text(context.tr('Show values in rupees')),
+            subtitle: Text(
+              context.tr('Adds a PKR estimate under your balance'),
+            ),
             value: settings.showPkr,
             onChanged: settings.setShowPkr,
           ),
           if (settings.showPkr) const PkrRateTile(),
           SwitchListTile(
-            title: const Text('Weekly leaderboard'),
+            title: Text(context.tr('Weekly leaderboard')),
             subtitle: Text(
               leaderboard.error ??
-                  'Show your username and weekly return to other users',
+                  context.tr(
+                    'Show your username and weekly return to other users',
+                  ),
             ),
             value: leaderboard.isJoined,
             onChanged: leaderboard.isBusy
                 ? null
                 : (on) => on ? leaderboard.join() : leaderboard.leave(),
           ),
+          if (kDebugMode)
+            ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: Text(context.tr('Send a test crash report')),
+              onTap: CrashService.sendTestReport,
+            ),
           ListTile(
-            title: const Text('Reset wallet'),
-            subtitle: const Text('Start again with 100,000 virtual USDT'),
+            title: Text(context.tr('Reset wallet')),
+            subtitle: Text(context.tr('Start again with 100,000 virtual USDT')),
             trailing: IconButton(
-              tooltip: 'Reset wallet',
+              tooltip: context.tr('Reset wallet'),
               icon: const Icon(Icons.restart_alt),
               color: Theme.of(context).colorScheme.error,
               onPressed: () => _resetWallet(context),

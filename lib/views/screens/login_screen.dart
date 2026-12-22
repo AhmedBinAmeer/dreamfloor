@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../widgets/account_dialogs.dart';
@@ -40,29 +41,29 @@ class _LoginScreenState extends State<LoginScreen> {
     final values = await FormDialog.show(
       context,
       FormDialog(
-        title: 'Reset password',
-        message: 'We will email you a link to choose a new password.',
-        action: 'Send link',
+        title: context.tr('Reset password'),
+        message: context.tr(
+          'We will email you a link to choose a new password.',
+        ),
+        action: context.tr('Send link'),
         fields: [
           DialogField(
-            'Email',
-            (v, _) => v.contains('@') ? null : 'Enter a valid email',
+            context.tr('Email'),
+            (v, _) =>
+                v.contains('@') ? null : context.tr('Enter a valid email'),
             initial: _email.text.trim(),
             keyboard: TextInputType.emailAddress,
           ),
         ],
       ),
     );
-    if (values == null) return;
+    if (values == null || !mounted) return;
+    final sent = context.tr(
+      'If that email has an account, a reset link is on its way',
+    );
     final problem = await auth.sendPasswordReset(values.first.trim());
     // Worded so that it does not reveal which emails have accounts.
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          problem ?? 'If that email has an account, a reset link is on its way',
-        ),
-      ),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(problem ?? sent)));
   }
 
   Future<void> _openRegister() async {
@@ -77,26 +78,26 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = context.watch<AuthViewModel>();
     return AuthForm(
       formKey: _formKey,
-      title: 'Welcome back',
+      title: context.tr('Welcome back'),
       fields: [
         EmailField(key: const Key('email'), controller: _email),
         PasswordField(
           key: const Key('password'),
           controller: _password,
-          validator: PasswordField.checkLength,
+          validator: (v) => PasswordField.checkLength(context, v),
           onSubmitted: _submit,
         ),
       ],
-      submitLabel: 'Log in',
+      submitLabel: context.tr('Log in'),
       onSubmit: _submit,
-      switchLabel: 'New here? Create an account',
+      switchLabel: context.tr('New here? Create an account'),
       onSwitch: _openRegister,
       isBusy: auth.isBusy,
       error: auth.error,
       extras: [
         TextButton(
           onPressed: auth.isBusy ? null : _forgotPassword,
-          child: const Text('Forgot password?'),
+          child: Text(context.tr('Forgot password?')),
         ),
         GoogleButton(onPressed: auth.isBusy ? null : auth.signInWithGoogle),
       ],

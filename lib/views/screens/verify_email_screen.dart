@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/auth_view_model.dart';
 
@@ -10,17 +11,16 @@ class VerifyEmailScreen extends StatelessWidget {
 
   Future<void> _resend(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final sent = context.tr('Verification email sent');
     final problem = await context.read<AuthViewModel>().resendVerification();
-    messenger.showSnackBar(
-      SnackBar(content: Text(problem ?? 'Verification email sent')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(problem ?? sent)));
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Verify your email')),
+      appBar: AppBar(title: Text(context.tr('Verify your email'))),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -29,8 +29,10 @@ class VerifyEmailScreen extends StatelessWidget {
               const Icon(Icons.mark_email_unread, size: 72),
               const SizedBox(height: 16),
               Text(
-                'We sent a link to ${auth.user?.email}. Open it, then come '
-                'back and tap the button. Look in the spam folder too.',
+                context.tr(
+                  'We sent a link to {0}. Open it, then come back and tap the button. Look in the spam folder too.',
+                  [auth.user?.email],
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
@@ -43,15 +45,15 @@ class VerifyEmailScreen extends StatelessWidget {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: auth.isBusy ? null : auth.checkVerification,
-                child: const Text("I've verified"),
+                child: Text(context.tr("I've verified")),
               ),
               TextButton(
                 onPressed: auth.isBusy ? null : () => _resend(context),
-                child: const Text('Resend the email'),
+                child: Text(context.tr('Resend the email')),
               ),
               TextButton(
                 onPressed: auth.isBusy ? null : auth.signOut,
-                child: const Text('Log out'),
+                child: Text(context.tr('Log out')),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/coin_search_view_model.dart';
@@ -36,16 +37,16 @@ class CoinSearchScreen extends StatelessWidget {
         child: SingleChildScrollView(
           child: search.error != null
               ? ErrorMessage(message: search.error!, onRetry: search.load)
-              : const EmptyState(
+              : EmptyState(
                   icon: Icons.search_off,
-                  message: 'No coin matches that.',
+                  message: context.tr('No coin matches that.'),
                 ),
         ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Search coins')),
+      appBar: AppBar(title: Text(context.tr('Search coins'))),
       body: SafeArea(
         child: Column(
           children: [
@@ -55,9 +56,9 @@ class CoinSearchScreen extends StatelessWidget {
                 key: const Key('search'),
                 autocorrect: false,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  labelText: 'Coin name, e.g. DOGE',
+                  labelText: context.tr('Coin name, e.g. DOGE'),
                   border: OutlineInputBorder(),
                 ),
                 onChanged: search.search,
@@ -78,9 +79,10 @@ class CoinSearchScreen extends StatelessWidget {
       title: Text(coinName(symbol)),
       subtitle: const Text('USDT'),
       trailing: IconButton(
-        tooltip:
-            '${isFavourite ? 'Remove' : 'Add'} ${coinName(symbol)} '
-            '${isFavourite ? 'from' : 'to'} favourites',
+        tooltip: context.tr(
+          isFavourite ? 'Remove {0} from favourites' : 'Add {0} to favourites',
+          [coinName(symbol)],
+        ),
         icon: Icon(isFavourite ? Icons.star : Icons.star_border),
         color: isFavourite ? context.colors.secondary : null,
         onPressed: () => favourites.toggle(symbol),

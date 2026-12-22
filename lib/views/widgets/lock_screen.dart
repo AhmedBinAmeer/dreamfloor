@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/lock_view_model.dart';
 
@@ -47,7 +48,7 @@ class _LockScreenState extends State<LockScreen> {
               children: [
                 const Icon(Icons.lock, size: 48),
                 const SizedBox(height: 12),
-                const Text('Enter your App PIN'),
+                Text(context.tr('Enter your App PIN')),
                 const SizedBox(height: 12),
                 // One dot per digit typed.
                 Row(
@@ -81,10 +82,10 @@ class _LockScreenState extends State<LockScreen> {
                       _box(
                         lock.usesBiometrics
                             ? IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.fingerprint,
                                   size: 32,
-                                  semanticLabel: 'Use fingerprint',
+                                  semanticLabel: context.tr('Use fingerprint'),
                                 ),
                                 onPressed: lock.unlockWithBiometrics,
                               )
@@ -93,9 +94,9 @@ class _LockScreenState extends State<LockScreen> {
                       _key('0'),
                       _box(
                         IconButton(
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.backspace_outlined,
-                            semanticLabel: 'Delete digit',
+                            semanticLabel: context.tr('Delete digit'),
                           ),
                           onPressed: () => setState(() {
                             if (_pin.isNotEmpty) {
@@ -110,7 +111,7 @@ class _LockScreenState extends State<LockScreen> {
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: lock.usePasswordInstead,
-                  child: const Text('Use email and password instead'),
+                  child: Text(context.tr('Use email and password instead')),
                 ),
               ],
             ),

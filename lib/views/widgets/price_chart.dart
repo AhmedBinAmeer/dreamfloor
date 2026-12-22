@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import '../../l10n/translations.dart';
 import '../../models/candle.dart';
 import 'formatters.dart';
 
@@ -77,47 +78,54 @@ class _PriceChartState extends State<PriceChart> {
         ? _selected
         : null;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final plotWidth = constraints.maxWidth - _axisWidth;
-        final last = shown.last;
-        // The drawing means nothing to a screen reader, so describe it.
-        return Semantics(
-          label:
-              'Price chart of ${shown.length} candles. '
-              'Latest price ${formatPrice(last.close)}. '
-              '${last.close >= shown.first.open ? 'Up' : 'Down'} '
-              'from ${formatPrice(shown.first.open)}.',
-          child: GestureDetector(
-            onTapUp: (d) => _select(d.localPosition.dx, plotWidth),
-            onScaleStart: _onScaleStart,
-            onScaleUpdate: (d) => _onScaleUpdate(d, plotWidth),
-            behavior: HitTestBehavior.opaque,
-            // Stack draws the crosshair and tooltip on top of the chart.
-            child: Stack(
-              children: [
-                // The chart only draws; the GestureDetector handles touches.
-                Positioned.fill(child: IgnorePointer(child: _chart(shown))),
-                if (selected != null) ...[
-                  Positioned(
-                    left: (selected + 0.5) / shown.length * plotWidth,
-                    top: 0,
-                    bottom: 0,
-                    child: Container(width: 1, color: context.colors.secondary),
-                  ),
-                  // The tooltip sits on the side away from the finger.
-                  Positioned(
-                    top: 0,
-                    left: selected < shown.length / 2 ? null : 0,
-                    right: selected < shown.length / 2 ? _axisWidth : null,
-                    child: _Tooltip(candle: shown[selected]),
-                  ),
+    return Directionality(
+      // Time runs left to right on a chart, in Urdu too.
+      textDirection: TextDirection.ltr,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final plotWidth = constraints.maxWidth - _axisWidth;
+          final last = shown.last;
+          // The drawing means nothing to a screen reader, so describe it.
+          return Semantics(
+            label:
+                'Price chart of ${shown.length} candles. '
+                'Latest price ${formatPrice(last.close)}. '
+                '${last.close >= shown.first.open ? 'Up' : 'Down'} '
+                'from ${formatPrice(shown.first.open)}.',
+            child: GestureDetector(
+              onTapUp: (d) => _select(d.localPosition.dx, plotWidth),
+              onScaleStart: _onScaleStart,
+              onScaleUpdate: (d) => _onScaleUpdate(d, plotWidth),
+              behavior: HitTestBehavior.opaque,
+              // Stack draws the crosshair and tooltip on top of the chart.
+              child: Stack(
+                children: [
+                  // The chart only draws; the GestureDetector handles touches.
+                  Positioned.fill(child: IgnorePointer(child: _chart(shown))),
+                  if (selected != null) ...[
+                    Positioned(
+                      left: (selected + 0.5) / shown.length * plotWidth,
+                      top: 0,
+                      bottom: 0,
+                      child: Container(
+                        width: 1,
+                        color: context.colors.secondary,
+                      ),
+                    ),
+                    // The tooltip sits on the side away from the finger.
+                    Positioned(
+                      top: 0,
+                      left: selected < shown.length / 2 ? null : 0,
+                      right: selected < shown.length / 2 ? _axisWidth : null,
+                      child: _Tooltip(candle: shown[selected]),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -216,10 +224,10 @@ class _Tooltip extends StatelessWidget {
       ),
       child: Text(
         '${time.day}/${time.month} ${time.hour}:$minutes\n'
-        'Price ${formatPrice(candle.close)}\n'
-        'Open ${formatPrice(candle.open)}\n'
-        'High ${formatPrice(candle.high)}\n'
-        'Low ${formatPrice(candle.low)}',
+        '${context.tr('Price')} ${formatPrice(candle.close)}\n'
+        '${context.tr('Open')} ${formatPrice(candle.open)}\n'
+        '${context.tr('High')} ${formatPrice(candle.high)}\n'
+        '${context.tr('Low')} ${formatPrice(candle.low)}',
         style: const TextStyle(fontSize: 11),
       ),
     );

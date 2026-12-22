@@ -32,6 +32,10 @@ class SettingsViewModel extends ChangeNotifier {
     return true;
   }
 
+  Locale get locale => Locale(_repository.languageCode); // 'en' or 'ur'
+  Future<void> setLanguage(String code) =>
+      _save(_repository.saveLanguageCode(code));
+
   ThemeMode get themeMode => ThemeMode.values.byName(_repository.themeName);
   bool get priceAlerts => _repository.priceAlerts;
   bool get orderFills => _repository.orderFills;

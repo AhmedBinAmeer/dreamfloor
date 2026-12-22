@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart' show Firebase;
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,6 +30,7 @@ import 'services/background_scheduler.dart';
 import 'services/battery_service.dart';
 import 'services/biometric_service.dart';
 import 'services/connectivity_service.dart';
+import 'services/crash_service.dart';
 import 'services/database_helper.dart';
 import 'services/exchange_rate_service.dart';
 import 'services/firebase_service.dart';
@@ -76,6 +78,7 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    CrashService.start();
   } catch (e) {
     // The app still starts, and the login screen says what is wrong.
     firebaseReady = false;
@@ -398,6 +401,11 @@ class DreamfloorApp extends StatelessWidget {
         child: Consumer<SettingsViewModel>(
           builder: (context, settings, _) => MaterialApp(
             title: 'Dreamfloor',
+            // Urdu is written right to left; these delegates make every
+            // screen mirror itself and translate Flutter's own widgets.
+            locale: settings.locale,
+            supportedLocales: const [Locale('en'), Locale('ur')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
             darkTheme: AppTheme.dark,

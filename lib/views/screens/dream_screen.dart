@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../models/ticker.dart';
@@ -57,22 +58,20 @@ class _DreamScreenState extends State<DreamScreen> {
     context.read<WatchlistViewModel>().load();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Refreshing prices')));
+      ..showSnackBar(SnackBar(content: Text(context.tr('Refreshing prices'))));
   }
 
   Future<void> _toggleFavourite(String symbol) async {
     final messenger = ScaffoldMessenger.of(context);
+    // Both texts are read before the wait.
+    final addedText = context.tr('{0} added to favourites', [coinName(symbol)]);
+    final removedText = context.tr('{0} removed from favourites', [
+      coinName(symbol),
+    ]);
     final added = await context.read<FavouritesViewModel>().toggle(symbol);
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            '${coinName(symbol)} ${added ? 'added to' : 'removed from'} '
-            'favourites',
-          ),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(added ? addedText : removedText)));
   }
 
   @override
@@ -85,16 +84,18 @@ class _DreamScreenState extends State<DreamScreen> {
       children: [
         if (isOffline) const OfflineBanner(),
         if (context.watch<BatteryViewModel>().isSaving)
-          const ListTile(
+          ListTile(
             dense: true,
             leading: Icon(Icons.battery_alert),
-            title: Text('Low battery: slower updates, no animations'),
+            title: Text(
+              context.tr('Low battery: slower updates, no animations'),
+            ),
           ),
         Expanded(child: _content(context, viewModel, isOffline)),
         Padding(
           padding: EdgeInsets.all(8),
           child: Text(
-            'Virtual money only. Not financial advice.',
+            context.tr('Virtual money only. Not financial advice.'),
             style: TextStyle(
               color: context.colors.onSurfaceVariant,
               fontSize: 12,
@@ -132,17 +133,18 @@ class _DreamScreenState extends State<DreamScreen> {
         children: [
           BalanceHeader(trading: trading),
           ..._watchlist(context, viewModel, tickers, isOffline),
-          if (trading.pendingOrders.isNotEmpty) _heading('Pending orders'),
+          if (trading.pendingOrders.isNotEmpty)
+            _heading(context.tr('Pending orders')),
           for (final order in trading.pendingOrders)
             PendingOrderCard(
               order: order,
               onCancel: () => trading.cancelOrder(order),
             ),
-          _heading('Open positions'),
+          _heading(context.tr('Open positions')),
           if (trading.positions.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.account_balance_wallet_outlined,
-              message: 'Nothing yet. Tap a coin, then Buy.',
+              message: context.tr('Nothing yet. Tap a coin, then Buy.'),
             ),
           ListView.builder(
             // Sized to its content; the outer list does the scrolling.
@@ -223,7 +225,7 @@ class _DreamScreenState extends State<DreamScreen> {
         Padding(
           padding: const EdgeInsets.all(8),
           child: Text(
-            'Showing old prices. ${viewModel.error}',
+            context.tr('Showing old prices. {0}', [viewModel.error]),
             style: TextStyle(color: context.colors.error),
           ),
         ),

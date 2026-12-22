@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/order.dart';
 import '../../models/portfolio_summary.dart';
@@ -37,11 +38,11 @@ class RealityCheckScreen extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       children: [
         _totals(context, summary),
-        _heading('Allocation'),
+        _heading(context.tr('Allocation')),
         _allocation(context, summary),
-        _heading('Trade history'),
+        _heading(context.tr('Trade history')),
         _history(context, trading.history),
-        _heading('Trade journal'),
+        _heading(context.tr('Trade journal')),
         JournalSection(orders: trading.history),
       ],
     );
@@ -62,7 +63,7 @@ class RealityCheckScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Total portfolio value',
+              context.tr('Total portfolio value'),
               style: TextStyle(color: context.colors.onSurfaceVariant),
             ),
             AnimatedNumber(
@@ -72,8 +73,10 @@ class RealityCheckScreen extends StatelessWidget {
             ),
             RupeeText(usdt: summary.total),
             Text(
-              'Total P&L ${gain ? '+' : ''}${formatMoney(summary.profit)} '
-              '(${formatPercent(summary.profitPercent)})',
+              context.tr('Total P&L {0} ({1})', [
+                '${gain ? '+' : ''}${formatMoney(summary.profit)}',
+                formatPercent(summary.profitPercent),
+              ]),
               style: TextStyle(
                 color: gain ? context.colors.primary : context.colors.error,
               ),
@@ -95,7 +98,7 @@ class RealityCheckScreen extends StatelessWidget {
       Color(0xFFA1887F),
     ];
     final slices = <(String, double, Color)>[
-      ('Cash', summary.cash, AppColors.profitGold),
+      (context.tr('Cash'), summary.cash, AppColors.profitGold),
     ];
     var next = 0;
     summary.holdings.forEach((symbol, value) {
@@ -111,7 +114,7 @@ class RealityCheckScreen extends StatelessWidget {
         SizedBox(
           height: 200,
           child: summary.total <= 0
-              ? const Center(child: Text('Nothing to show.'))
+              ? Center(child: Text(context.tr('Nothing to show.')))
               // The legend below says the same in words.
               : ExcludeSemantics(
                   child: PieChart(
@@ -158,9 +161,9 @@ class RealityCheckScreen extends StatelessWidget {
 
   Widget _history(BuildContext context, List<Order> orders) {
     if (orders.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.receipt_long,
-        message: 'No trades yet.',
+        message: context.tr('No trades yet.'),
       );
     }
     // A wide table scrolls sideways.
@@ -175,13 +178,13 @@ class RealityCheckScreen extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
         dataTextStyle: const TextStyle(fontSize: 13),
-        columns: const [
-          DataColumn(label: Text('Date')),
-          DataColumn(label: Text('Coin')),
-          DataColumn(label: Text('Side')),
-          DataColumn(label: Text('Quantity'), numeric: true),
-          DataColumn(label: Text('Price'), numeric: true),
-          DataColumn(label: Text('Total'), numeric: true),
+        columns: [
+          DataColumn(label: Text(context.tr('Date'))),
+          DataColumn(label: Text(context.tr('Coin'))),
+          DataColumn(label: Text(context.tr('Side'))),
+          DataColumn(label: Text(context.tr('Quantity')), numeric: true),
+          DataColumn(label: Text(context.tr('Price')), numeric: true),
+          DataColumn(label: Text(context.tr('Total')), numeric: true),
         ],
         rows: [
           for (final order in orders)
@@ -192,7 +195,9 @@ class RealityCheckScreen extends StatelessWidget {
                 DataCell(Text(coinName(order.symbol))),
                 DataCell(
                   Text(
-                    order.side == OrderSide.buy ? 'Buy' : 'Sell',
+                    order.side == OrderSide.buy
+                        ? context.tr('Buy')
+                        : context.tr('Sell'),
                     style: TextStyle(
                       color: order.side == OrderSide.buy
                           ? context.colors.primary

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/translations.dart';
+
 /// A number that counts up or down to its new value instead of jumping.
 class AnimatedNumber extends StatelessWidget {
   const AnimatedNumber({
@@ -24,7 +26,7 @@ class AnimatedNumber extends StatelessWidget {
       duration: still ? Duration.zero : const Duration(milliseconds: 500),
       curve: Curves.easeOut,
       builder: (context, shown, _) => Text(
-        format(shown),
+        context.ltr(format(shown)),
         // Screen readers get the real value, not an in-between one.
         semanticsLabel: format(value),
         style: style,

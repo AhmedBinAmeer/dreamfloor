@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/order.dart';
 import '../../models/ticker.dart';
@@ -83,14 +84,22 @@ class PriceDetailScreen extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  tradeButton('Buy', OrderSide.buy, context.colors.primary),
+                  tradeButton(
+                    context.tr('Buy'),
+                    OrderSide.buy,
+                    context.colors.primary,
+                  ),
                   const SizedBox(width: 12),
-                  tradeButton('Sell', OrderSide.sell, context.colors.error),
+                  tradeButton(
+                    context.tr('Sell'),
+                    OrderSide.sell,
+                    context.colors.error,
+                  ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                'Virtual money only. Not financial advice.',
+                context.tr('Virtual money only. Not financial advice.'),
                 style: TextStyle(
                   color: context.colors.onSurfaceVariant,
                   fontSize: 12,
@@ -111,7 +120,7 @@ class PriceDetailScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(
-                  'Showing old prices. ${viewModel.error}',
+                  context.tr('Showing old prices. {0}', [viewModel.error]),
                   style: TextStyle(color: context.colors.error),
                 ),
               ),
@@ -149,7 +158,7 @@ class PriceDetailScreen extends StatelessWidget {
       return Center(
         child: SingleChildScrollView(
           child: ErrorMessage(
-            message: viewModel.error ?? 'No data.',
+            message: viewModel.error ?? context.tr('No data.'),
             onRetry: viewModel.load,
           ),
         ),
@@ -165,7 +174,7 @@ class PriceDetailScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: PriceFlash(
             price: ticker.price,
             child: AnimatedNumber(
@@ -176,12 +185,12 @@ class PriceDetailScreen extends StatelessWidget {
           ),
         ),
         Text(
-          '${formatPercent(ticker.changePercent)} in 24h',
+          context.tr('{0} in 24h', [formatPercent(ticker.changePercent)]),
           style: TextStyle(color: changeColor),
         ),
         const SizedBox(height: 8),
         Align(
-          alignment: Alignment.centerLeft,
+          alignment: AlignmentDirectional.centerStart,
           child: ToggleButtons(
             // One bool per button says which is selected.
             isSelected: [for (final i in intervals) i == viewModel.interval],
@@ -196,8 +205,10 @@ class PriceDetailScreen extends StatelessWidget {
           child: viewModel.candles.isEmpty
               ? viewModel.isLoading
                     ? Skeleton(child: SkeletonBox(height: chartHeight))
-                    : const Center(
-                        child: Text('No saved chart for this timeframe.'),
+                    : Center(
+                        child: Text(
+                          context.tr('No saved chart for this timeframe.'),
+                        ),
                       )
               // A new key per timeframe resets zoom and selection.
               : PriceChart(
@@ -206,7 +217,7 @@ class PriceDetailScreen extends StatelessWidget {
                 ),
         ),
         Text(
-          'Drag to inspect. Pinch with two fingers to zoom.',
+          context.tr('Drag to inspect. Pinch with two fingers to zoom.'),
           style: TextStyle(
             color: context.colors.onSurfaceVariant,
             fontSize: 12,
@@ -217,11 +228,11 @@ class PriceDetailScreen extends StatelessWidget {
           color: context.colors.surfaceContainer,
           child: Column(
             children: [
-              _stat(context, '24h high', formatPrice(ticker.high)),
-              _stat(context, '24h low', formatPrice(ticker.low)),
+              _stat(context, context.tr('24h high'), formatPrice(ticker.high)),
+              _stat(context, context.tr('24h low'), formatPrice(ticker.low)),
               _stat(
                 context,
-                '24h volume',
+                context.tr('24h volume'),
                 '${formatPrice(ticker.volume)} ${coinName(ticker.symbol)}',
               ),
             ],
@@ -246,9 +257,9 @@ class PriceDetailScreen extends StatelessWidget {
               // scaleDown shrinks the number instead of overflowing.
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Text(
-                  value,
+                  context.ltr(value),
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,

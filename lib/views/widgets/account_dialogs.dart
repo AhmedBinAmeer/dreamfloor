@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/translations.dart';
 import '../../models/user_profile.dart';
 import 'auth_form.dart';
 
@@ -45,46 +46,48 @@ class DialogField {
 
   static const _digits = TextInputType.number;
 
-  static List<DialogField> newPin() => [
+  static List<DialogField> newPin(BuildContext context) => [
     DialogField(
-      'New 4-digit PIN',
-      (v, _) => RegExp(r'^\d{4}$').hasMatch(v) ? null : 'Enter 4 digits',
+      context.tr('New 4-digit PIN'),
+      (v, _) =>
+          RegExp(r'^\d{4}$').hasMatch(v) ? null : context.tr('Enter 4 digits'),
       hidden: true,
       keyboard: _digits,
     ),
     DialogField(
-      'Type it again',
-      (v, all) => v == all.first ? null : 'The PINs do not match',
+      context.tr('Type it again'),
+      (v, all) => v == all.first ? null : context.tr('The PINs do not match'),
       hidden: true,
       keyboard: _digits,
     ),
   ];
 
-  static List<DialogField> newPassword() => [
+  static List<DialogField> newPassword(BuildContext context) => [
     DialogField(
-      'Current password',
-      (v, _) => v.isEmpty ? 'Enter your password' : null,
+      context.tr('Current password'),
+      (v, _) => v.isEmpty ? context.tr('Enter your password') : null,
       hidden: true,
     ),
     DialogField(
-      'New password',
-      (v, _) => PasswordField.checkLength(v),
+      context.tr('New password'),
+      (v, _) => PasswordField.checkLength(context, v),
       hidden: true,
     ),
     DialogField(
-      'Type it again',
-      (v, all) => v == all[1] ? null : 'Passwords do not match',
+      context.tr('Type it again'),
+      (v, all) => v == all[1] ? null : context.tr('Passwords do not match'),
       hidden: true,
     ),
   ];
 
-  static DialogField username(String current) => DialogField(
-    'Username',
-    (v, _) => UserProfile.usernameFormat.hasMatch(v)
-        ? null
-        : '3 to 20 letters, numbers or _',
-    initial: current,
-  );
+  static DialogField username(BuildContext context, String current) =>
+      DialogField(
+        context.tr('Username'),
+        (v, _) => UserProfile.usernameFormat.hasMatch(v)
+            ? null
+            : context.tr('3 to 20 letters, numbers or _'),
+        initial: current,
+      );
 }
 
 class _FormDialogState extends State<FormDialog> {
@@ -137,7 +140,7 @@ class _FormDialogState extends State<FormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(context.tr('Cancel')),
         ),
         FilledButton(onPressed: _submit, child: Text(widget.action)),
       ],

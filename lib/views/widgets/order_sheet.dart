@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/order.dart';
 import '../../models/progress.dart';
@@ -123,10 +124,12 @@ class _OrderSheetState extends State<OrderSheet> {
   String? _validateAmount(double maximum) {
     final amount = _amount;
     if (amount == null || !amount.isFinite || amount <= 0) {
-      return 'Enter a number above zero';
+      return context.tr('Enter a number above zero');
     }
     if (amount > maximum + 0.0000001) {
-      return _isBuy ? 'More than your balance' : 'More than you own';
+      return _isBuy
+          ? context.tr('More than your balance')
+          : context.tr('More than you own');
     }
     return null;
   }
@@ -134,7 +137,7 @@ class _OrderSheetState extends State<OrderSheet> {
   String? _validateLimit(String? text) {
     final limit = _limit;
     if (limit == null || !limit.isFinite || limit <= 0) {
-      return 'Enter a price above zero';
+      return context.tr('Enter a price above zero');
     }
     return null;
   }
@@ -142,11 +145,11 @@ class _OrderSheetState extends State<OrderSheet> {
   /// The price line of the confirmation dialog.
   String _priceLine(OrderPreview preview, double? limit) {
     final price = '${formatPrice(preview.price)} USDT';
-    if (limit == null) return 'Market price about $price';
+    if (limit == null) return context.tr('Market price about {0}', [price]);
     // A limit that is already met trades at once, at the current price.
     return preview.fillsNow
-        ? 'Limit already met: fills now at $price'
-        : 'Waits for limit price $price';
+        ? context.tr('Limit already met: fills now at {0}', [price])
+        : context.tr('Waits for limit price {0}', [price]);
   }
 
   Future<void> _submit() async {
@@ -161,21 +164,25 @@ class _OrderSheetState extends State<OrderSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirm order'),
+        title: Text(context.tr('Confirm order')),
         content: Text(
-          '${_isBuy ? 'Buy' : 'Sell'} about '
-          '${formatQuantity(preview.quantity)} $coin\n'
-          '${_priceLine(preview, limit)}\n'
-          'Fee ${formatMoney(preview.fee)} USDT',
+          [
+            context.tr(_isBuy ? 'Buy about {0} {1}' : 'Sell about {0} {1}', [
+              formatQuantity(preview.quantity),
+              coin,
+            ]),
+            _priceLine(preview, limit),
+            context.tr('Fee {0} USDT', [formatMoney(preview.fee)]),
+          ].join('\n'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(context.tr('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm'),
+            child: Text(context.tr('Confirm')),
           ),
         ],
       ),
@@ -189,7 +196,9 @@ class _OrderSheetState extends State<OrderSheet> {
         !context.read<LivePriceViewModel>().isRecent(widget.symbol)) {
       setState(() {
         _isBusy = false;
-        _error = 'No recent price. Check your connection and try again.';
+        _error = context.tr(
+          'No recent price. Check your connection and try again.',
+        );
       });
       return;
     }
@@ -212,17 +221,15 @@ class _OrderSheetState extends State<OrderSheet> {
       );
       if (!mounted) return;
       if (order.status == OrderStatus.filled) HapticsService.orderFilled();
+      // Read the text before the sheet is closed.
+      final message = order.status == OrderStatus.filled
+          ? context.tr(
+              order.side == OrderSide.buy ? 'Bought {0} {1}' : 'Sold {0} {1}',
+              [formatQuantity(order.quantity), coin],
+            )
+          : context.tr('Limit order saved. It is waiting for your price.');
       navigator.pop(); // close the sheet
-      final verb = order.side == OrderSide.buy ? 'Bought' : 'Sold';
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            order.status == OrderStatus.filled
-                ? '$verb ${formatQuantity(order.quantity)} $coin'
-                : 'Limit order saved. It is waiting for your price.',
-          ),
-        ),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(message)));
       if (order.status == OrderStatus.filled) {
         showProgressMessages(
           messenger,
@@ -233,7 +240,9 @@ class _OrderSheetState extends State<OrderSheet> {
       if (!mounted) return;
       setState(() {
         _isBusy = false;
-        _error = e is OrderRejected ? e.message : 'Could not save the order.';
+        _error = e is OrderRejected
+            ? e.message
+            : context.tr('Could not save the order.');
       });
     }
   }
@@ -260,25 +269,25 @@ class _OrderSheetState extends State<OrderSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '$coin at ${formatPrice(_marketPrice)} USDT',
+              context.tr('{0} at {1} USDT', [coin, formatPrice(_marketPrice)]),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             // A RadioGroup holds the selected value of its Radio buttons.
             RadioGroup<OrderSide>(
               groupValue: _side,
               onChanged: (side) => _changeSide(side!),
-              child: const Row(
+              child: Row(
                 children: [
                   Expanded(
                     child: RadioListTile(
                       value: OrderSide.buy,
-                      title: Text('Buy'),
+                      title: Text(context.tr('Buy')),
                     ),
                   ),
                   Expanded(
                     child: RadioListTile(
                       value: OrderSide.sell,
-                      title: Text('Sell'),
+                      title: Text(context.tr('Sell')),
                     ),
                   ),
                 ],
@@ -287,18 +296,18 @@ class _OrderSheetState extends State<OrderSheet> {
             RadioGroup<OrderType>(
               groupValue: _type,
               onChanged: (type) => setState(() => _type = type!),
-              child: const Row(
+              child: Row(
                 children: [
                   Expanded(
                     child: RadioListTile(
                       value: OrderType.market,
-                      title: Text('Market'),
+                      title: Text(context.tr('Market')),
                     ),
                   ),
                   Expanded(
                     child: RadioListTile(
                       value: OrderType.limit,
-                      title: Text('Limit'),
+                      title: Text(context.tr('Limit')),
                     ),
                   ),
                 ],
@@ -311,8 +320,8 @@ class _OrderSheetState extends State<OrderSheet> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: 'Limit price (USDT)',
+                decoration: InputDecoration(
+                  labelText: context.tr('Limit price (USDT)'),
                 ),
                 validator: _validateLimit,
                 onChanged: (_) => setState(() => _error = null),
@@ -324,10 +333,15 @@ class _OrderSheetState extends State<OrderSheet> {
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: _isBuy ? 'Amount (USDT)' : 'Amount ($coin)',
+                labelText: _isBuy
+                    ? context.tr('Amount (USDT)')
+                    : context.tr('Amount ({0})', [coin]),
                 helperText: _isBuy
-                    ? 'Available: ${formatMoney(maximum)} USDT'
-                    : 'Available: ${formatQuantity(maximum)} $coin',
+                    ? context.tr('Available: {0} USDT', [formatMoney(maximum)])
+                    : context.tr('Available: {0} {1}', [
+                        formatQuantity(maximum),
+                        coin,
+                      ]),
               ),
               validator: (_) => _validateAmount(maximum),
               onChanged: (_) => _onTyped(maximum),
@@ -338,28 +352,37 @@ class _OrderSheetState extends State<OrderSheet> {
               divisions: 20, // steps of 5%
               label: '${_percent.round()}%',
               semanticFormatterCallback: (value) =>
-                  '${value.round()} percent of available',
+                  context.tr('{0} percent of available', [value.round()]),
               onChanged: maximum > 0
                   ? (value) => _onSlider(value, maximum)
                   : null,
             ),
             // Live preview, rebuilt on every change.
-            Text('Quantity: ${formatQuantity(preview.quantity)} $coin'),
-            Text('Fee (0.1%): ${formatMoney(preview.fee)} USDT'),
             Text(
-              '${_isBuy ? 'You pay' : 'You receive'}: '
-              '${formatMoney(preview.total)} USDT',
+              context.tr('Quantity: {0} {1}', [
+                formatQuantity(preview.quantity),
+                coin,
+              ]),
+            ),
+            Text(
+              context.tr('Fee (0.1%): {0} USDT', [formatMoney(preview.fee)]),
+            ),
+            Text(
+              context.tr(
+                _isBuy ? 'You pay: {0} USDT' : 'You receive: {0} USDT',
+                [formatMoney(preview.total)],
+              ),
             ),
             if (_error != null)
               Text(_error!, style: TextStyle(color: context.colors.error)),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _isBusy ? null : _submit,
-              child: const Text('Review order'),
+              child: Text(context.tr('Review order')),
             ),
             const SizedBox(height: 8),
             Text(
-              'Virtual money only. Not financial advice.',
+              context.tr('Virtual money only. Not financial advice.'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: context.colors.onSurfaceVariant,

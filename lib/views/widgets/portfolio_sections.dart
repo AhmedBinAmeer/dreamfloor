@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../models/order.dart';
@@ -28,7 +29,7 @@ class BalanceHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Virtual balance',
+              context.tr('Virtual balance'),
               style: TextStyle(color: context.colors.onSurfaceVariant),
             ),
             AnimatedNumber(
@@ -42,7 +43,9 @@ class BalanceHeader extends StatelessWidget {
             ),
             RupeeText(usdt: trading.wallet.balance),
             if (held > 0.005)
-              Text('${formatMoney(held)} held for pending orders'),
+              Text(
+                context.tr('{0} held for pending orders', [formatMoney(held)]),
+              ),
           ],
         ),
       ),
@@ -63,15 +66,22 @@ class PendingOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final side = order.side == OrderSide.buy ? 'Buy' : 'Sell';
+    final side = order.side == OrderSide.buy
+        ? context.tr('Buy')
+        : context.tr('Sell');
     return Card(
       color: context.colors.surfaceContainer,
       child: ListTile(
         title: Text(
-          '$side ${formatQuantity(order.quantity)} ${coinName(order.symbol)}',
+          '$side ${context.ltr('${formatQuantity(order.quantity)} ${coinName(order.symbol)}')}',
         ),
-        subtitle: Text('Limit ${formatPrice(order.price)} USDT'),
-        trailing: TextButton(onPressed: onCancel, child: const Text('Cancel')),
+        subtitle: Text(
+          context.tr('Limit {0} USDT', [formatPrice(order.price)]),
+        ),
+        trailing: TextButton(
+          onPressed: onCancel,
+          child: Text(context.tr('Cancel')),
+        ),
       ),
     );
   }
@@ -96,20 +106,28 @@ class PositionCard extends StatelessWidget {
           arguments: position.symbol,
         ),
         title: Text(
-          '${formatQuantity(position.quantity)} ${coinName(position.symbol)}',
+          context.ltr(
+            '${formatQuantity(position.quantity)} ${coinName(position.symbol)}',
+          ),
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Average ${formatPrice(position.averagePrice)}'),
+            Text(
+              context.tr('Average {0}', [formatPrice(position.averagePrice)]),
+            ),
             if (position.stopLoss != null)
-              Text('Stop ${formatPrice(position.stopLoss!)}'),
+              Text(context.tr('Stop {0}', [formatPrice(position.stopLoss!)])),
             if (position.takeProfit != null)
-              Text('Target ${formatPrice(position.takeProfit!)}'),
+              Text(
+                context.tr('Target {0}', [formatPrice(position.takeProfit!)]),
+              ),
             Text(
               gain == null
                   ? 'P&L -'
-                  : 'P&L ${gain >= 0 ? '+' : ''}${formatMoney(gain)} USDT',
+                  : context.tr('P&L {0} USDT', [
+                      '${gain >= 0 ? '+' : ''}${formatMoney(gain)}',
+                    ]),
               style: TextStyle(
                 color: gain == null
                     ? null
@@ -121,7 +139,7 @@ class PositionCard extends StatelessWidget {
           ],
         ),
         trailing: IconButton(
-          tooltip: 'Stop-loss and take-profit',
+          tooltip: context.tr('Stop-loss and take-profit'),
           icon: const Icon(Icons.shield_outlined),
           onPressed: () => showModalBottomSheet<void>(
             context: context,

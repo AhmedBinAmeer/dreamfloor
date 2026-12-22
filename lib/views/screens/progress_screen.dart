@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/progress.dart';
 import '../../viewmodels/progress_view_model.dart';
@@ -25,7 +26,7 @@ class ProgressScreen extends StatelessWidget {
     final streak = viewModel.streak;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Progress')),
+      appBar: AppBar(title: Text(context.tr('Progress'))),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -35,7 +36,10 @@ class ProgressScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Level ${progress.level}', style: titles.headlineSmall),
+                  Text(
+                    context.tr('Level {0}', [progress.level]),
+                    style: titles.headlineSmall,
+                  ),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
                     value: progress.xpIntoLevel / Progress.xpPerLevel,
@@ -44,13 +48,15 @@ class ProgressScreen extends StatelessWidget {
                     backgroundColor: context.colors.secondary.withValues(
                       alpha: 0.2,
                     ),
-                    semanticsLabel: 'Progress to the next level',
+                    semanticsLabel: context.tr('Progress to the next level'),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '${progress.xp} XP, '
-                    '${Progress.xpPerLevel - progress.xpIntoLevel} '
-                    'to level ${progress.level + 1}',
+                    context.tr('{0} XP, {1} to level {2}', [
+                      progress.xp,
+                      Progress.xpPerLevel - progress.xpIntoLevel,
+                      progress.level + 1,
+                    ]),
                   ),
                 ],
               ),
@@ -66,15 +72,25 @@ class ProgressScreen extends StatelessWidget {
               ),
               title: Text(viewModel.challenge),
               subtitle: Text(
-                '${viewModel.challengeDone ? 'Done for today' : "Today's challenge"}'
-                '\nStreak: $streak ${streak == 1 ? 'day' : 'days'}',
+                context.tr(
+                  switch ((viewModel.challengeDone, streak == 1)) {
+                    (true, true) => 'Done for today\nStreak: {0} day',
+                    (true, false) => 'Done for today\nStreak: {0} days',
+                    (false, true) => "Today's challenge\nStreak: {0} day",
+                    (false, false) => "Today's challenge\nStreak: {0} days",
+                  },
+                  [streak],
+                ),
               ),
               isThreeLine: true,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Badges (${progress.badges.length} of ${Achievement.values.length})',
+            context.tr('Badges ({0} of {1})', [
+              progress.badges.length,
+              Achievement.values.length,
+            ]),
             style: titles.titleMedium,
           ),
           for (final badge in Achievement.values)
@@ -96,7 +112,7 @@ class ProgressScreen extends StatelessWidget {
         trailing: Icon(
           earned ? Icons.verified : Icons.lock_outline,
           color: colour,
-          semanticLabel: earned ? 'Earned' : 'Locked',
+          semanticLabel: earned ? context.tr('Earned') : context.tr('Locked'),
         ),
       ),
     );

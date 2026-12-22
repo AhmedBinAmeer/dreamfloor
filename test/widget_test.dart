@@ -271,7 +271,7 @@ void main() {
     final items = {
       'Totem': 'What is a candle?',
       'The Kick': 'No alerts yet.',
-      'Settings': 'Reset wallet',
+      'Settings': 'Theme',
     };
 
     for (final item in items.entries) {
@@ -956,6 +956,12 @@ void main() {
     await tester.pumpWidget(app(null, null, null, null, null, fakes));
     await finishSplash(tester);
     await openFromDrawer(tester, 'Settings');
+    await tester.scrollUntilVisible(
+      find.byTooltip('Reset wallet'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Reset wallet'));
     await tester.pumpAndSettle();
@@ -1783,5 +1789,65 @@ void main() {
     expect(find.text('Choose a username in Profile first.'), findsOneWidget);
     expect(find.text('Join the leaderboard'), findsOneWidget);
     expect(fakes.leaderboard.entries.keys, ['u9']);
+  });
+
+  testWidgets('choosing Urdu translates and mirrors the app', (tester) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await openFromDrawer(tester, 'Settings');
+    await tester.tap(find.byTooltip('Choose language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اردو').last);
+    await tester.pumpAndSettle();
+
+    expect(fakes.settings.languageCode, 'ur');
+    expect(find.text('ترتیبات'), findsOneWidget); // the title, Settings
+    expect(
+      Directionality.of(tester.element(find.text('ترتیبات'))),
+      TextDirection.rtl,
+    );
+    // A number keeps its own left-to-right order inside Urdu text.
+    Navigator.of(tester.element(find.text('ترتیبات'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('\u2066100,000.00 USDT\u2069'), findsOneWidget);
+  });
+
+  testWidgets('every tab and drawer screen lays out in Urdu', (tester) async {
+    // A phone-sized screen, where a long translation could overflow.
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final fakes = Fakes()..settings.languageCode = 'ur';
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+
+    final bar = find.byType(BottomNavigationBar);
+    for (final tab in ['گہری سطح', 'معمار', 'حقیقت', 'خواب']) {
+      await tester.tap(find.descendant(of: bar, matching: find.text(tab)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+
+    final scaffold = tester.state<ScaffoldState>(find.byType(Scaffold).first);
+    for (final item in [
+      'پروفائل',
+      'ٹوٹم',
+      'پیش رفت',
+      'ری پلے موڈ',
+      'لیڈر بورڈ',
+      'جھٹکا',
+      'ترتیبات',
+    ]) {
+      scaffold.openDrawer();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(item));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: item);
+      Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
+      await tester.pumpAndSettle();
+    }
   });
 }

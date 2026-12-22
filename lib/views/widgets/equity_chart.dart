@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/backtest_result.dart';
 import 'chart_parts.dart';
@@ -31,54 +32,61 @@ class EquityChart extends StatelessWidget {
     // One entry per line: name -> (values, colour).
     final lines = {
       result.name: (result.strategy.equity, context.colors.primary),
-      'Buy and hold': (result.buyAndHold.equity, context.colors.secondary),
+      context.tr('Buy and hold'): (
+        result.buyAndHold.equity,
+        context.colors.secondary,
+      ),
       for (final (i, other) in result.comparisons.entries.indexed)
         other.key: (other.value.equity, extraLineColours[i]),
     };
 
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          ChartLegend({
-            for (final line in lines.entries) line.key: line.value.$2,
-          }),
-          const SizedBox(height: 12),
-          Expanded(
-            child: Semantics(
-              label:
-                  'Equity chart. ${[for (final line in lines.entries) '${line.key} ends at ${formatMoney(line.value.$1.last)}'].join(', ')} USDT.',
-              child: LineChart(
-                LineChartData(
-                  lineBarsData: [
-                    for (final (values, colour) in lines.values)
-                      _line(values, colour),
-                  ],
-                  gridData: const FlGridData(drawVerticalLine: false),
-                  borderData: FlBorderData(show: false),
-                  lineTouchData: LineTouchData(
-                    touchTooltipData: LineTouchTooltipData(
-                      getTooltipColor: (_) =>
-                          context.colors.surfaceContainerHigh,
-                      getTooltipItems: (spots) => [
-                        for (final spot in spots)
-                          LineTooltipItem(
-                            formatMoney(spot.y),
-                            TextStyle(color: spot.bar.color),
-                          ),
-                      ],
+    return Directionality(
+      // Time runs left to right on a chart, in Urdu too.
+      textDirection: TextDirection.ltr,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            ChartLegend({
+              for (final line in lines.entries) line.key: line.value.$2,
+            }),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Semantics(
+                label:
+                    'Equity chart. ${[for (final line in lines.entries) '${line.key} ends at ${formatMoney(line.value.$1.last)}'].join(', ')} USDT.',
+                child: LineChart(
+                  LineChartData(
+                    lineBarsData: [
+                      for (final (values, colour) in lines.values)
+                        _line(values, colour),
+                    ],
+                    gridData: const FlGridData(drawVerticalLine: false),
+                    borderData: FlBorderData(show: false),
+                    lineTouchData: LineTouchData(
+                      touchTooltipData: LineTouchTooltipData(
+                        getTooltipColor: (_) =>
+                            context.colors.surfaceContainerHigh,
+                        getTooltipItems: (spots) => [
+                          for (final spot in spots)
+                            LineTooltipItem(
+                              formatMoney(spot.y),
+                              TextStyle(color: spot.bar.color),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  titlesData: leftTitles(
-                    context,
-                    (value) => formatMoney(value).split('.').first,
+                    titlesData: leftTitles(
+                      context,
+                      (value) => formatMoney(value).split('.').first,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          ChartDates(result.times),
-        ],
+            ChartDates(result.times),
+          ],
+        ),
       ),
     );
   }

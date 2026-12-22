@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/translations.dart';
 import '../../viewmodels/price_detail_view_model.dart';
 import 'formatters.dart';
 import 'price_chart.dart';
@@ -47,7 +48,7 @@ class _LandscapeChartState extends State<LandscapeChart> {
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       '${coinName(viewModel.symbol)} / USDT'
                       '${ticker == null ? '' : '   ${formatPrice(ticker.price)}'}',
@@ -77,8 +78,10 @@ class _LandscapeChartState extends State<LandscapeChart> {
                       )
                     : viewModel.isLoading
                     ? const Skeleton(child: SkeletonBox(height: 400))
-                    : const Center(
-                        child: Text('No saved chart for this timeframe.'),
+                    : Center(
+                        child: Text(
+                          context.tr('No saved chart for this timeframe.'),
+                        ),
                       ),
               ),
             ),

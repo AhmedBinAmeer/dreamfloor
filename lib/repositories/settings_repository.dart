@@ -8,6 +8,9 @@ class SettingsRepository {
   final SharedPreferences _prefs; // loaded once in main(), then read at once
 
   String get themeName => _prefs.getString('theme') ?? 'dark';
+  String get languageCode => _prefs.getString('language') ?? 'en';
+  Future<void> saveLanguageCode(String code) =>
+      _prefs.setString('language', code);
   bool get priceAlerts => _prefs.getBool('priceAlerts') ?? true;
   bool get orderFills => _prefs.getBool('orderFills') ?? true;
   bool get shakeToRefresh => _prefs.getBool('shakeToRefresh') ?? true;

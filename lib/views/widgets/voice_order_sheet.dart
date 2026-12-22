@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../engine/trading_engine.dart';
 import '../../engine/voice_parser.dart';
@@ -54,20 +55,24 @@ class _VoiceOrderSheetState extends State<VoiceOrderSheet> {
     if (!mounted || started == true) return;
     setState(() {
       _isListening = false;
-      _error = 'Speech is not available. Type your order instead.';
+      _error = context.tr('Speech is not available. Type your order instead.');
     });
   }
 
   void _open() {
     final order = parseVoiceOrder(_controller.text);
     if (order == null) {
-      setState(() => _error = 'Not understood. Try "buy 500 USDT of bitcoin".');
+      setState(
+        () => _error = context.tr(
+          'Not understood. Try "buy 500 USDT of bitcoin".',
+        ),
+      );
       return;
     }
     final live = context.read<LivePriceViewModel>();
     final price = live.latest(order.symbol)?.price;
     if (price == null || !live.isRecent(order.symbol)) {
-      setState(() => _error = 'No recent price for that coin yet.');
+      setState(() => _error = context.tr('No recent price for that coin yet.'));
       return;
     }
 
@@ -107,19 +112,23 @@ class _VoiceOrderSheetState extends State<VoiceOrderSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Voice order', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            context.tr('Voice order'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const SizedBox(height: 4),
-          const Text(
-            'Say "buy 500 USDT of bitcoin" or "sell 2 ethereum". '
-            'Nothing is traded until you confirm it.',
+          Text(
+            context.tr(
+              'Say "buy 500 USDT of bitcoin" or "sell 2 ethereum". Nothing is traded until you confirm it.',
+            ),
           ),
           TextField(
             key: const Key('command'),
             controller: _controller,
             decoration: InputDecoration(
-              labelText: 'Your order',
+              labelText: context.tr('Your order'),
               suffixIcon: IconButton(
-                tooltip: 'Speak',
+                tooltip: context.tr('Speak'),
                 icon: Icon(_isListening ? Icons.hearing : Icons.mic),
                 onPressed: _isListening ? null : _listen,
               ),
@@ -130,16 +139,23 @@ class _VoiceOrderSheetState extends State<VoiceOrderSheet> {
           if (_isListening) const LinearProgressIndicator(),
           if (heard != null)
             Text(
-              '${heard.side == OrderSide.buy ? 'Buy' : 'Sell'} '
-              '${formatQuantity(heard.amount)} '
-              '${heard.inUsdt ? 'USDT of ' : ''}${coinName(heard.symbol)}',
+              context.tr(
+                heard.inUsdt
+                    ? (heard.side == OrderSide.buy
+                          ? 'Buy {0} USDT of {1}'
+                          : 'Sell {0} USDT of {1}')
+                    : (heard.side == OrderSide.buy
+                          ? 'Buy {0} {1}'
+                          : 'Sell {0} {1}'),
+                [formatQuantity(heard.amount), coinName(heard.symbol)],
+              ),
             ),
           if (_error != null)
             Text(_error!, style: TextStyle(color: context.colors.error)),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _open,
-            child: const Text('Fill in the order'),
+            child: Text(context.tr('Fill in the order')),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../repositories/market_repository.dart';
 import '../../viewmodels/alert_view_model.dart';
 import '../../viewmodels/live_price_view_model.dart';
@@ -30,16 +31,16 @@ class _AlertSheetState extends State<AlertSheet> {
   String? _checkPrice(String? text) {
     final target = double.tryParse((text ?? '').trim());
     if (target == null || !target.isFinite || target <= 0) {
-      return 'Enter a price above zero';
+      return context.tr('Enter a price above zero');
     }
     // A target that is already reached would fire immediately.
     final now = context.read<LivePriceViewModel>().latest(_symbol)?.price;
     if (now == null) return null;
     if (_isAbove && target <= now) {
-      return 'Must be higher than the current price';
+      return context.tr('Must be higher than the current price');
     }
     if (!_isAbove && target >= now) {
-      return 'Must be lower than the current price';
+      return context.tr('Must be lower than the current price');
     }
     return null;
   }
@@ -74,7 +75,7 @@ class _AlertSheetState extends State<AlertSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               InputDecorator(
-                decoration: const InputDecoration(labelText: 'Coin'),
+                decoration: InputDecoration(labelText: context.tr('Coin')),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _symbol,
@@ -95,10 +96,16 @@ class _AlertSheetState extends State<AlertSheet> {
               RadioGroup<bool>(
                 groupValue: _isAbove,
                 onChanged: (value) => setState(() => _isAbove = value!),
-                child: const Column(
+                child: Column(
                   children: [
-                    RadioListTile(value: true, title: Text('Goes above')),
-                    RadioListTile(value: false, title: Text('Goes below')),
+                    RadioListTile(
+                      value: true,
+                      title: Text(context.tr('Goes above')),
+                    ),
+                    RadioListTile(
+                      value: false,
+                      title: Text(context.tr('Goes below')),
+                    ),
                   ],
                 ),
               ),
@@ -109,17 +116,17 @@ class _AlertSheetState extends State<AlertSheet> {
                   decimal: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: 'Target price (USDT)',
+                  labelText: context.tr('Target price (USDT)'),
                   helperText: now == null
                       ? null
-                      : 'Current price: ${formatPrice(now)}',
+                      : context.tr('Current price: {0}', [formatPrice(now)]),
                 ),
                 validator: _checkPrice,
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _saving ? null : _save,
-                child: const Text('Save alert'),
+                child: Text(context.tr('Save alert')),
               ),
             ],
           ),

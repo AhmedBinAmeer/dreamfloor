@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../models/lesson.dart';
 import '../../viewmodels/progress_view_model.dart';
@@ -19,7 +20,7 @@ class _TotemScreenState extends State<TotemScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Totem')),
+      appBar: AppBar(title: Text(context.tr('Totem'))),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -37,12 +38,12 @@ class _TotemScreenState extends State<TotemScreen> {
             onPressed: () =>
                 Navigator.pushNamed(context, AppRoutes.walkthrough),
             icon: const Icon(Icons.flag),
-            label: const Text('Guide me through my first trade'),
+            label: Text(context.tr('Guide me through my first trade')),
           ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () => Navigator.pushNamed(context, AppRoutes.onboarding),
-            child: const Text('Show the introduction again'),
+            child: Text(context.tr('Show the introduction again')),
           ),
         ],
       ),
@@ -61,7 +62,12 @@ class _TotemScreenState extends State<TotemScreen> {
         title: Text(lesson.title),
         subtitle: best == null
             ? null
-            : Text('Quiz best: $best of ${lesson.questions.length}'),
+            : Text(
+                context.tr('Quiz best: {0} of {1}', [
+                  best,
+                  lesson.questions.length,
+                ]),
+              ),
       ),
       body: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -78,7 +84,7 @@ class _TotemScreenState extends State<TotemScreen> {
                     AppRoutes.article,
                     arguments: lesson,
                   ),
-                  child: const Text('Read more'),
+                  child: Text(context.tr('Read more')),
                 ),
                 FilledButton.tonal(
                   onPressed: () => Navigator.pushNamed(
@@ -86,7 +92,7 @@ class _TotemScreenState extends State<TotemScreen> {
                     AppRoutes.quiz,
                     arguments: lesson,
                   ),
-                  child: const Text('Take the quiz'),
+                  child: Text(context.tr('Take the quiz')),
                 ),
               ],
             ),

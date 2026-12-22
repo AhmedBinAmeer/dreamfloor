@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/backtest_result.dart';
 import 'chart_parts.dart';
@@ -101,47 +102,52 @@ class SignalChart extends StatelessWidget {
     final overlays = result.priceLines.entries.toList();
     final panel = result.panelLines.entries.toList();
 
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        children: [
-          ChartLegend({
-            'Price': context.colors.onSurfaceVariant,
-            'Buy': context.colors.primary,
-            'Sell': context.colors.error,
-            for (var i = 0; i < overlays.length; i++)
-              overlays[i].key: colour(i),
-          }),
-          const SizedBox(height: 8),
-          Expanded(
-            flex: 3,
-            child: Semantics(
-              label:
-                  'Price chart with ${buys.length} buys and '
-                  '${sells.length} sells.',
-              child: chart([
-                line(result.closes, context.colors.onSurfaceVariant, 1.5),
-                for (var i = 0; i < overlays.length; i++)
-                  line(overlays[i].value, colour(i), 1.5),
-                markers(buys, context.colors.primary),
-                markers(sells, context.colors.error),
-              ]),
-            ),
-          ),
-          if (panel.isNotEmpty) ...[
-            const SizedBox(height: 8),
+    return Directionality(
+      // Time runs left to right on a chart, in Urdu too.
+      textDirection: TextDirection.ltr,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
             ChartLegend({
-              for (var i = 0; i < panel.length; i++) panel[i].key: colour(i),
+              context.tr('Price'): context.colors.onSurfaceVariant,
+              context.tr('Buy'): context.colors.primary,
+              context.tr('Sell'): context.colors.error,
+              for (var i = 0; i < overlays.length; i++)
+                overlays[i].key: colour(i),
             }),
+            const SizedBox(height: 8),
             Expanded(
-              child: chart([
-                for (var i = 0; i < panel.length; i++)
-                  line(panel[i].value, colour(i), 1.5),
-              ]),
+              flex: 3,
+              child: Semantics(
+                label: context.tr('Price chart with {0} buys and {1} sells.', [
+                  buys.length,
+                  sells.length,
+                ]),
+                child: chart([
+                  line(result.closes, context.colors.onSurfaceVariant, 1.5),
+                  for (var i = 0; i < overlays.length; i++)
+                    line(overlays[i].value, colour(i), 1.5),
+                  markers(buys, context.colors.primary),
+                  markers(sells, context.colors.error),
+                ]),
+              ),
             ),
+            if (panel.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              ChartLegend({
+                for (var i = 0; i < panel.length; i++) panel[i].key: colour(i),
+              }),
+              Expanded(
+                child: chart([
+                  for (var i = 0; i < panel.length; i++)
+                    line(panel[i].value, colour(i), 1.5),
+                ]),
+              ),
+            ],
+            ChartDates(result.times),
           ],
-          ChartDates(result.times),
-        ],
+        ),
       ),
     );
   }

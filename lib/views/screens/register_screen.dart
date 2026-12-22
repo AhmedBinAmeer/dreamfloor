@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../viewmodels/auth_view_model.dart';
 import '../widgets/auth_form.dart';
 
@@ -40,36 +41,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final auth = context.watch<AuthViewModel>();
     return AuthForm(
       formKey: _formKey,
-      title: 'Create your account',
+      title: context.tr('Create your account'),
       fields: [
         TextFormField(
           key: const Key('name'),
           controller: _name,
           textInputAction: TextInputAction.next,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(labelText: 'Name'),
-          validator: (value) =>
-              (value ?? '').trim().isEmpty ? 'Enter your name' : null,
+          decoration: InputDecoration(labelText: context.tr('Name')),
+          validator: (value) => (value ?? '').trim().isEmpty
+              ? context.tr('Enter your name')
+              : null,
         ),
         EmailField(key: const Key('email'), controller: _email),
         PasswordField(
           key: const Key('password'),
           controller: _password,
-          validator: PasswordField.checkLength,
+          validator: (v) => PasswordField.checkLength(context, v),
         ),
         PasswordField(
           key: const Key('confirm'),
-          label: 'Confirm password',
+          label: context.tr('Confirm password'),
           controller: _confirm,
           // Compared with the first box, so a typing mistake is caught.
-          validator: (value) =>
-              value == _password.text ? null : 'Passwords do not match',
+          validator: (value) => value == _password.text
+              ? null
+              : context.tr('Passwords do not match'),
           onSubmitted: _submit,
         ),
       ],
-      submitLabel: 'Create account',
+      submitLabel: context.tr('Create account'),
       onSubmit: _submit,
-      switchLabel: 'I already have an account',
+      switchLabel: context.tr('I already have an account'),
       onSwitch: () => Navigator.pop(context),
       isBusy: auth.isBusy,
       error: auth.error,

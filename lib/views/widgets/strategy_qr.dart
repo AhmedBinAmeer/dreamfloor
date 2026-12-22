@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../l10n/translations.dart';
 import '../../engine/strategy_code.dart';
 import '../../models/strategy_config.dart';
 
@@ -17,13 +18,13 @@ Future<void> showStrategyQr(BuildContext context, StrategyConfig strategy) {
         child: QrImageView(
           data: encodeStrategy(strategy),
           backgroundColor: Colors.white, // scanners need the contrast
-          semanticsLabel: 'QR code of ${strategy.name}',
+          semanticsLabel: context.tr('QR code of {0}', [strategy.name]),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Close'),
+          child: Text(context.tr('Close')),
         ),
       ],
     ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 
 /// Skeleton loaders: grey shapes where the content will appear, with a light
@@ -13,7 +14,7 @@ class Skeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Loading',
+      label: context.tr('Loading'),
       child: Shimmer.fromColors(
         baseColor: context.colors.surfaceContainerHigh,
         highlightColor: context.colors.onSurface.withValues(alpha: 0.2),

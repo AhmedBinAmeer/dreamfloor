@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../viewmodels/settings_view_model.dart';
 import '../../app/theme.dart';
@@ -73,7 +74,7 @@ class _SplashScreenState extends State<SplashScreen>
           // Layer 1: the spinning logo and the name, centred.
           Center(
             child: Semantics(
-              label: 'Dreamfloor logo',
+              label: context.tr('Dreamfloor logo'),
               image: true,
               child: ExcludeSemantics(
                 child: FittedBox(
@@ -98,12 +99,12 @@ class _SplashScreenState extends State<SplashScreen>
             ),
           ),
           // Layer 2: the tagline, pinned near the bottom.
-          const Positioned(
+          Positioned(
             left: 24,
             right: 24,
             bottom: 48,
             child: Text(
-              'Trade in the dream. Win in reality.',
+              context.tr('Trade in the dream. Win in reality.'),
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.mutedText),
             ),

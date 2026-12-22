@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../models/progress.dart';
@@ -92,12 +93,13 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
     final viewModel = context.watch<DeeperLevelViewModel>();
 
     if (strategies.isEmpty) {
-      return const Center(
+      return Center(
         child: SingleChildScrollView(
           child: EmptyState(
             icon: Icons.layers_outlined,
-            message:
-                'Create a strategy in The Architect first, then test it here.',
+            message: context.tr(
+              'Create a strategy in The Architect first, then test it here.',
+            ),
           ),
         ),
       );
@@ -114,7 +116,7 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         _dropdown<int>(
-          label: 'Strategy',
+          label: context.tr('Strategy'),
           value: strategy.id!,
           options: {for (final s in strategies) s.id!: s.name},
           onChanged: busy
@@ -126,7 +128,7 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
         ),
         if (strategies.length > 1) ...[
           const SizedBox(height: 8),
-          const Text('Compare with (up to 2)'),
+          Text(context.tr('Compare with (up to 2)')),
           Wrap(
             spacing: 8,
             children: [
@@ -143,7 +145,7 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
           ),
         ],
         _dropdown<String>(
-          label: 'Coin',
+          label: context.tr('Coin'),
           value: viewModel.symbol,
           options: {for (final s in viewModel.symbols) s: coinName(s)},
           onChanged: busy
@@ -151,7 +153,7 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
               : (s) => viewModel.changed(() => viewModel.symbol = s),
         ),
         _dropdown<String>(
-          label: 'Timeframe',
+          label: context.tr('Timeframe'),
           value: viewModel.interval,
           options: {for (final i in viewModel.intervals) i: i},
           onChanged: busy
@@ -164,14 +166,16 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
             Expanded(
               child: OutlinedButton(
                 onPressed: busy ? null : () => _pickDate(viewModel, true),
-                child: Text('From ${formatDate(viewModel.from)}'),
+                child: Text(
+                  context.tr('From {0}', [formatDate(viewModel.from)]),
+                ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton(
                 onPressed: busy ? null : () => _pickDate(viewModel, false),
-                child: Text('To ${formatDate(viewModel.to)}'),
+                child: Text(context.tr('To {0}', [formatDate(viewModel.to)])),
               ),
             ),
           ],
@@ -180,8 +184,8 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
           controller: _balanceController,
           enabled: !busy,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Starting balance (USDT)',
+          decoration: InputDecoration(
+            labelText: context.tr('Starting balance (USDT)'),
           ),
         ),
         const SizedBox(height: 16),
@@ -195,24 +199,24 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
         ],
         FilledButton(
           onPressed: busy ? null : () => _run(viewModel, strategy),
-          child: const Text('Run backtest'),
+          child: Text(context.tr('Run backtest')),
         ),
         if (strategy.type != 'buyAndHold')
           TextButton.icon(
             onPressed: busy ? null : () => _optimise(viewModel, strategy),
             icon: const Icon(Icons.tune),
-            label: const Text('Optimise settings'),
+            label: Text(context.tr('Optimise settings')),
           ),
         TextButton.icon(
           onPressed: busy
               ? null
               : () => Navigator.pushNamed(context, AppRoutes.replay),
           icon: const Icon(Icons.history),
-          label: const Text('Replay a past day'),
+          label: Text(context.tr('Replay a past day')),
         ),
         const SizedBox(height: 8),
         Text(
-          'Virtual money only. Not financial advice.',
+          context.tr('Virtual money only. Not financial advice.'),
           textAlign: TextAlign.center,
           style: TextStyle(
             color: context.colors.onSurfaceVariant,

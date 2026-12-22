@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/journal_entry.dart';
 import '../../models/order.dart';
@@ -27,9 +28,10 @@ void openJournal(BuildContext context, Order order) {
   );
 }
 
-String _describe(Order order) =>
-    '${order.side == OrderSide.buy ? 'Bought' : 'Sold'} '
-    '${coinName(order.symbol)} on ${formatDate(order.createdAt)}';
+String _describe(BuildContext context, Order order) => context.tr(
+  order.side == OrderSide.buy ? 'Bought {0} on {1}' : 'Sold {0} on {1}',
+  [coinName(order.symbol), formatDate(order.createdAt)],
+);
 
 /// Reality Check's review of the journal: how often each mood came up, then
 /// the notes, newest trade first.
@@ -46,9 +48,9 @@ class JournalSection extends StatelessWidget {
         if (journal.entry(order.id) != null) order,
     ];
     if (written.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.edit_note,
-        message: 'Tap a trade in the history to note how you felt.',
+        message: context.tr('Tap a trade in the history to note how you felt.'),
       );
     }
 
@@ -66,7 +68,7 @@ class JournalSection extends StatelessWidget {
           spacing: 8,
           children: [
             for (final MapEntry(:key, :value) in counts.entries)
-              Chip(label: Text('${_moodNames[key]}: $value')),
+              Chip(label: Text('${context.tr(_moodNames[key]!)}: $value')),
           ],
         ),
         for (final order in written)
@@ -74,10 +76,10 @@ class JournalSection extends StatelessWidget {
             color: context.colors.surfaceContainer,
             child: ListTile(
               onTap: () => openJournal(context, order),
-              title: Text(_describe(order)),
+              title: Text(_describe(context, order)),
               subtitle: Text(
                 [
-                  _moodNames[journal.entry(order.id)!.mood]!,
+                  context.tr(_moodNames[journal.entry(order.id)!.mood]!),
                   if (journal.entry(order.id)!.note.isNotEmpty)
                     journal.entry(order.id)!.note,
                 ].join(' - '),
@@ -125,18 +127,18 @@ class _JournalSheetState extends State<_JournalSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            _describe(widget.order),
+            _describe(context, widget.order),
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
-          const Text('How did you feel?'),
+          Text(context.tr('How did you feel?')),
           // Wrap moves chips to the next line when there is no room.
           Wrap(
             spacing: 8,
             children: [
               for (final mood in Mood.values)
                 ChoiceChip(
-                  label: Text(_moodNames[mood]!),
+                  label: Text(context.tr(_moodNames[mood]!)),
                   selected: _mood == mood,
                   onSelected: (_) => setState(() => _mood = mood),
                 ),
@@ -149,7 +151,9 @@ class _JournalSheetState extends State<_JournalSheet> {
             maxLines: 3,
             minLines: 1,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Why this trade?'),
+            decoration: InputDecoration(
+              labelText: context.tr('Why this trade?'),
+            ),
           ),
           FilledButton(
             onPressed: () {
@@ -158,7 +162,7 @@ class _JournalSheetState extends State<_JournalSheet> {
               );
               Navigator.pop(context);
             },
-            child: const Text('Save note'),
+            child: Text(context.tr('Save note')),
           ),
           if (_saved != null)
             TextButton(
@@ -166,7 +170,7 @@ class _JournalSheetState extends State<_JournalSheet> {
                 journal.delete(id);
                 Navigator.pop(context);
               },
-              child: const Text('Remove note'),
+              child: Text(context.tr('Remove note')),
             ),
         ],
       ),

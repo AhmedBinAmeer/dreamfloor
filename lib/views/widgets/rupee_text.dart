@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../app/theme.dart';
 import '../../viewmodels/settings_view_model.dart';
 import 'formatters.dart';
+import '../../l10n/translations.dart';
 
 /// "About PKR ..." under a USDT amount, when rupees are switched on.
 class RupeeText extends StatelessWidget {
@@ -16,7 +17,7 @@ class RupeeText extends StatelessWidget {
     final rate = context.watch<SettingsViewModel>().activePkrRate;
     if (rate == null) return const SizedBox.shrink();
     return Text(
-      '≈ PKR ${formatMoney(usdt * rate)}',
+      context.ltr('≈ PKR ${formatMoney(usdt * rate)}'),
       style: TextStyle(color: context.colors.onSurfaceVariant),
     );
   }
