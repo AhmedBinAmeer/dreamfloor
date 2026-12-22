@@ -85,6 +85,7 @@ void main() {
     expect(formatPrice(65432.1), '65,432.10');
     expect(formatPrice(1234567), '1,234,567.00');
     expect(formatPrice(0.5234), '0.5234');
+    expect(formatPrice(0.00001234), '0.00001234'); // not 0.0000
     expect(formatPercent(2.5), '+2.50%');
     expect(formatPercent(-2.5), '-2.50%');
     expect(coinName('BTCUSDT'), 'BTC');

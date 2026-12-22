@@ -148,4 +148,68 @@ void main() {
     expect(engine.unrealisedPnl(holding(2), 130), 60);
     expect(engine.unrealisedPnl(holding(2), 70), -60);
   });
+
+  group('stop-loss and take-profit', () {
+    final held = Position(
+      symbol: 'BTCUSDT',
+      quantity: 2,
+      averagePrice: 100,
+      stopLoss: 90,
+      takeProfit: 120,
+    );
+
+    test('a target is hit at or beyond its price', () {
+      expect(engine.targetHit(held, 100), isNull);
+      expect(engine.targetHit(held, 90), TargetKind.stopLoss);
+      expect(engine.targetHit(held, 80), TargetKind.stopLoss);
+      expect(engine.targetHit(held, 120), TargetKind.takeProfit);
+    });
+
+    test('closing sells everything and charges the fee', () {
+      final result = engine.closePosition(
+        held,
+        wallet: Wallet(balance: 0),
+        marketPrice: 90,
+        now: DateTime(2026),
+      );
+      expect(result.order.side, OrderSide.sell);
+      expect(result.position!.quantity, 0);
+      expect(result.wallet!.balance, closeTo(179.82, 0.000001));
+    });
+
+    test('targets on the wrong side of the price are refused', () {
+      for (final (stop, take) in [
+        (100.0, null),
+        (null, 100.0),
+        (-1.0, null),
+        (double.nan, null),
+      ]) {
+        expect(
+          () => engine.checkTargets(
+            stopLoss: stop,
+            takeProfit: take,
+            marketPrice: 100,
+          ),
+          throwsA(isA<OrderRejected>()),
+        );
+      }
+      engine.checkTargets(stopLoss: 90, takeProfit: 110, marketPrice: 100);
+    });
+
+    test('buying more keeps the targets', () {
+      final result = engine.placeOrder(
+        symbol: 'BTCUSDT',
+        side: OrderSide.buy,
+        type: OrderType.market,
+        quantity: 1,
+        marketPrice: 100,
+        wallet: Wallet(),
+        position: held,
+        pending: const [],
+        now: DateTime(2026),
+      );
+      expect(result.position!.stopLoss, 90);
+      expect(result.position!.takeProfit, 120);
+    });
+  });
 }

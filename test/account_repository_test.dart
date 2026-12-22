@@ -281,10 +281,22 @@ void main() {
   test('an old version 1 database gains the account table', () async {
     final old = await databaseFactory.openDatabase(
       '${folder.path}/${DatabaseHelper.fileName}',
-      options: OpenDatabaseOptions(version: 1, onCreate: (db, version) {}),
+      options: OpenDatabaseOptions(
+        version: 1,
+        // The one table of version 1 that later versions change.
+        onCreate: (db, version) => db.execute(
+          'CREATE TABLE positions (symbol TEXT PRIMARY KEY, '
+          'quantity REAL NOT NULL, averagePrice REAL NOT NULL)',
+        ),
+      ),
     );
+    await old.rawInsert("INSERT INTO positions VALUES ('BTCUSDT', 1, 100)");
     await old.close();
 
     expect(await db.fetchOwner(), isNull);
+    // The holding survives the upgrade, with no targets.
+    final kept = (await db.fetchPositions()).single;
+    expect(kept.quantity, 1);
+    expect(kept.stopLoss, isNull);
   });
 }

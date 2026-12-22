@@ -31,7 +31,7 @@ class _OrderSheetState extends State<OrderSheet> {
   final _formKey = GlobalKey<FormState>();
   final _amountController = TextEditingController();
   late final _limitController = TextEditingController(
-    text: widget.price.toStringAsFixed(widget.price >= 10 ? 2 : 4),
+    text: widget.price.toStringAsFixed(priceDecimals(widget.price)),
   );
 
   late OrderSide _side = widget.side;

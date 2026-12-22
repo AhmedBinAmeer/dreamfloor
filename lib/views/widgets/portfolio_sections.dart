@@ -7,6 +7,8 @@ import '../../models/position.dart';
 import '../../viewmodels/trading_view_model.dart';
 import 'animated_number.dart';
 import 'formatters.dart';
+import 'rupee_text.dart';
+import 'targets_sheet.dart';
 
 /// The virtual wallet balance at the top of The Dream.
 class BalanceHeader extends StatelessWidget {
@@ -38,6 +40,7 @@ class BalanceHeader extends StatelessWidget {
                 color: context.colors.secondary,
               ),
             ),
+            RupeeText(usdt: trading.wallet.balance),
             if (held > 0.005)
               Text('${formatMoney(held)} held for pending orders'),
           ],
@@ -95,18 +98,38 @@ class PositionCard extends StatelessWidget {
         title: Text(
           '${formatQuantity(position.quantity)} ${coinName(position.symbol)}',
         ),
-        subtitle: Text('Average ${formatPrice(position.averagePrice)}'),
-        trailing: gain == null
-            ? const Text('-')
-            : Text(
-                '${gain >= 0 ? '+' : ''}${formatMoney(gain)} USDT',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: gain >= 0
-                      ? context.colors.primary
-                      : context.colors.error,
-                ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Average ${formatPrice(position.averagePrice)}'),
+            if (position.stopLoss != null)
+              Text('Stop ${formatPrice(position.stopLoss!)}'),
+            if (position.takeProfit != null)
+              Text('Target ${formatPrice(position.takeProfit!)}'),
+            Text(
+              gain == null
+                  ? 'P&L -'
+                  : 'P&L ${gain >= 0 ? '+' : ''}${formatMoney(gain)} USDT',
+              style: TextStyle(
+                color: gain == null
+                    ? null
+                    : gain >= 0
+                    ? context.colors.primary
+                    : context.colors.error,
               ),
+            ),
+          ],
+        ),
+        trailing: IconButton(
+          tooltip: 'Stop-loss and take-profit',
+          icon: const Icon(Icons.shield_outlined),
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (context) => TargetsSheet(position: position),
+          ),
+        ),
       ),
     );
   }

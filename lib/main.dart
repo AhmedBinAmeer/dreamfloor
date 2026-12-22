@@ -5,11 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/routes.dart';
 import 'app/theme.dart';
+import 'engine/trading_engine.dart' show TargetKind;
 import 'firebase_options.dart';
 import 'repositories/account_repository.dart';
 import 'repositories/alert_repository.dart';
 import 'repositories/backtest_repository.dart';
 import 'repositories/favourites_repository.dart';
+import 'repositories/journal_repository.dart';
 import 'repositories/lock_repository.dart';
 import 'repositories/profile_repository.dart';
 import 'repositories/market_repository.dart';
@@ -20,6 +22,7 @@ import 'services/avatar_picker.dart';
 import 'services/biometric_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
+import 'services/exchange_rate_service.dart';
 import 'services/firebase_service.dart';
 import 'services/haptics_service.dart';
 import 'services/notification_service.dart';
@@ -32,6 +35,7 @@ import 'viewmodels/auth_view_model.dart';
 import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
 import 'viewmodels/favourites_view_model.dart';
+import 'viewmodels/journal_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
 import 'viewmodels/lock_view_model.dart';
 import 'viewmodels/settings_view_model.dart';
@@ -86,6 +90,8 @@ Future<void> main() async {
       shakeDetector: ShakeDetector(),
       shareService: ShareService(),
       settingsRepository: SettingsRepository(preferences),
+      journalRepository: JournalRepository(database),
+      exchangeRates: ExchangeRateService(),
     ),
   );
 }
@@ -110,6 +116,8 @@ class DreamfloorApp extends StatelessWidget {
     required this.shakeDetector,
     required this.shareService,
     required this.settingsRepository,
+    required this.journalRepository,
+    this.exchangeRates,
     this.backtestRunner,
   });
 
@@ -130,7 +138,31 @@ class DreamfloorApp extends StatelessWidget {
   final ShakeDetector shakeDetector;
   final ShareService shareService;
   final SettingsRepository settingsRepository;
+  final JournalRepository journalRepository;
+  final ExchangeRateService? exchangeRates;
   final BacktestRunner? backtestRunner; // null means use an isolate
+
+  /// Keeps the live stream following every coin the user cares about, not
+  /// only the five default ones.
+  LivePriceViewModel _trackingCoins(
+    BuildContext context,
+    LivePriceViewModel live,
+  ) {
+    final trading = context.read<TradingViewModel>();
+    final favourites = context.read<FavouritesViewModel>();
+    final alerts = context.read<AlertViewModel>();
+    void track() => live.track({
+      for (final p in trading.positions) p.symbol,
+      for (final o in trading.pendingOrders) o.symbol,
+      for (final a in alerts.alerts) a.symbol,
+      ...favourites.symbols,
+    });
+    for (final source in [trading, favourites, alerts]) {
+      source.addListener(track);
+    }
+    track();
+    return live;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +175,8 @@ class DreamfloorApp extends StatelessWidget {
         Provider<ProfileRepository>.value(value: profileRepository),
         Provider<AvatarPicker>.value(value: avatarPicker),
         ChangeNotifierProvider(
-          create: (context) => SettingsViewModel(settingsRepository),
+          create: (context) =>
+              SettingsViewModel(settingsRepository, exchangeRates),
         ),
         ChangeNotifierProvider(
           create: (context) => ConnectivityViewModel(connectivityService),
@@ -166,6 +199,9 @@ class DreamfloorApp extends StatelessWidget {
           create: (context) =>
               FavouritesViewModel(favouritesRepository)..load(),
         ),
+        ChangeNotifierProvider(
+          create: (context) => JournalViewModel(journalRepository)..load(),
+        ),
         // Comes after the view models it reloads at login.
         ChangeNotifierProvider(
           create: (context) {
@@ -173,6 +209,7 @@ class DreamfloorApp extends StatelessWidget {
             final architect = context.read<ArchitectViewModel>();
             final alerts = context.read<AlertViewModel>();
             final favourites = context.read<FavouritesViewModel>();
+            final journal = context.read<JournalViewModel>();
             return AuthViewModel(
               accountRepository,
               restoreData: (restore) async {
@@ -180,6 +217,7 @@ class DreamfloorApp extends StatelessWidget {
                 await architect.load();
                 await alerts.load();
                 await favourites.load();
+                await journal.load();
               },
             )..start();
           },
@@ -192,41 +230,67 @@ class DreamfloorApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => LivePriceViewModel(
-            priceSocket,
-            marketRepository,
-            connectivityService,
-            onPrices: (prices) async {
-              final settings = context.read<SettingsViewModel>();
-              final auth = context.read<AuthViewModel>();
-              final alerts = context.read<AlertViewModel>();
-              final trading = context.read<TradingViewModel>();
-              // Nobody's notifications may appear on the login screen.
-              if (auth.isSignedIn) {
-                alerts.checkPrices(prices, notify: settings.priceAlerts).then((
-                  fired,
-                ) {
-                  if (fired && settings.priceAlerts) {
-                    HapticsService.alertFired();
+          create: (context) => _trackingCoins(
+            context,
+            LivePriceViewModel(
+              priceSocket,
+              marketRepository,
+              connectivityService,
+              onPrices: (prices) async {
+                final settings = context.read<SettingsViewModel>();
+                final auth = context.read<AuthViewModel>();
+                final alerts = context.read<AlertViewModel>();
+                final trading = context.read<TradingViewModel>();
+                // Nobody's notifications may appear on the login screen.
+                if (auth.isSignedIn) {
+                  alerts.checkPrices(prices, notify: settings.priceAlerts).then(
+                    (fired) {
+                      if (fired && settings.priceAlerts) {
+                        HapticsService.alertFired();
+                      }
+                    },
+                  );
+                }
+                final sold = await trading.checkTargets(prices);
+                if (auth.isSignedIn && sold.isNotEmpty) {
+                  HapticsService.orderFilled();
+                }
+                if (auth.isSignedIn && settings.orderFills) {
+                  for (final (:order, :kind) in sold) {
+                    alerts.notifyFill(
+                      order,
+                      title: kind == TargetKind.stopLoss
+                          ? 'Stop-loss sold'
+                          : 'Take-profit sold',
+                    );
                   }
-                });
-              }
-              final filled = await trading.checkPendingOrders(prices);
-              if (auth.isSignedIn && filled.isNotEmpty) {
-                HapticsService.orderFilled();
-              }
-              if (auth.isSignedIn && settings.orderFills) {
-                filled.forEach(alerts.notifyFill);
-              }
-            },
+                }
+                final filled = await trading.checkPendingOrders(prices);
+                if (auth.isSignedIn && filled.isNotEmpty) {
+                  HapticsService.orderFilled();
+                }
+                if (auth.isSignedIn && settings.orderFills) {
+                  filled.forEach(alerts.notifyFill);
+                }
+              },
+            ),
           ),
         ),
         // Created on first use and kept, so switching tabs does not refetch.
         ChangeNotifierProvider(
-          create: (context) => WatchlistViewModel(
-            context.read(),
-            onFetched: context.read<LivePriceViewModel>().addFetched,
-          )..load(),
+          create: (context) {
+            final watchlist = WatchlistViewModel(
+              context.read(),
+              onFetched: context.read<LivePriceViewModel>().addFetched,
+            )..load();
+            // Favourites found with the search join the list.
+            final favourites = context.read<FavouritesViewModel>();
+            favourites.addListener(
+              () => watchlist.setFavourites(favourites.symbols),
+            );
+            watchlist.setFavourites(favourites.symbols);
+            return watchlist;
+          },
         ),
       ],
       // Closes the price socket while the app is in the background.

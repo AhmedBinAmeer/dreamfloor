@@ -9,6 +9,7 @@ import 'live_price_view_model.dart';
 class PriceDetailViewModel extends ChangeNotifier {
   PriceDetailViewModel(this._repository, this.symbol, {this.live}) {
     live?.addListener(_onLivePrice);
+    live?.view(symbol); // stream this coin while its screen is open
   }
 
   final MarketRepository _repository;
@@ -56,7 +57,7 @@ class PriceDetailViewModel extends ChangeNotifier {
     try {
       // Offline-first: show the saved data while the new data loads.
       if (_ticker == null) {
-        for (final saved in await _repository.cachedWatchlist()) {
+        for (final saved in await _repository.cachedWatchlist({symbol})) {
           if (saved.symbol == symbol) _ticker = saved;
         }
       }
@@ -140,6 +141,7 @@ class PriceDetailViewModel extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     live?.removeListener(_onLivePrice);
+    live?.view(null);
     super.dispose();
   }
 }

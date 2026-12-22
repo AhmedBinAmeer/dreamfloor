@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dreamfloor/engine/trading_engine.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/candle.dart';
+import 'package:dreamfloor/models/journal_entry.dart';
 import 'package:dreamfloor/models/order.dart';
 import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
@@ -211,5 +212,31 @@ void main() {
     expect(trading.positions.single.quantity, 10);
     expect(trading.wallet.balance, closeTo(100000 - 900.9, 0.001));
     expect((await db.fetchOrders()).single.status, OrderStatus.filled);
+  });
+
+  test('targets, coins and journal entries are saved', () async {
+    await db.insertPosition(
+      Position(
+        symbol: 'DOGEUSDT',
+        quantity: 10,
+        averagePrice: 0.1,
+        stopLoss: 0.05,
+      ),
+    );
+    final saved = (await db.fetchPositions()).singleWhere(
+      (p) => p.symbol == 'DOGEUSDT',
+    );
+    expect(saved.stopLoss, 0.05);
+    expect(saved.takeProfit, isNull);
+
+    await db.replaceCoins(['ETHUSDT', 'ADAUSDT']);
+    await db.replaceCoins(['BTCUSDT', 'ADAUSDT']); // replaces the old list
+    expect(await db.fetchCoins(), ['ADAUSDT', 'BTCUSDT']);
+
+    const entry = JournalEntry(orderId: 7, mood: Mood.greedy, note: 'FOMO');
+    await db.saveJournalEntry(entry);
+    expect((await db.fetchJournal()).single.mood, Mood.greedy);
+    await db.resetPortfolio(); // the trades go, so their notes go too
+    expect(await db.fetchJournal(), isEmpty);
   });
 }

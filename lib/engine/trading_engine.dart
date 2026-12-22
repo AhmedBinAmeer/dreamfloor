@@ -20,6 +20,8 @@ class TradeResult {
   final Position? position; // quantity 0 means everything was sold
 }
 
+enum TargetKind { stopLoss, takeProfit }
+
 class TradingEngine {
   static const feeRate = 0.001; // 0.1% of the order value
 
@@ -189,8 +191,57 @@ class TradingEngine {
         symbol: order.symbol,
         quantity: quantity > _coinTolerance ? quantity : 0,
         averagePrice: newAverage,
+        // Buying more or selling a part keeps the targets.
+        stopLoss: position?.stopLoss,
+        takeProfit: position?.takeProfit,
       ),
     );
+  }
+
+  // ---------- Stop-loss and take-profit ----------
+
+  /// A stop-loss must be below today's price and a take-profit above it,
+  /// otherwise it would sell the moment it was saved.
+  void checkTargets({
+    double? stopLoss,
+    double? takeProfit,
+    required double marketPrice,
+  }) {
+    bool isPrice(double p) => p.isFinite && p > 0;
+    if (stopLoss != null && (!isPrice(stopLoss) || stopLoss >= marketPrice)) {
+      throw OrderRejected('The stop-loss must be below the current price.');
+    }
+    if (takeProfit != null &&
+        (!isPrice(takeProfit) || takeProfit <= marketPrice)) {
+      throw OrderRejected('The take-profit must be above the current price.');
+    }
+  }
+
+  /// Which target, if any, [marketPrice] has reached.
+  TargetKind? targetHit(Position position, double marketPrice) {
+    final stop = position.stopLoss;
+    final take = position.takeProfit;
+    if (stop != null && marketPrice <= stop) return TargetKind.stopLoss;
+    if (take != null && marketPrice >= take) return TargetKind.takeProfit;
+    return null;
+  }
+
+  /// Sells the whole position at the current price.
+  TradeResult closePosition(
+    Position position, {
+    required Wallet wallet,
+    required double marketPrice,
+    required DateTime now,
+  }) {
+    final order = Order(
+      symbol: position.symbol,
+      side: OrderSide.sell,
+      type: OrderType.market,
+      quantity: position.quantity,
+      price: marketPrice,
+      createdAt: now,
+    );
+    return fill(order, wallet: wallet, position: position);
   }
 
   /// Profit or loss if the coins were valued at [marketPrice] now.

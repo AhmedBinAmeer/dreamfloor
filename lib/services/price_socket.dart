@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../models/ticker.dart';
@@ -28,7 +29,7 @@ class PriceSocket {
   PriceSocket(this.symbols, {SocketConnection Function(Uri)? open})
     : _openConnection = open ?? _openWebSocket;
 
-  final Set<String> symbols;
+  Set<String> symbols; // changes as the user holds or looks at other coins
   final SocketConnection Function(Uri) _openConnection;
 
   // broadcast: more than one listener is allowed.
@@ -68,6 +69,17 @@ class PriceSocket {
     _wanted = false;
     _retryTimer?.cancel();
     _close();
+  }
+
+  /// Changes which coins are streamed, reconnecting if the set is different.
+  void watch(Set<String> next) {
+    if (setEquals(next, symbols)) return;
+    symbols = next;
+    if (!_wanted) return;
+    _retryTimer?.cancel();
+    // A planned swap, so listeners are not told the line was lost.
+    _close(notify: false);
+    _open();
   }
 
   void _open() {
@@ -110,12 +122,12 @@ class PriceSocket {
     _retryTimer = Timer(backoff(_failures++), _open);
   }
 
-  void _close() {
+  void _close({bool notify = true}) {
     _silenceTimer?.cancel();
     _subscription?.cancel();
     _subscription = null;
     _connection?.close();
     _connection = null;
-    _status.add(false);
+    if (notify) _status.add(false);
   }
 }

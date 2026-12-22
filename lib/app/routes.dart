@@ -6,10 +6,12 @@ import '../models/lesson.dart';
 import '../models/strategy_config.dart';
 import '../viewmodels/live_price_view_model.dart';
 import '../viewmodels/auth_view_model.dart';
+import '../viewmodels/coin_search_view_model.dart';
 import '../viewmodels/price_detail_view_model.dart';
 import '../viewmodels/profile_view_model.dart';
 import '../views/screens/article_screen.dart';
 import '../views/screens/backtest_results_screen.dart';
+import '../views/screens/coin_search_screen.dart';
 import '../views/screens/home_screen.dart';
 import '../views/screens/kick_screen.dart';
 import '../views/screens/login_screen.dart';
@@ -41,6 +43,7 @@ class AppRoutes {
   static const priceDetail = '/price'; // argument: the symbol (String)
   static const strategy = '/strategy'; // argument: StrategyConfig to edit
   static const results = '/results'; // argument: BacktestResult
+  static const search = '/search';
 
   // Maps each route name to the function that builds its screen.
   static Map<String, WidgetBuilder> get routes => {
@@ -82,6 +85,12 @@ class AppRoutes {
     results: (context) => RouteGuard(
       child: BacktestResultsScreen(
         result: ModalRoute.of(context)!.settings.arguments as BacktestResult,
+      ),
+    ),
+    search: (context) => RouteGuard(
+      child: ChangeNotifierProvider(
+        create: (context) => CoinSearchViewModel(context.read())..load(),
+        child: const CoinSearchScreen(),
       ),
     ),
     priceDetail: (context) {

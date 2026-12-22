@@ -6,6 +6,7 @@ import '../../viewmodels/settings_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../widgets/formatters.dart';
 import '../widgets/logout_dialog.dart';
+import '../widgets/pkr_rate_tile.dart';
 
 /// App settings. Opened from the Drawer.
 class SettingsScreen extends StatelessWidget {
@@ -115,6 +116,13 @@ class SettingsScreen extends StatelessWidget {
             value: settings.shakeToRefresh,
             onChanged: settings.setShakeToRefresh,
           ),
+          SwitchListTile(
+            title: const Text('Show values in rupees'),
+            subtitle: const Text('Adds a PKR estimate under your balance'),
+            value: settings.showPkr,
+            onChanged: settings.setShowPkr,
+          ),
+          if (settings.showPkr) const PkrRateTile(),
           ListTile(
             title: const Text('Reset wallet'),
             subtitle: const Text('Start again with 100,000 virtual USDT'),

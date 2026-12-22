@@ -45,6 +45,12 @@ class TradingRepository {
     await cloud?.portfolioChanged();
   }
 
+  /// Saves a position's new stop-loss and take-profit.
+  Future<void> saveTargets(Position position) async {
+    await _db.updatePosition(position);
+    await cloud?.portfolioChanged();
+  }
+
   Future<void> cancelOrder(Order order) async {
     await _db.updateOrder(
       Order(

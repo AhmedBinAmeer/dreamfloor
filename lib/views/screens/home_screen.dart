@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/routes.dart';
 import '../widgets/app_drawer.dart';
 import 'architect_screen.dart';
 import 'deeper_level_screen.dart';
@@ -34,7 +35,17 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_selectedIndex])),
+      appBar: AppBar(
+        title: Text(_titles[_selectedIndex]),
+        actions: [
+          if (_selectedIndex == 0)
+            IconButton(
+              tooltip: 'Search coins',
+              icon: const Icon(Icons.search),
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
+            ),
+        ],
+      ),
       drawer: const AppDrawer(), // adds the menu button to the AppBar
       body: _screens[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(

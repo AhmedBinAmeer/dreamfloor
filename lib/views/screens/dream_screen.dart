@@ -111,6 +111,11 @@ class _DreamScreenState extends State<DreamScreen> {
     ];
     // Latest price of each coin, for the profit and loss of positions.
     final prices = {for (final t in tickers) t.symbol: t.price};
+    // Coins found with the search are not on the list, but are streamed.
+    for (final position in trading.positions) {
+      final ticker = live.latest(position.symbol);
+      if (ticker != null) prices[position.symbol] = ticker.price;
+    }
 
     return RefreshIndicator(
       onRefresh: viewModel.load, // pull down to refresh

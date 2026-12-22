@@ -3,6 +3,7 @@ import 'package:dreamfloor/engine/backtest_engine.dart';
 import 'package:dreamfloor/main.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/models/app_user.dart';
+import 'package:dreamfloor/models/journal_entry.dart';
 import 'package:dreamfloor/models/order.dart';
 import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
@@ -38,6 +39,8 @@ class Fakes {
   final lock = FakeLockRepository();
   final biometrics = FakeBiometricService();
   final profile = FakeProfileRepository();
+  final journal = FakeJournalRepository();
+  final rates = FakeExchangeRateService();
 }
 
 /// The app with made-up prices, so tests never use the internet.
@@ -67,6 +70,8 @@ Widget app([
   biometricService: fakes.biometrics,
   profileRepository: fakes.profile,
   avatarPicker: FakeAvatarPicker(),
+  journalRepository: fakes.journal,
+  exchangeRates: fakes.rates,
 );
 
 /// Starts the app and waits for the splash screen to finish.
@@ -470,7 +475,7 @@ void main() {
     expect(find.text('98,999.00 USDT'), findsOneWidget);
     // Bought at 50, now 49: 20 coins lose 20 USDT.
     await tester.scrollUntilVisible(
-      find.text('-20.00 USDT'),
+      find.text('P&L -20.00 USDT'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
@@ -478,7 +483,7 @@ void main() {
 
     server.send('ETHUSDT', 52);
     await tester.pumpAndSettle(const Duration(seconds: 1));
-    expect(find.text('+40.00 USDT'), findsOneWidget);
+    expect(find.text('P&L +40.00 USDT'), findsOneWidget);
   });
 
   testWidgets('the socket closes in the background and reopens', (
@@ -1117,6 +1122,11 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byTooltip('Search coins'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       final bar = find.byType(BottomNavigationBar);
       for (final tab in [
         'The Dream',
@@ -1239,5 +1249,151 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(buzzes, [null, 'HapticFeedbackType.mediumImpact']);
+  });
+
+  testWidgets('a stop-loss set on a position sells it at that price', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    fakes.trading.positions['ETHUSDT'] = Position(
+      symbol: 'ETHUSDT',
+      quantity: 2,
+      averagePrice: 100,
+    );
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server, null, null, fakes));
+    await finishSplash(tester);
+
+    final shield = find.byTooltip('Stop-loss and take-profit');
+    await tester.scrollUntilVisible(
+      shield,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(shield);
+    await tester.pumpAndSettle();
+    await tester.tap(shield);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('stop')), '150');
+    await tester.tap(find.text('Save targets'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('The stop-loss must be below the current price.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byKey(const Key('stop')), '90');
+    await tester.tap(find.text('Save targets'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stop 90.00'), findsOneWidget);
+
+    server.send('ETHUSDT', 95);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(fakes.trading.positions['ETHUSDT']!.quantity, 2);
+
+    server.send('ETHUSDT', 89);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(fakes.trading.positions['ETHUSDT']!.quantity, 0);
+    expect(fakes.trading.filled.single.price, 89);
+    expect(fakes.notifications.shown.single, contains('Sold 2 ETH'));
+  });
+
+  testWidgets('a searched coin can be starred and then streams', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    final server = FakeSocketServer();
+    await tester.pumpWidget(app(null, null, server, null, null, fakes));
+    await finishSplash(tester);
+
+    await tester.tap(find.byTooltip('Search coins'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('search')), 'dog');
+    await tester.pumpAndSettle();
+    expect(find.text('ADA'), findsNothing);
+    await tester.tap(find.byTooltip('Add DOGE to favourites'));
+    await tester.pumpAndSettle();
+    expect(fakes.favourites.symbols, {'DOGEUSDT'});
+    expect(server.opened, 2); // reconnected with the new coin
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('DOGE'), findsOneWidget);
+    server.send('DOGEUSDT', 0.25);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('0.2500'), findsOneWidget);
+  });
+
+  testWidgets('a trade gets a mood and a note in the journal', (tester) async {
+    final fakes = Fakes();
+    fakes.trading.filled.add(
+      Order(
+        id: 1,
+        symbol: 'BTCUSDT',
+        side: OrderSide.buy,
+        type: OrderType.market,
+        quantity: 0.5,
+        price: 100,
+        createdAt: DateTime(2026, 3, 5),
+        status: OrderStatus.filled,
+      ),
+    );
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await tester.tap(find.text('Reality Check'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('5/3/2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Greedy'));
+    await tester.enterText(find.byKey(const Key('note')), 'Chased the pump');
+    await tester.tap(find.text('Save note'));
+    await tester.pumpAndSettle();
+
+    expect(fakes.journal.entries[1]!.mood, Mood.greedy);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(find.text('Greedy: 1'), findsOneWidget);
+    expect(find.text('Greedy - Chased the pump'), findsOneWidget);
+  });
+
+  testWidgets('rupees use the downloaded rate, or one typed by hand', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    expect(find.textContaining('PKR'), findsNothing);
+
+    await openFromDrawer(tester, 'Settings');
+    await tester.scrollUntilVisible(
+      find.text('Show values in rupees'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Show values in rupees'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 USDT = 280.00 PKR'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('≈ PKR 28,000,000.00'), findsOneWidget);
+
+    await openFromDrawer(tester, 'Settings');
+    await tester.scrollUntilVisible(
+      find.byTooltip('Type a rate'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.byTooltip('Type a rate'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Type a rate'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('rate')), '300');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.pkrRate, 300);
   });
 }

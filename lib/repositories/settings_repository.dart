@@ -13,6 +13,11 @@ class SettingsRepository {
   bool get shakeToRefresh => _prefs.getBool('shakeToRefresh') ?? true;
   bool get onboardingDone => _prefs.getBool('onboardingDone') ?? false;
 
+  bool get showPkr => _prefs.getBool('showPkr') ?? false;
+  double get pkrRate => _prefs.getDouble('pkrRate') ?? 0; // 0 means not set
+
+  Future<void> saveShowPkr(bool on) => _prefs.setBool('showPkr', on);
+  Future<void> savePkrRate(double rate) => _prefs.setDouble('pkrRate', rate);
   Future<void> saveThemeName(String name) => _prefs.setString('theme', name);
   Future<void> savePriceAlerts(bool on) => _prefs.setBool('priceAlerts', on);
   Future<void> saveOrderFills(bool on) => _prefs.setBool('orderFills', on);

@@ -176,6 +176,61 @@ class TradingViewModel extends ChangeNotifier {
     });
   }
 
+  /// Sets or removes (null) the targets of one coin.
+  /// Throws [OrderRejected] if a target is on the wrong side of the price.
+  Future<void> setTargets(
+    String symbol, {
+    double? stopLoss,
+    double? takeProfit,
+    required double marketPrice,
+  }) {
+    return _oneAtATime(() async {
+      final position = _positions[symbol];
+      if (position == null) {
+        throw OrderRejected('You no longer hold this coin.');
+      }
+      _engine.checkTargets(
+        stopLoss: stopLoss,
+        takeProfit: takeProfit,
+        marketPrice: marketPrice,
+      );
+      await _repository.saveTargets(position.withTargets(stopLoss, takeProfit));
+      await _reload();
+    });
+  }
+
+  /// Sells every position whose stop-loss or take-profit has been reached.
+  /// Called with fresh prices only, never cached ones.
+  Future<List<({Order order, TargetKind kind})>> checkTargets(
+    Map<String, double> prices,
+  ) {
+    return _oneAtATime(() async {
+      final sold = <({Order order, TargetKind kind})>[];
+      for (final position in _positions.values.toList()) {
+        final price = prices[position.symbol];
+        if (price == null) continue;
+        final kind = _engine.targetHit(position, price);
+        if (kind == null) continue;
+        // Coins promised to waiting sell orders are being sold now.
+        for (final order in List.of(_pending)) {
+          if (order.symbol == position.symbol && order.side == OrderSide.sell) {
+            await _repository.cancelOrder(order);
+          }
+        }
+        final trade = _engine.closePosition(
+          position,
+          wallet: _wallet,
+          marketPrice: price,
+          now: DateTime.now(),
+        );
+        await _repository.saveTrade(trade);
+        await _reload();
+        sold.add((order: trade.order, kind: kind));
+      }
+      return sold;
+    });
+  }
+
   Future<void> cancelOrder(Order order) {
     return _oneAtATime(() async {
       await _repository.cancelOrder(order);

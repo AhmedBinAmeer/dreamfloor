@@ -38,8 +38,41 @@ class LivePriceViewModel extends ChangeNotifier {
   final Map<String, Timer> _recent = {};
   final Map<String, DateTime> _savedAt = {};
   bool _isForeground = true;
+  bool _isDisposed = false;
+
+  // Coins streamed besides the five default ones.
+  Set<String> _held = {}; // held, pending, favourite or with an alert
+  String? _viewing; // the coin whose screen is open
 
   Ticker? latest(String symbol) => _latest[symbol];
+
+  /// Called when the user's coins change, so their prices stream too.
+  void track(Set<String> symbols) {
+    _held = symbols;
+    _watch();
+    _loadSaved(symbols);
+  }
+
+  /// Offline, the last saved price is still better than none. It is not
+  /// marked as recent, so nothing can be traded on it.
+  Future<void> _loadSaved(Set<String> symbols) async {
+    var added = false;
+    for (final ticker in await _repository.cachedWatchlist(symbols)) {
+      if (_latest.containsKey(ticker.symbol)) continue;
+      _latest[ticker.symbol] = ticker;
+      added = true;
+    }
+    if (added && !_isDisposed) notifyListeners();
+  }
+
+  /// The detail screen of [symbol] is open; null when it closes.
+  void view(String? symbol) {
+    _viewing = symbol;
+    _watch();
+  }
+
+  void _watch() =>
+      _socket.watch({...MarketRepository.watchlist, ..._held, ?_viewing});
 
   bool isRecent(String symbol) => _recent.containsKey(symbol);
 
@@ -106,6 +139,7 @@ class LivePriceViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     // Stop listening first, so closing the socket notifies nobody.
     _priceSubscription.cancel();
     _statusSubscription.cancel();

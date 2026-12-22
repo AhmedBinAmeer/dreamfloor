@@ -125,8 +125,25 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _stat(String label, String value) =>
-      ListTile(dense: true, title: Text(label), trailing: Text(value));
+  // A plain Row: a ListTile cannot fit a long value at large font sizes.
+  Widget _stat(String label, String value) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Expanded(child: Text(label)), // wraps if it must
+          const SizedBox(width: 12),
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(value),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   void _say(ScaffoldMessengerState messenger, String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));

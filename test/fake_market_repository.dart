@@ -14,6 +14,9 @@ import 'package:dreamfloor/engine/trading_engine.dart';
 import 'package:dreamfloor/models/alert.dart';
 import 'package:dreamfloor/repositories/alert_repository.dart';
 import 'package:dreamfloor/repositories/favourites_repository.dart';
+import 'package:dreamfloor/models/journal_entry.dart';
+import 'package:dreamfloor/repositories/journal_repository.dart';
+import 'package:dreamfloor/services/exchange_rate_service.dart';
 import 'package:dreamfloor/services/notification_service.dart';
 import 'package:dreamfloor/services/shake_detector.dart';
 import 'package:dreamfloor/services/share_service.dart';
@@ -55,7 +58,17 @@ class FakeMarketRepository implements MarketRepository {
   Future<void> saveTicker(Ticker ticker) async => saved.add(ticker);
 
   @override
-  Future<List<Ticker>> cachedWatchlist() async => cached;
+  Future<List<Ticker>> cachedWatchlist([Set<String> extra = const {}]) async =>
+      cached;
+
+  @override
+  Future<List<String>> fetchCoins() async {
+    if (fail) throw ApiException('No connection');
+    return ['ADAUSDT', 'BTCUSDT', 'DOGEUSDT', 'ETHUSDT'];
+  }
+
+  @override
+  Future<List<String>> cachedCoins() async => [];
 
   @override
   Future<List<Candle>> cachedCandles(
@@ -78,8 +91,10 @@ class FakeMarketRepository implements MarketRepository {
   }
 
   @override
-  Future<List<Ticker>> fetchWatchlist() {
-    return Future.wait(MarketRepository.watchlist.map(fetchTicker));
+  Future<List<Ticker>> fetchWatchlist([Set<String> extra = const {}]) {
+    return Future.wait(
+      {...MarketRepository.watchlist, ...extra}.map(fetchTicker),
+    );
   }
 
   @override
@@ -156,6 +171,10 @@ class FakeTradingRepository implements TradingRepository {
 
   @override
   Future<void> cancelOrder(Order order) async => pending.remove(order);
+
+  @override
+  Future<void> saveTargets(Position position) async =>
+      positions[position.symbol] = position;
 
   final List<Order> filled = [];
 
@@ -415,6 +434,15 @@ class FakeSettingsRepository implements SettingsRepository {
   bool onboardingDone = true;
 
   @override
+  bool showPkr = false;
+  @override
+  double pkrRate = 0;
+
+  @override
+  Future<void> saveShowPkr(bool on) async => showPkr = on;
+  @override
+  Future<void> savePkrRate(double rate) async => pkrRate = rate;
+  @override
   Future<void> saveThemeName(String name) async => themeName = name;
   @override
   Future<void> savePriceAlerts(bool on) async => priceAlerts = on;
@@ -510,4 +538,26 @@ class FakeProfileRepository implements ProfileRepository {
 class FakeAvatarPicker implements AvatarPicker {
   @override
   Future<Uint8List?> pick({required bool fromCamera}) async => null;
+}
+
+/// The trade journal in memory.
+class FakeJournalRepository implements JournalRepository {
+  final entries = <int, JournalEntry>{};
+
+  @override
+  Future<Map<int, JournalEntry>> load() async => Map.of(entries);
+
+  @override
+  Future<void> save(JournalEntry entry) async => entries[entry.orderId] = entry;
+
+  @override
+  Future<void> delete(int orderId) async => entries.remove(orderId);
+}
+
+/// A rate that never needs the internet.
+class FakeExchangeRateService implements ExchangeRateService {
+  double? rate = 280;
+
+  @override
+  Future<double?> fetchPkrPerUsd() async => rate;
 }

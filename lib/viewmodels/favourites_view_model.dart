@@ -11,6 +11,7 @@ class FavouritesViewModel extends ChangeNotifier {
   Set<String> _symbols = {};
 
   bool isFavourite(String symbol) => _symbols.contains(symbol);
+  Set<String> get symbols => _symbols;
 
   Future<void> load() async {
     _symbols = await _repository.load();

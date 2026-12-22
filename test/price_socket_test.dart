@@ -71,4 +71,23 @@ void main() {
     await tester.pump(const Duration(minutes: 1));
     expect(server.opened, 1);
   });
+
+  testWidgets('watching another coin reconnects without a lost line', (
+    tester,
+  ) async {
+    final server = FakeSocketServer();
+    final socket = server.socket();
+    final status = <bool>[];
+    socket.connectionChanges.listen(status.add);
+    socket.connect();
+
+    socket.watch({...socket.symbols}); // the same coins: nothing happens
+    expect(server.opened, 1);
+    socket.watch({...socket.symbols, 'DOGEUSDT'});
+    await tester.pump();
+    expect(server.opened, 2);
+    expect(socket.uri.toString(), contains('dogeusdt@ticker'));
+    expect(status, isEmpty);
+    socket.disconnect();
+  });
 }

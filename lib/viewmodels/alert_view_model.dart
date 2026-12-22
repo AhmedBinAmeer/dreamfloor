@@ -88,16 +88,17 @@ class AlertViewModel extends ChangeNotifier {
     return fired;
   }
 
-  /// Tells the user that a waiting limit order has been filled.
-  Future<void> notifyFill(Order order) async {
+  /// Tells the user that a waiting limit order has been filled, or with
+  /// another [title] why a coin was sold.
+  Future<void> notifyFill(Order order, {String title = 'Order filled'}) async {
     final side = order.side == OrderSide.buy ? 'Bought' : 'Sold';
     await _notifications.requestPermission();
     await _notifications.show(
       // Alert ids start at 1, so order ids are moved out of their way.
       100000 + (order.id ?? 0),
-      'Order filled',
+      title,
       '$side ${formatQuantity(order.quantity)} ${coinName(order.symbol)} '
-          'at ${formatPrice(order.price)} USDT',
+      'at ${formatPrice(order.price)} USDT',
       channel: NotificationService.orderFills,
     );
   }

@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/alert.dart';
 import '../models/candle.dart';
+import '../models/journal_entry.dart';
 import '../models/order.dart';
 import '../models/position.dart';
 import '../models/strategy_config.dart';
@@ -30,11 +31,12 @@ class DatabaseHelper {
     // onUpgrade runs when an older install has a lower version number.
     return openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createTables,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createAccountTable(db);
         if (oldVersion < 3) await _createFavouritesTable(db);
+        if (oldVersion < 4) await _upgradeToTradingDepth(db);
       },
     );
   }
@@ -112,6 +114,7 @@ class DatabaseHelper {
 
     await _createAccountTable(db);
     await _createFavouritesTable(db);
+    await _upgradeToTradingDepth(db);
 
     // First launch: give the user their virtual money.
     await db.rawInsert('INSERT INTO wallet (id, balance) VALUES (1, ?)', [
@@ -131,6 +134,20 @@ class DatabaseHelper {
   // Added in version 3: the favourite coins.
   Future<void> _createFavouritesTable(Database db) {
     return db.execute('CREATE TABLE favourites (symbol TEXT PRIMARY KEY)');
+  }
+
+  // Added in version 4: targets on positions, the list of tradable coins and
+  // the trade journal. ALTER TABLE adds columns and keeps the existing rows.
+  Future<void> _upgradeToTradingDepth(Database db) async {
+    await db.execute('ALTER TABLE positions ADD COLUMN stopLoss REAL');
+    await db.execute('ALTER TABLE positions ADD COLUMN takeProfit REAL');
+    await db.execute('CREATE TABLE coins (symbol TEXT PRIMARY KEY)');
+    await db.execute('''
+      CREATE TABLE journal (
+        orderId INTEGER PRIMARY KEY,
+        mood TEXT NOT NULL,
+        note TEXT NOT NULL
+      )''');
   }
 
   // ---------- DML ----------
@@ -371,23 +388,22 @@ class DatabaseHelper {
           position.symbol,
         ]);
       } else {
-        await txn.rawInsert(
-          'INSERT OR REPLACE INTO positions (symbol, quantity, averagePrice) '
-          'VALUES (?, ?, ?)',
-          [position.symbol, position.quantity, position.averagePrice],
-        );
+        await _insertPosition(txn, position);
       }
     });
   }
 
   // Positions (one per coin)
 
-  Future<void> insertPosition(Position p) async {
-    final db = await database;
+  Future<void> insertPosition(Position p) async =>
+      _insertPosition(await database, p);
+
+  Future<void> _insertPosition(DatabaseExecutor db, Position p) async {
     await db.rawInsert(
-      'INSERT OR REPLACE INTO positions (symbol, quantity, averagePrice) '
-      'VALUES (?, ?, ?)',
-      [p.symbol, p.quantity, p.averagePrice],
+      'INSERT OR REPLACE INTO positions '
+      '(symbol, quantity, averagePrice, stopLoss, takeProfit) '
+      'VALUES (?, ?, ?, ?, ?)',
+      [p.symbol, p.quantity, p.averagePrice, p.stopLoss, p.takeProfit],
     );
   }
 
@@ -400,8 +416,9 @@ class DatabaseHelper {
   Future<int> updatePosition(Position p) async {
     final db = await database;
     return db.rawUpdate(
-      'UPDATE positions SET quantity = ?, averagePrice = ? WHERE symbol = ?',
-      [p.quantity, p.averagePrice, p.symbol],
+      'UPDATE positions SET quantity = ?, averagePrice = ?, stopLoss = ?, '
+      'takeProfit = ? WHERE symbol = ?',
+      [p.quantity, p.averagePrice, p.stopLoss, p.takeProfit, p.symbol],
     );
   }
 
@@ -517,6 +534,7 @@ class DatabaseHelper {
       await txn.rawDelete('DELETE FROM strategies');
       await txn.rawDelete('DELETE FROM alerts');
       await txn.rawDelete('DELETE FROM favourites');
+      await txn.rawDelete('DELETE FROM journal');
       await txn.rawDelete('DELETE FROM account');
       await txn.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
         Wallet.startingBalance,
@@ -528,6 +546,7 @@ class DatabaseHelper {
   Future<void> resetPortfolio() async {
     final db = await database;
     await db.transaction((txn) async {
+      await txn.rawDelete('DELETE FROM journal');
       await txn.rawDelete('DELETE FROM orders');
       await txn.rawDelete('DELETE FROM positions');
       await txn.rawUpdate('UPDATE wallet SET balance = ? WHERE id = 1', [
@@ -561,11 +580,7 @@ class DatabaseHelper {
       );
       await txn.rawDelete('DELETE FROM positions');
       for (final p in positions) {
-        await txn.rawInsert(
-          'INSERT INTO positions (symbol, quantity, averagePrice) '
-          'VALUES (?, ?, ?)',
-          [p.symbol, p.quantity, p.averagePrice],
-        );
+        await _insertPosition(txn, p);
       }
     });
   }
@@ -626,5 +641,48 @@ class DatabaseHelper {
   Future<int> deleteFavourite(String symbol) async {
     final db = await database;
     return db.rawDelete('DELETE FROM favourites WHERE symbol = ?', [symbol]);
+  }
+
+  // Coins: every USDT pair that can be searched for.
+
+  Future<void> replaceCoins(List<String> symbols) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.rawDelete('DELETE FROM coins');
+      final batch = txn.batch();
+      for (final symbol in symbols) {
+        batch.rawInsert('INSERT OR REPLACE INTO coins (symbol) VALUES (?)', [
+          symbol,
+        ]);
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  Future<List<String>> fetchCoins() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT symbol FROM coins ORDER BY symbol');
+    return [for (final row in rows) row['symbol'] as String];
+  }
+
+  // Journal: at most one entry per order.
+
+  Future<void> saveJournalEntry(JournalEntry e) async {
+    final db = await database;
+    await db.rawInsert(
+      'INSERT OR REPLACE INTO journal (orderId, mood, note) VALUES (?, ?, ?)',
+      [e.orderId, e.mood.name, e.note],
+    );
+  }
+
+  Future<List<JournalEntry>> fetchJournal() async {
+    final db = await database;
+    final rows = await db.rawQuery('SELECT * FROM journal');
+    return rows.map(JournalEntry.fromJson).toList();
+  }
+
+  Future<int> deleteJournalEntry(int orderId) async {
+    final db = await database;
+    return db.rawDelete('DELETE FROM journal WHERE orderId = ?', [orderId]);
   }
 }

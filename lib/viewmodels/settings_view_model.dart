@@ -1,13 +1,36 @@
 import 'package:flutter/material.dart';
 
 import '../repositories/settings_repository.dart';
+import '../services/exchange_rate_service.dart';
 
 /// The user's preferences. MaterialApp watches it, so a theme change shows
 /// at once.
 class SettingsViewModel extends ChangeNotifier {
-  SettingsViewModel(this._repository);
+  SettingsViewModel(this._repository, [this._rates]);
 
   final SettingsRepository _repository;
+  final ExchangeRateService? _rates;
+
+  bool get showPkr => _repository.showPkr;
+  double get pkrRate => _repository.pkrRate;
+
+  /// The rupee rate to convert with, or null if rupees are switched off.
+  double? get activePkrRate => showPkr && pkrRate > 0 ? pkrRate : null;
+
+  Future<void> setShowPkr(bool on) async {
+    await _save(_repository.saveShowPkr(on));
+    if (on && pkrRate == 0) await refreshPkrRate();
+  }
+
+  Future<void> setPkrRate(double rate) => _save(_repository.savePkrRate(rate));
+
+  /// False if the rate could not be downloaded; the old one is kept.
+  Future<bool> refreshPkrRate() async {
+    final rate = await _rates?.fetchPkrPerUsd();
+    if (rate == null) return false;
+    await setPkrRate(rate);
+    return true;
+  }
 
   ThemeMode get themeMode => ThemeMode.values.byName(_repository.themeName);
   bool get priceAlerts => _repository.priceAlerts;

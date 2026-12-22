@@ -31,6 +31,10 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 | **Profile** | Username, avatar from camera or gallery, member-since date, trading stats, app lock, change password and delete account. |
 | **Settings** | Light, Dark or System theme, notification types, shake-to-refresh, and **Reset wallet**. |
 
+**Trading depth:** search any USDT pair and star it to keep it on The Dream; set a stop-loss and
+take-profit on a holding; note your mood and reason for each trade and review them in Reality Check;
+show values in Pakistani rupees using a downloaded or typed rate.
+
 Each coin card has a 24-hour sparkline, turning the phone sideways on a coin shows the chart full
 screen, and order fills and alerts vibrate the phone.
 
@@ -162,12 +166,28 @@ test/             unit and widget tests
 | **Accessibility**: `Semantics`, large text, "remove animations" | chart and sparkline widgets, `price_detail_screen.dart` |
 | **Widget tests**: rotation, haptics, every screen at 2x text | `test/widget_test.dart` |
 
+### Milestone 12: trading depth
+
+| Topic | Where |
+|---|---|
+| **Business rules** with unit tests: stop-loss and take-profit | `engine/trading_engine.dart`, `viewmodels/trading_view_model.dart` |
+| **SQLite migration**: `ALTER TABLE`, new tables, `onUpgrade` | `services/database_helper.dart` |
+| **Streams**: resubscribing when the set of coins changes | `services/price_socket.dart`, `main.dart` |
+| **REST + JSON**: exchangeInfo, exchange rate | `repositories/market_repository.dart`, `services/exchange_rate_service.dart` |
+| **Search**: TextField filtering a `ListView.builder` | `screens/coin_search_screen.dart`, `viewmodels/coin_search_view_model.dart` |
+| **ChoiceChip**, Wrap, enum, journal CRUD | `widgets/journal_section.dart`, `repositories/journal_repository.dart` |
+| **Forms in bottom sheets and dialogs** | `widgets/targets_sheet.dart`, `widgets/pkr_rate_tile.dart` |
+| **shared_preferences** | rupee switch and rate in `repositories/settings_repository.dart` |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
 
 - `GET https://api.binance.com/api/v3/klines` for candles
 - `GET https://api.binance.com/api/v3/ticker/24hr` for the 24-hour figures
+- `GET https://api.binance.com/api/v3/exchangeInfo` for the list of coins to search
+- `GET https://open.er-api.com/v6/latest/USD` for the rupee rate
+  ([Rates By Exchange Rate API](https://www.exchangerate-api.com))
 - `wss://stream.binance.com:9443/ws/<symbol>@ticker` for live prices
 
 Coin logos come from the free CC0 set [spothq/cryptocurrency-icons](https://github.com/spothq/cryptocurrency-icons).
@@ -177,6 +197,10 @@ Lesson articles open from Wikipedia.
 
 - Price alerts and order-fill notifications only work while Dreamfloor is open, because live prices
   stream only in the foreground (this saves battery and data).
+- Stop-loss and take-profit are watched only while the app is open, and sell at the price seen then,
+  which can be past the target if the market jumps.
+- Price alerts and backtests offer the five default coins only.
+- The trade journal stays on the phone, like the trade history.
 - Trade history stays on the phone; the cloud copy holds the wallet and positions, strategies and alerts.
 - Favourites and settings belong to the phone and are not synced.
 - The App PIN belongs to one phone. It guards against casual access, not against someone who can copy

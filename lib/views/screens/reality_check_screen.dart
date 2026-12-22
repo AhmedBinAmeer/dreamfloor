@@ -11,6 +11,8 @@ import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/animated_number.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
+import '../widgets/journal_section.dart';
+import '../widgets/rupee_text.dart';
 
 /// Reality Check tab: portfolio value, allocation and trade history.
 /// Has no Scaffold because HomeScreen provides it.
@@ -39,6 +41,8 @@ class RealityCheckScreen extends StatelessWidget {
         _allocation(context, summary),
         _heading('Trade history'),
         _history(context, trading.history),
+        _heading('Trade journal'),
+        JournalSection(orders: trading.history),
       ],
     );
   }
@@ -66,6 +70,7 @@ class RealityCheckScreen extends StatelessWidget {
               format: (value) => '${formatMoney(value)} USDT',
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
             ),
+            RupeeText(usdt: summary.total),
             Text(
               'Total P&L ${gain ? '+' : ''}${formatMoney(summary.profit)} '
               '(${formatPercent(summary.profitPercent)})',
@@ -162,6 +167,7 @@ class RealityCheckScreen extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(
+        showCheckboxColumn: false, // tapping a row opens its journal note
         columnSpacing: 14,
         horizontalMargin: 12,
         headingTextStyle: const TextStyle(
@@ -180,6 +186,7 @@ class RealityCheckScreen extends StatelessWidget {
         rows: [
           for (final order in orders)
             DataRow(
+              onSelectChanged: (_) => openJournal(context, order),
               cells: [
                 DataCell(Text(formatDate(order.createdAt))),
                 DataCell(Text(coinName(order.symbol))),
