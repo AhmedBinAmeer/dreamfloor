@@ -2,6 +2,7 @@ import 'package:dreamfloor/app/routes.dart';
 import 'package:dreamfloor/engine/backtest_engine.dart';
 import 'package:dreamfloor/main.dart';
 import 'package:dreamfloor/models/alert.dart';
+import 'package:dreamfloor/models/app_user.dart';
 import 'package:dreamfloor/models/order.dart';
 import 'package:dreamfloor/models/position.dart';
 import 'package:dreamfloor/models/strategy_config.dart';
@@ -32,6 +33,9 @@ class Fakes {
   final share = FakeShareService();
   final settings = FakeSettingsRepository();
   final trading = FakeTradingRepository();
+  final lock = FakeLockRepository();
+  final biometrics = FakeBiometricService();
+  final profile = FakeProfileRepository();
 }
 
 /// The app with made-up prices, so tests never use the internet.
@@ -57,6 +61,10 @@ Widget app([
   marketRepository: repository ?? FakeMarketRepository(),
   connectivityService: connectivity ?? FakeConnectivityService(),
   tradingRepository: fakes.trading,
+  lockRepository: fakes.lock,
+  biometricService: fakes.biometrics,
+  profileRepository: fakes.profile,
+  avatarPicker: FakeAvatarPicker(),
 );
 
 /// Starts the app and waits for the splash screen to finish.
@@ -121,6 +129,16 @@ void main() {
     expect(account.currentUser, isNull);
 
     await submit('secret1');
+    expect(find.text('Verify your email'), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsNothing);
+
+    await tester.tap(find.text("I've verified"));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Not verified yet'), findsOneWidget);
+
+    account.linkClicked = true;
+    await tester.tap(find.text("I've verified"));
+    await tester.pumpAndSettle();
     expect(find.byType(BottomNavigationBar), findsOneWidget);
     // Register was closed, so there is nothing to go back to.
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
@@ -891,6 +909,132 @@ void main() {
     expect(find.text('What is a candle?'), findsOneWidget); // back in Totem
   });
 
+  Future<void> typePin(WidgetTester tester, String pin) async {
+    for (final digit in pin.split('')) {
+      await tester.tap(find.widgetWithText(OutlinedButton, digit));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a saved session opens locked until the PIN is right', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    fakes.lock.pins['u1'] = '1234';
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    expect(find.text('Enter your App PIN'), findsOneWidget);
+
+    await typePin(tester, '9999');
+    expect(find.text('Wrong PIN. Tries left: 4'), findsOneWidget);
+    await typePin(tester, '1234');
+    expect(find.text('Enter your App PIN'), findsNothing);
+  });
+
+  testWidgets('a fingerprint unlocks without the PIN', (tester) async {
+    final fakes = Fakes();
+    fakes.lock.pins['u1'] = '1234';
+    fakes.lock.biometric.add('u1');
+    fakes.biometrics.accepts = true;
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    expect(find.text('Enter your App PIN'), findsNothing);
+  });
+
+  testWidgets('the password fallback signs out and removes the PIN', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    fakes.lock.pins['u1'] = '1234';
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+
+    await tester.tap(find.text('Use email and password instead'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(fakes.lock.pins, isEmpty);
+  });
+
+  testWidgets('forgot password sends a reset email', (tester) async {
+    final account = FakeAccountRepository(signedIn: false);
+    await tester.pumpWidget(app(null, null, null, null, account));
+    await finishSplash(tester);
+    await tester.ensureVisible(find.text('Forgot password?'));
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('field0')), 'ali@example.com');
+    await tester.tap(find.text('Send link'));
+    await tester.pumpAndSettle();
+    expect(account.resets, ['ali@example.com']);
+  });
+
+  testWidgets('Continue with Google signs in', (tester) async {
+    final account = FakeAccountRepository(signedIn: false);
+    await tester.pumpWidget(app(null, null, null, null, account));
+    await finishSplash(tester);
+    await tester.ensureVisible(find.text('Continue with Google'));
+    await tester.tap(find.text('Continue with Google'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Profile saves a username and turns the lock on', (tester) async {
+    final fakes = Fakes();
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await openFromDrawer(tester, 'Profile');
+
+    await tester.tap(find.byTooltip('Edit username'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('field0')), 'night_owl');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(fakes.profile.username, 'night_owl');
+    expect(find.text('night_owl'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('App lock'), 200);
+    await tester.ensureVisible(find.text('App lock'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('App lock'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('field0')), '2468');
+    await tester.enterText(find.byKey(const Key('field1')), '2468');
+    await tester.tap(find.text('Save PIN'));
+    await tester.pumpAndSettle();
+    expect(fakes.lock.pins['u1'], '2468');
+    // Setting a PIN must not lock the person who is using the app.
+    expect(find.text('Enter your App PIN'), findsNothing);
+  });
+
+  testWidgets('deleting the account asks for the password', (tester) async {
+    final account = FakeAccountRepository();
+    await tester.pumpWidget(app(null, null, null, null, account));
+    await finishSplash(tester);
+    await openFromDrawer(tester, 'Profile');
+
+    Future<void> delete(String password) async {
+      await tester.scrollUntilVisible(find.text('Delete account'), 200);
+      await tester.ensureVisible(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('field0')), password);
+      await tester.tap(find.text('Delete forever'));
+      await tester.pumpAndSettle();
+    }
+
+    await delete('wrong!');
+    expect(account.deleted, isFalse);
+    expect(find.text('Wrong email or password.'), findsOneWidget);
+    // Let the message leave, so that it does not cover the row.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await delete('secret1');
+    expect(account.deleted, isTrue);
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
   // A screen that does not fit throws an overflow error, which fails the
   // test. So this checks every screen in the light theme at the sizes where
   // layouts usually break: a small phone, sideways, and a large font.
@@ -901,6 +1045,37 @@ void main() {
     'small phone': (const Size(720, 1280), 1.3), // 360 dp wide
   };
   for (final layout in layouts.entries) {
+    testWidgets('lock and verify screens fit: ${layout.key}', (tester) async {
+      tester.view.physicalSize = layout.value.$1;
+      tester.view.devicePixelRatio = layout.key == 'small phone' ? 2.0 : 2.625;
+      tester.platformDispatcher.textScaleFactorTestValue = layout.value.$2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final fakes = Fakes()..lock.pins['u1'] = '1234';
+      final account = FakeAccountRepository()
+        ..currentUser = const AppUser(
+          uid: 'u1',
+          email: 'a.very.long.address@students.example.edu',
+          emailVerified: false,
+        );
+      await tester.pumpWidget(app(null, null, null, null, account, fakes));
+      await finishSplash(tester);
+      expect(find.text('Verify your email'), findsOneWidget);
+
+      account.linkClicked = true;
+      await tester.ensureVisible(find.text("I've verified"));
+      await tester.tap(find.text("I've verified"));
+      await tester.pumpAndSettle();
+      // Verified during this run, so not locked yet. Open again, locked.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        app(null, null, null, null, FakeAccountRepository(), fakes),
+      );
+      await finishSplash(tester);
+      expect(find.text('Enter your App PIN'), findsOneWidget);
+    });
+
     testWidgets('every screen fits: ${layout.key}, light theme', (
       tester,
     ) async {
@@ -934,8 +1109,11 @@ void main() {
         await tester.tap(find.descendant(of: bar, matching: find.text(tab)));
         await tester.pumpAndSettle();
       }
-      for (final item in ['Totem', 'The Kick', 'Settings']) {
+      for (final item in ['Profile', 'Totem', 'The Kick', 'Settings']) {
         await openFromDrawer(tester, item);
+        if (item == 'Profile') {
+          await tester.scrollUntilVisible(find.text('Delete account'), 200);
+        }
         if (item == 'Totem') {
           await tester.scrollUntilVisible(find.text('Drawdown'), 200);
           await tester.ensureVisible(find.text('Drawdown'));

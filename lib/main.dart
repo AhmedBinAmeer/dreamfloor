@@ -10,10 +10,14 @@ import 'repositories/account_repository.dart';
 import 'repositories/alert_repository.dart';
 import 'repositories/backtest_repository.dart';
 import 'repositories/favourites_repository.dart';
+import 'repositories/lock_repository.dart';
+import 'repositories/profile_repository.dart';
 import 'repositories/market_repository.dart';
 import 'repositories/settings_repository.dart';
 import 'repositories/trading_repository.dart';
 import 'services/api_client.dart';
+import 'services/avatar_picker.dart';
+import 'services/biometric_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/database_helper.dart';
 import 'services/firebase_service.dart';
@@ -28,10 +32,12 @@ import 'viewmodels/connectivity_view_model.dart';
 import 'viewmodels/deeper_level_view_model.dart';
 import 'viewmodels/favourites_view_model.dart';
 import 'viewmodels/live_price_view_model.dart';
+import 'viewmodels/lock_view_model.dart';
 import 'viewmodels/settings_view_model.dart';
 import 'viewmodels/trading_view_model.dart';
 import 'viewmodels/watchlist_view_model.dart';
 import 'views/widgets/lifecycle_watcher.dart';
+import 'views/widgets/lock_screen.dart';
 
 Future<void> main() async {
   // Needed before using plugins (such as sqflite) ahead of runApp.
@@ -54,16 +60,18 @@ Future<void> main() async {
     firebaseReady = false;
     debugPrint('Firebase did not start: $e');
   }
-  final account = AccountRepository(
-    FirebaseService(isReady: firebaseReady),
-    database,
-  );
+  final firebase = FirebaseService(isReady: firebaseReady);
+  final account = AccountRepository(firebase, database);
 
   runApp(
     DreamfloorApp(
       marketRepository: MarketRepository(ApiClient.instance, database),
       connectivityService: ConnectivityService(),
       accountRepository: account,
+      lockRepository: LockRepository(preferences),
+      biometricService: BiometricService(),
+      profileRepository: ProfileRepository(firebase),
+      avatarPicker: AvatarPicker(),
       tradingRepository: TradingRepository(database, cloud: account),
       backtestRepository: BacktestRepository(
         ApiClient.instance,
@@ -91,6 +99,10 @@ class DreamfloorApp extends StatelessWidget {
     required this.priceSocket,
     required this.backtestRepository,
     required this.accountRepository,
+    required this.lockRepository,
+    required this.biometricService,
+    required this.profileRepository,
+    required this.avatarPicker,
     required this.alertRepository,
     required this.favouritesRepository,
     required this.notificationService,
@@ -107,6 +119,10 @@ class DreamfloorApp extends StatelessWidget {
   final PriceSocket priceSocket;
   final BacktestRepository backtestRepository;
   final AccountRepository accountRepository;
+  final LockRepository lockRepository;
+  final BiometricService biometricService;
+  final ProfileRepository profileRepository;
+  final AvatarPicker avatarPicker;
   final AlertRepository alertRepository;
   final FavouritesRepository favouritesRepository;
   final NotificationService notificationService;
@@ -123,6 +139,8 @@ class DreamfloorApp extends StatelessWidget {
         Provider<MarketRepository>.value(value: marketRepository),
         Provider<ShakeDetector>.value(value: shakeDetector),
         Provider<ShareService>.value(value: shareService),
+        Provider<ProfileRepository>.value(value: profileRepository),
+        Provider<AvatarPicker>.value(value: avatarPicker),
         ChangeNotifierProvider(
           create: (context) => SettingsViewModel(settingsRepository),
         ),
@@ -166,6 +184,13 @@ class DreamfloorApp extends StatelessWidget {
           },
         ),
         ChangeNotifierProvider(
+          create: (context) => LockViewModel(
+            lockRepository,
+            biometricService,
+            context.read<AuthViewModel>(),
+          ),
+        ),
+        ChangeNotifierProvider(
           create: (context) => LivePriceViewModel(
             priceSocket,
             marketRepository,
@@ -206,6 +231,17 @@ class DreamfloorApp extends StatelessWidget {
             themeMode: settings.themeMode,
             initialRoute: AppRoutes.splash, // the first screen shown
             routes: AppRoutes.routes,
+            // Drawn above every route, so the lock covers dialogs too.
+            builder: (context, child) {
+              final locked = context.watch<LockViewModel>().isLocked;
+              return Stack(
+                children: [
+                  // Screen readers must not read what is behind the lock.
+                  ExcludeSemantics(excluding: locked, child: child),
+                  if (locked) const LockScreen(),
+                ],
+              );
+            },
           ),
         ),
       ),

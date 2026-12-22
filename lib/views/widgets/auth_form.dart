@@ -15,6 +15,7 @@ class AuthForm extends StatelessWidget {
     required this.onSwitch,
     required this.isBusy,
     this.error,
+    this.extras = const [],
   });
 
   final GlobalKey<FormState> formKey; // used to run all the validators
@@ -26,6 +27,7 @@ class AuthForm extends StatelessWidget {
   final VoidCallback onSwitch;
   final bool isBusy; // shows a spinner and disables the buttons
   final String? error;
+  final List<Widget> extras; // e.g. the Google button, under the main one
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +71,7 @@ class AuthForm extends StatelessWidget {
                             )
                           : Text(submitLabel),
                     ),
+                    ...extras,
                     TextButton(
                       onPressed: isBusy ? null : onSwitch,
                       child: Text(switchLabel),
@@ -150,6 +153,22 @@ class _PasswordFieldState extends State<PasswordField> {
         ),
       ),
       validator: widget.validator,
+    );
+  }
+}
+
+/// "Continue with Google", used on both Login and Register.
+class GoogleButton extends StatelessWidget {
+  const GoogleButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.account_circle),
+      label: const Text('Continue with Google'),
     );
   }
 }

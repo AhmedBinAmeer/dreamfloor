@@ -20,6 +20,27 @@ class FakeCloud implements FirebaseService {
   final portfolios = <String, Map<String, dynamic>>{};
   final strategies = <String, Map<String, Map<String, dynamic>>>{};
   bool offline = false;
+  bool wrongPassword = false;
+  final deletions = <String>[]; // what was deleted, in order
+
+  @override
+  Future<bool> reauthenticate(String? password) async {
+    if (wrongPassword) throw AccountException('Wrong email or password.');
+    return true;
+  }
+
+  @override
+  Future<void> deleteCloudData(String uid) async {
+    deletions.add('data');
+    portfolios.remove(uid);
+  }
+
+  @override
+  Future<void> deleteUser() async => deletions.add('login');
+
+  // Members that these tests never call.
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   @override
   AppUser? currentUser;
@@ -76,14 +97,6 @@ class FakeCloud implements FirebaseService {
   @override
   Future<void> deleteAlert(String uid, String id) async =>
       alerts[uid]?.remove(id);
-
-  @override
-  Future<AppUser> register(String name, String email, String password) =>
-      throw UnimplementedError();
-
-  @override
-  Future<AppUser> signIn(String email, String password) =>
-      throw UnimplementedError();
 
   @override
   Future<void> signOut() async => currentUser = null;
@@ -238,6 +251,31 @@ void main() {
     await expectLater(logIn(sara), throwsA(isA<AccountException>()));
     expect((await db.fetchWallet())!.balance, 500);
     expect(await account.isRestored(ali), isTrue);
+  });
+
+  test('deleting the account removes cloud, login and phone data', () async {
+    await logIn(ali);
+    await db.updateWallet(Wallet(balance: 500));
+    await db.insertStrategy(strategy('Mine'));
+
+    expect(await account.deleteAccount('secret1'), isTrue);
+    expect(cloud.deletions, ['data', 'login']);
+    expect((await db.fetchWallet())!.balance, Wallet.startingBalance);
+    expect(await db.fetchStrategies(), isEmpty);
+    expect(await db.fetchOwner(), isNull);
+  });
+
+  test('a wrong password deletes nothing', () async {
+    await logIn(ali);
+    await db.updateWallet(Wallet(balance: 500));
+    cloud.wrongPassword = true;
+
+    await expectLater(
+      account.deleteAccount('nope'),
+      throwsA(isA<AccountException>()),
+    );
+    expect(cloud.deletions, isEmpty);
+    expect((await db.fetchWallet())!.balance, 500);
   });
 
   test('an old version 1 database gains the account table', () async {

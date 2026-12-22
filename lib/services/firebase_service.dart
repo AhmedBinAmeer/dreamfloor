@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/app_user.dart';
 
@@ -48,7 +49,9 @@ class FirebaseService {
         password: password,
       );
       await result.user!.updateDisplayName(name);
-      return AppUser(uid: result.user!.uid, email: email, name: name);
+      await result.user!.sendEmailVerification();
+      await result.user!.reload(); // so that the new name is included
+      return _toAppUser(_auth.currentUser!);
     });
   }
 
@@ -62,14 +65,85 @@ class FirebaseService {
     });
   }
 
-  Future<void> signOut() async {
-    if (isReady) await _auth.signOut();
+  /// Null if the user closed the Google account chooser.
+  Future<AppUser?> signInWithGoogle() async {
+    final credential = await _googleCredential();
+    if (credential == null) return null;
+    return _guard(() async {
+      final result = await _auth.signInWithCredential(credential);
+      return _toAppUser(result.user!);
+    });
   }
+
+  Future<void>? _googleReady; // initialize() may only be called once
+
+  /// Shows the account chooser. Google gives back an ID token, which Firebase
+  /// accepts as proof of who this is. No time limit: the user is choosing.
+  Future<OAuthCredential?> _googleCredential() async {
+    try {
+      await (_googleReady ??= GoogleSignIn.instance.initialize());
+      final account = await GoogleSignIn.instance.authenticate();
+      return GoogleAuthProvider.credential(
+        idToken: account.authentication.idToken,
+      );
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      throw AccountException(
+        'Google sign-in failed. Check that this phone has a Google account.',
+      );
+    }
+  }
+
+  Future<void> signOut() async {
+    if (!isReady) return;
+    await _auth.signOut();
+    // Also forget the Google account, so the chooser is shown next time.
+    if (_googleReady != null) await GoogleSignIn.instance.signOut();
+  }
+
+  Future<void> sendPasswordReset(String email) =>
+      _guard(() => _auth.sendPasswordResetEmail(email: email));
+
+  Future<void> sendVerification() =>
+      _guard(() => _auth.currentUser!.sendEmailVerification());
+
+  /// Asks Firebase again, e.g. after the verification link was clicked.
+  Future<AppUser> reloadUser() {
+    return _guard(() async {
+      await _auth.currentUser!.reload();
+      return _toAppUser(_auth.currentUser!);
+    });
+  }
+
+  /// Firebase wants a fresh proof of identity before changing a password or
+  /// deleting the account. A null [password] means "use Google". False if the
+  /// user closed the Google chooser.
+  Future<bool> reauthenticate(String? password) async {
+    final AuthCredential? credential = password == null
+        ? await _googleCredential()
+        : EmailAuthProvider.credential(
+            email: _auth.currentUser!.email!,
+            password: password,
+          );
+    if (credential == null) return false;
+    await _guard(
+      () => _auth.currentUser!.reauthenticateWithCredential(credential),
+    );
+    return true;
+  }
+
+  Future<void> updatePassword(String password) =>
+      _guard(() => _auth.currentUser!.updatePassword(password));
+
+  Future<void> deleteUser() => _guard(() => _auth.currentUser!.delete());
 
   AppUser _toAppUser(User user) => AppUser(
     uid: user.uid,
     email: user.email ?? '',
     name: user.displayName ?? '',
+    emailVerified: user.emailVerified,
+    hasPassword: user.providerData.any((p) => p.providerId == 'password'),
+    createdAt: user.metadata.creationTime,
   );
 
   // ---------- Firestore CRUD ----------
@@ -86,6 +160,26 @@ class FirebaseService {
       'email': user.email,
       'lastLogin': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  Future<Map<String, dynamic>?> loadProfile(String uid) =>
+      _guard(() async => (await _user(uid).get()).data());
+
+  Future<void> updateProfile(String uid, Map<String, dynamic> data) =>
+      _guard(() => _user(uid).set(data, SetOptions(merge: true)));
+
+  /// Firestore does not delete sub-collections with their parent document, so
+  /// each one is emptied first.
+  Future<void> deleteCloudData(String uid) {
+    return _guard(() async {
+      for (final name in ['portfolio', 'strategies', 'alerts']) {
+        final result = await _user(uid).collection(name).get(_fromServer);
+        for (final doc in result.docs) {
+          await doc.reference.delete();
+        }
+      }
+      await _user(uid).delete();
+    });
   }
 
   /// Null if this account has never been synced.

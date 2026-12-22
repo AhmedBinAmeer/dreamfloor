@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../viewmodels/auth_view_model.dart';
 import '../views/screens/login_screen.dart';
+import '../views/screens/verify_email_screen.dart';
 import 'routes.dart';
 
 /// Wraps a protected screen: it is only built for a signed-in user.
@@ -17,6 +18,7 @@ class RouteGuard extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
     if (auth.isSignedIn) return child;
+    if (auth.needsVerification) return const VerifyEmailScreen();
     if (auth.isStarting) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -32,7 +34,9 @@ class GuestGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.watch<AuthViewModel>().isSignedIn) return child;
+    final auth = context.watch<AuthViewModel>();
+    // Also leave Register when the next step is verifying the email.
+    if (!auth.isSignedIn && !auth.needsVerification) return child;
     // Navigating is not allowed during a build, so do it just after.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!context.mounted) return;

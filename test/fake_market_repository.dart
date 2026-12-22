@@ -1,5 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dreamfloor/models/user_profile.dart';
+import 'package:dreamfloor/repositories/lock_repository.dart';
+import 'package:dreamfloor/repositories/profile_repository.dart';
+import 'package:dreamfloor/services/avatar_picker.dart';
+import 'package:dreamfloor/services/biometric_service.dart';
 
 import 'package:dreamfloor/repositories/settings_repository.dart';
 import 'package:dreamfloor/engine/trading_engine.dart';
@@ -258,7 +266,44 @@ class FakeAccountRepository implements AccountRepository {
 
   @override
   Future<AppUser> register(String name, String email, String password) async =>
-      currentUser = AppUser(uid: 'u2', email: email, name: name);
+      currentUser = AppUser(
+        uid: 'u2',
+        email: email,
+        name: name,
+        emailVerified: false,
+      );
+
+  bool linkClicked = false; // has the verification email been opened?
+  final resets = <String>[]; // addresses that asked for a password reset
+  bool deleted = false;
+
+  @override
+  Future<AppUser?> signInWithGoogle() async => currentUser = _ali;
+
+  @override
+  Future<void> sendPasswordReset(String email) async => resets.add(email);
+
+  @override
+  Future<void> sendVerification() async {}
+
+  @override
+  Future<AppUser> reloadUser() async => currentUser = AppUser(
+    uid: currentUser!.uid,
+    email: currentUser!.email,
+    emailVerified: linkClicked,
+  );
+
+  @override
+  Future<void> changePassword(String current, String next) async {}
+
+  @override
+  Future<bool> deleteAccount(String? password) async {
+    if (password != 'secret1') {
+      throw AccountException('Wrong email or password.');
+    }
+    currentUser = null;
+    return deleted = true;
+  }
 
   @override
   Future<void> signOut() async => currentUser = null;
@@ -388,4 +433,72 @@ class FakeShareService implements ShareService {
   @override
   Future<void> shareText(String text, {String? subject}) async =>
       this.text = text;
+}
+
+/// The App PIN kept in memory, unhashed.
+class FakeLockRepository implements LockRepository {
+  final pins = <String, String>{};
+  final biometric = <String>{};
+  var _wrong = 0;
+
+  @override
+  bool hasPin(String uid) => pins.containsKey(uid);
+
+  @override
+  bool usesBiometrics(String uid) => biometric.contains(uid);
+
+  @override
+  Future<void> savePin(String uid, String pin) async => pins[uid] = pin;
+
+  @override
+  Future<void> setBiometrics(String uid, bool on) async =>
+      on ? biometric.add(uid) : biometric.remove(uid);
+
+  @override
+  Future<int?> checkPin(String uid, String pin) async =>
+      pins[uid] == pin ? null : LockRepository.maxTries - ++_wrong;
+
+  @override
+  Future<void> remove(String uid) async {
+    pins.remove(uid);
+    biometric.remove(uid);
+  }
+}
+
+/// A finger that is accepted or refused as the test chooses.
+class FakeBiometricService implements BiometricService {
+  bool accepts = false;
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<bool> authenticate() async => accepts;
+}
+
+class FakeProfileRepository implements ProfileRepository {
+  String username = '';
+
+  @override
+  Future<UserProfile> load(String uid) async => UserProfile(username: username);
+
+  @override
+  Future<Uint8List?> loadAvatar(String uid, UserProfile profile) async => null;
+
+  @override
+  Future<void> saveUsername(String uid, String name) async => username = name;
+
+  @override
+  Future<void> saveAvatar(String uid, Uint8List bytes) async {}
+
+  @override
+  Future<void> deleteAvatarFile(String uid) async {}
+
+  @override
+  Future<Directory> Function() get folder => throw UnimplementedError();
+}
+
+class FakeAvatarPicker implements AvatarPicker {
+  @override
+  Future<Uint8List?> pick({required bool fromCamera}) async => null;
 }

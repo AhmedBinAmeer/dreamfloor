@@ -5,7 +5,9 @@ import '../models/backtest_result.dart';
 import '../models/lesson.dart';
 import '../models/strategy_config.dart';
 import '../viewmodels/live_price_view_model.dart';
+import '../viewmodels/auth_view_model.dart';
 import '../viewmodels/price_detail_view_model.dart';
+import '../viewmodels/profile_view_model.dart';
 import '../views/screens/article_screen.dart';
 import '../views/screens/backtest_results_screen.dart';
 import '../views/screens/home_screen.dart';
@@ -13,6 +15,7 @@ import '../views/screens/kick_screen.dart';
 import '../views/screens/login_screen.dart';
 import '../views/screens/onboarding_screen.dart';
 import '../views/screens/price_detail_screen.dart';
+import '../views/screens/profile_screen.dart';
 import '../views/screens/register_screen.dart';
 import '../views/screens/settings_screen.dart';
 import '../views/screens/splash_screen.dart';
@@ -34,6 +37,7 @@ class AppRoutes {
   static const walkthrough = '/walkthrough';
   static const kick = '/kick';
   static const settings = '/settings';
+  static const profile = '/profile';
   static const priceDetail = '/price'; // argument: the symbol (String)
   static const strategy = '/strategy'; // argument: StrategyConfig to edit
   static const results = '/results'; // argument: BacktestResult
@@ -55,6 +59,20 @@ class AppRoutes {
     walkthrough: (context) => const RouteGuard(child: WalkthroughScreen()),
     kick: (context) => const RouteGuard(child: KickScreen()),
     settings: (context) => const RouteGuard(child: SettingsScreen()),
+    profile: (context) => RouteGuard(
+      // Built inside a Builder, so that the guard has already checked there
+      // is a user before the ViewModel asks for one.
+      child: Builder(
+        builder: (context) => ChangeNotifierProvider(
+          create: (context) => ProfileViewModel(
+            context.read(),
+            context.read(),
+            context.read<AuthViewModel>().user?.uid ?? '',
+          )..load(),
+          child: const ProfileScreen(),
+        ),
+      ),
+    ),
     // No argument means a new strategy.
     strategy: (context) => RouteGuard(
       child: StrategyFormScreen(

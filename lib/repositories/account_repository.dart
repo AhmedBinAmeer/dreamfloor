@@ -28,7 +28,34 @@ class AccountRepository implements CloudSync {
   Future<AppUser> signIn(String email, String password) =>
       _firebase.signIn(email, password);
 
+  Future<AppUser?> signInWithGoogle() => _firebase.signInWithGoogle();
+
   Future<void> signOut() => _firebase.signOut();
+
+  Future<void> sendPasswordReset(String email) =>
+      _firebase.sendPasswordReset(email);
+
+  Future<void> sendVerification() => _firebase.sendVerification();
+
+  Future<AppUser> reloadUser() => _firebase.reloadUser();
+
+  Future<void> changePassword(String current, String next) async {
+    await _firebase.reauthenticate(current);
+    await _firebase.updatePassword(next);
+  }
+
+  /// Deletes the cloud data, the login and then the data on this phone.
+  /// False if the user backed out of the Google chooser.
+  Future<bool> deleteAccount(String? password) async {
+    final uid = currentUser!.uid;
+    // Asked first, so a wrong password stops before anything is deleted.
+    if (!await _firebase.reauthenticate(password)) return false;
+    await _firebase.deleteCloudData(uid);
+    await _firebase.deleteUser();
+    await _db.clearUserData();
+    await _firebase.signOut();
+    return true;
+  }
 
   /// True if the data on this phone already belongs to [user].
   Future<bool> isRestored(AppUser user) async =>

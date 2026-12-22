@@ -21,6 +21,7 @@ class AppDrawer extends StatelessWidget {
             decoration: BoxDecoration(color: AppColors.dreamPurple),
             child: Align(alignment: Alignment.bottomLeft, child: _Wordmark()),
           ),
+          _item(context, Icons.person, 'Profile', AppRoutes.profile),
           _item(context, Icons.school, 'Totem', AppRoutes.totem),
           _item(context, Icons.notifications, 'The Kick', AppRoutes.kick),
           _item(context, Icons.settings, 'Settings', AppRoutes.settings),
@@ -41,7 +42,7 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
-  // One menu row, written once and reused three times.
+  // One menu row, written once and reused for each entry.
   Widget _item(
     BuildContext context,
     IconData icon,

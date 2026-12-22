@@ -155,3 +155,88 @@ test/             unit tests for trading_engine, backtest_engine, strategies, ad
    shake-to-refresh, share results
 9. Totem + Reality Check + polish: onboarding, ExpansionPanel lessons, WebView articles,
    portfolio summary, settings (Switch, ToggleButtons, theme), app icon, release APK
+
+---
+
+# PHASE 2 (Milestones 10–17)
+
+Phase 1 (Milestones 1–9) is complete. Phase 2 makes Dreamfloor deeper and more polished.
+All Phase 1 rules still apply: one milestone at a time, MVVM, simple explainable code, comments on
+key logic, flutter analyze + flutter test before committing, and a summary of course topics covered.
+
+## Additional packages allowed in Phase 2
+Use ONLY these new packages (plus everything allowed in Phase 1). Each one must be explainable in the viva.
+- `google_sign_in`: Google login through Firebase Auth
+- `local_auth`: fingerprint / face unlock
+- `image_picker`: profile avatar from camera or gallery
+- `crypto`: salted hash of the App PIN
+- Avatar: saved locally with `path_provider`, with a small base64 copy (under 100 KB) in the
+  Firestore profile. No `firebase_storage` (it needs a paid plan).
+- `home_widget`: Android home screen widget (portfolio value)
+- `workmanager`: background price-alert checks when the app is closed
+- `battery_plus`: battery-aware update rate
+- `speech_to_text`: voice order commands (always opens a pre-filled order sheet to confirm, never trades directly)
+- `qr_flutter` + `mobile_scanner`: share/import strategies via QR code (camera)
+- `shimmer`: skeleton loaders
+- `path_provider`: save CSV exports before sharing
+- `intl` + `flutter_localizations`: Urdu language option (RTL)
+- `firebase_crashlytics`: crash reporting
+- dev only: `integration_test` (Flutter SDK)
+
+Firebase console steps the student must do manually (tell them when needed, do not assume they are done):
+enable Google sign-in provider + add SHA-1 fingerprint, enable Crashlytics.
+
+## Phase 2 rules
+- Never show other users' emails anywhere (leaderboard uses a chosen username only).
+- Biometric / PIN lock must always have a fallback (email + password login).
+- Voice commands and QR imports never execute a trade or overwrite data without a confirmation step.
+- Background work must be battery-friendly (minimum Android periodic interval, respect battery saver).
+- Keep every new feature behind the existing MVVM layers (View → ViewModel → Repository → Service).
+- Add the new course-topic mapping for each milestone to README.md.
+
+## Phase 2 milestones
+
+10. **Account depth**: Forgot password (reset email), email verification before first use,
+    Google Sign-In, biometric unlock on app resume (local_auth) with an App PIN fallback,
+    Profile screen (username, avatar from camera/gallery via image_picker stored locally plus a thumbnail in Firestore,
+    member-since date, trading stats), change password, delete account (Firebase + SQLite data,
+    confirmation dialog).
+
+11. **UI polish**: Hero animation from coin card to detail screen, mini sparkline charts on each
+    watchlist card, animated splash (spinning-top logo spins and settles), shimmer skeleton loaders
+    instead of spinners, animated number changes for balance and prices, empty-state illustrations,
+    haptic feedback on order fills and alerts, full-screen landscape chart on rotate, support for
+    large text sizes and screen-reader labels (Semantics).
+
+12. **Trading depth**: stop-loss and take-profit on positions (filled by the live stream), coin search
+    across all Binance USDT pairs (exchangeInfo endpoint, cached in SQLite) with favourites, trade
+    journal (note + mood tag per trade, reviewed in Reality Check), PKR display toggle in Settings
+    (conversion rate from a free public API or a manual rate the user can edit).
+
+13. **Backtesting depth**: new Strategy subclasses MacdStrategy, BollingerBandsStrategy,
+    EmaCrossoverStrategy (registered in StrategyFactory), compare 2–3 strategies on one equity chart,
+    buy/sell markers on the price chart, indicator overlays (SMA/EMA lines, RSI panel), extra metrics
+    (Sharpe ratio, profit factor, average win/loss), parameter optimiser that grid-searches parameters
+    in a background isolate with progress, export results as CSV (path_provider + share_plus).
+    Unit tests for every new strategy and metric.
+
+14. **Learning and gamification**: Replay mode (pick a past date; candles replay one by one at a chosen
+    speed with play/pause, and the user trades inside the replay with a separate replay wallet),
+    quizzes after each Totem lesson (multiple choice, score saved), XP, levels and badges
+    (e.g. First trade, First profitable backtest, Survived a 10% drawdown, 7-day streak), daily
+    challenge with streak counter. Stored in SQLite and synced to Firestore.
+
+15. **Mobile computing extras**: Android home screen widget showing portfolio value (home_widget),
+    background alert checks with workmanager so The Kick works when the app is closed,
+    battery-aware mode (battery_plus: slower updates and no animations under 20% battery),
+    voice orders with speech_to_text ("buy 500 USDT of bitcoin" opens a pre-filled order sheet).
+
+16. **Social**: weekly leaderboard of % return in Firestore (username only, opt-in in Settings),
+    share a strategy as a QR code and import one by scanning with the camera (mobile_scanner),
+    with a preview + confirm step before saving. Update Firestore security rules for the leaderboard
+    and tell the student exactly what to paste into the console.
+
+17. **Quality**: widget tests for key screens, one integration test (login → buy → check Reality
+    Check), GitHub Actions workflow running flutter analyze and flutter test on every push,
+    firebase_crashlytics, Urdu language option with RTL layout (intl), final README update with
+    an architecture diagram (Mermaid) and the full course-topic mapping, release APK.

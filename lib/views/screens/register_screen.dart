@@ -73,6 +73,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       onSwitch: () => Navigator.pop(context),
       isBusy: auth.isBusy,
       error: auth.error,
+      extras: [
+        GoogleButton(onPressed: auth.isBusy ? null : auth.signInWithGoogle),
+      ],
     );
   }
 }

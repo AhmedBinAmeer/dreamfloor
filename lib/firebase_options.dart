@@ -56,22 +56,24 @@ class DefaultFirebaseOptions {
     projectId: 'dreamfloor-9ce08',
     storageBucket: 'dreamfloor-9ce08.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAghx2GYvp6Pvf7ePTzqUo41am6iO0FuJc',
     appId: '1:744808319252:ios:af04a6e306add121b35a01',
     messagingSenderId: '744808319252',
     projectId: 'dreamfloor-9ce08',
     storageBucket: 'dreamfloor-9ce08.firebasestorage.app',
+    androidClientId: '744808319252-gpuvrbgoj05tq93rpgubrl50fe7ck7qv.apps.googleusercontent.com',
+    iosClientId: '744808319252-1fn5n030m7bn89flbg1656ou18q9v7du.apps.googleusercontent.com',
     iosBundleId: 'dev.ironix.dreamfloor',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyAghx2GYvp6Pvf7ePTzqUo41am6iO0FuJc',
     appId: '1:744808319252:ios:af04a6e306add121b35a01',
     messagingSenderId: '744808319252',
     projectId: 'dreamfloor-9ce08',
     storageBucket: 'dreamfloor-9ce08.firebasestorage.app',
+    androidClientId: '744808319252-gpuvrbgoj05tq93rpgubrl50fe7ck7qv.apps.googleusercontent.com',
+    iosClientId: '744808319252-1fn5n030m7bn89flbg1656ou18q9v7du.apps.googleusercontent.com',
     iosBundleId: 'dev.ironix.dreamfloor',
   );
 

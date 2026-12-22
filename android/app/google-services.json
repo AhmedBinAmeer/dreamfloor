@@ -12,7 +12,20 @@
           "package_name": "dev.ironix.dreamfloor"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "744808319252-gpuvrbgoj05tq93rpgubrl50fe7ck7qv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "dev.ironix.dreamfloor",
+            "certificate_hash": "26815b90d9928a54d570475ba8de893e10ef0922"
+          }
+        },
+        {
+          "client_id": "744808319252-10p0ql3hqltfa25vif82a3j9d1bq406r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCZsNkcfrJ-5VP7kmBZlRlwzxm8sleh0mY"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "744808319252-10p0ql3hqltfa25vif82a3j9d1bq406r.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "744808319252-1fn5n030m7bn89flbg1656ou18q9v7du.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "dev.ironix.dreamfloor"
+              }
+            }
+          ]
         }
       }
     }

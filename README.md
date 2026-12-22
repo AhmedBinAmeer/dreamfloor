@@ -28,11 +28,16 @@ Built as the semester project for **CS-281 Mobile Computing (Air University)** w
 | **The Kick** | Price alerts ("BTC goes above 90,000"). A local notification appears when the live price crosses the target. Swipe an alert away to delete it, with Undo. |
 | **Totem** | A three-page introduction on first launch, a step-by-step **first-trade walkthrough**, and six short lessons (candles, market vs limit orders, backtesting, SMA, RSI, drawdown). Each lesson has a **Read more** button that opens an article in the app. |
 | **Reality Check** | Total portfolio value (cash plus coins), total profit and loss, an allocation chart and the trade history. |
+| **Profile** | Username, avatar from camera or gallery, member-since date, trading stats, app lock, change password and delete account. |
 | **Settings** | Light, Dark or System theme, notification types, shake-to-refresh, and **Reset wallet**. |
 
 Also: offline-first (cached prices and candles with an "Offline" banner), prices stream only while the
 app is in the foreground, and an account (email and password) whose wallet, positions, strategies and
 alerts follow you to another phone.
+
+**Account security:** email verification before first use, password reset by email, Google sign-in,
+and an optional App PIN with fingerprint unlock that locks the app after 30 seconds away. "Use email
+and password instead" always works as a fallback.
 
 ## How to run
 
@@ -49,6 +54,10 @@ flutter build apk --release    # build/app/outputs/flutter-apk/app-release.apk
 **Firebase.** Login and cloud sync use Firebase Authentication and Cloud Firestore. The project's
 `lib/firebase_options.dart` and `android/app/google-services.json` point at the student Firebase
 project. To use your own project, follow [docs/FIREBASE_SETUP.md](docs/FIREBASE_SETUP.md).
+
+**Google sign-in** needs the Google provider enabled in Firebase Authentication and the SHA-1 of the
+signing key added to the Android app, followed by `flutterfire configure`. Another computer has a
+different debug key, so its SHA-1 must be added too.
 
 **The release APK** is signed with the debug key, which is fine for installing and submitting
 coursework but not for the Play Store (that needs your own keystore).
@@ -119,6 +128,23 @@ test/             unit and widget tests
 | **Theming**: light and dark Material 3 | `app/theme.dart` |
 | **Unit tests** | `test/trading_engine_test.dart`, `backtest_engine_test.dart`, `strategies_test.dart`, `binance_candle_adapter_test.dart`, `portfolio_summary_test.dart`, `theme_test.dart` (contrast), `widget_test.dart` (every screen in light theme, landscape and large font) |
 
+### Milestone 10: account depth
+
+| Topic | Where |
+|---|---|
+| **Firebase Auth**: verification, reset, Google, re-authentication, delete | `services/firebase_service.dart` |
+| **Firestore** delete and merge | `deleteCloudData`, `updateProfile` |
+| **App lifecycle**: lock on resume | `widgets/lifecycle_watcher.dart`, `viewmodels/lock_view_model.dart` |
+| **Biometrics** and Android permission (`local_auth`) | `services/biometric_service.dart`, `AndroidManifest.xml` |
+| **Hashing** with salt (`crypto`), key-value storage | `repositories/lock_repository.dart` |
+| **Camera and gallery** (`image_picker`), an implicit Android intent | `services/avatar_picker.dart` |
+| **Files** (`path_provider`), base64 | `repositories/profile_repository.dart` |
+| **Route guard** with three states | `app/route_guard.dart` |
+| **Forms and dialogs**, ModalBottomSheet, SwitchListTile | `widgets/account_dialogs.dart`, `screens/profile_screen.dart` |
+| **Stack** overlay and semantics | `main.dart`, `widgets/lock_screen.dart` |
+| **Collections**: Map to count trades | `models/trading_stats.dart` |
+| **Unit and widget tests** | `test/lock_test.dart`, `profile_test.dart`, `account_repository_test.dart`, `widget_test.dart` |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):
@@ -136,3 +162,6 @@ Lesson articles open from Wikipedia.
   stream only in the foreground (this saves battery and data).
 - Trade history stays on the phone; the cloud copy holds the wallet and positions, strategies and alerts.
 - Favourites and settings belong to the phone and are not synced.
+- The App PIN belongs to one phone. It guards against casual access, not against someone who can copy
+  the app's data.
+- Usernames are not yet checked for uniqueness.

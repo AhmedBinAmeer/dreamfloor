@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/routes.dart';
 import '../../viewmodels/auth_view_model.dart';
+import '../widgets/account_dialogs.dart';
 import '../widgets/auth_form.dart';
 
 /// Email and password login.
@@ -33,6 +34,37 @@ class _LoginScreenState extends State<LoginScreen> {
     auth.signIn(_email.text.trim(), _password.text);
   }
 
+  Future<void> _forgotPassword() async {
+    final auth = context.read<AuthViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+    final values = await FormDialog.show(
+      context,
+      FormDialog(
+        title: 'Reset password',
+        message: 'We will email you a link to choose a new password.',
+        action: 'Send link',
+        fields: [
+          DialogField(
+            'Email',
+            (v, _) => v.contains('@') ? null : 'Enter a valid email',
+            initial: _email.text.trim(),
+            keyboard: TextInputType.emailAddress,
+          ),
+        ],
+      ),
+    );
+    if (values == null) return;
+    final problem = await auth.sendPasswordReset(values.first.trim());
+    // Worded so that it does not reveal which emails have accounts.
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          problem ?? 'If that email has an account, a reset link is on its way',
+        ),
+      ),
+    );
+  }
+
   Future<void> _openRegister() async {
     final auth = context.read<AuthViewModel>();
     auth.clearError();
@@ -61,6 +93,13 @@ class _LoginScreenState extends State<LoginScreen> {
       onSwitch: _openRegister,
       isBusy: auth.isBusy,
       error: auth.error,
+      extras: [
+        TextButton(
+          onPressed: auth.isBusy ? null : _forgotPassword,
+          child: const Text('Forgot password?'),
+        ),
+        GoogleButton(onPressed: auth.isBusy ? null : auth.signInWithGoogle),
+      ],
     );
   }
 }
