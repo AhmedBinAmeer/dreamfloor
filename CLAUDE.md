@@ -240,3 +240,83 @@ enable Google sign-in provider + add SHA-1 fingerprint, enable Crashlytics.
     Check), GitHub Actions workflow running flutter analyze and flutter test on every push,
     firebase_crashlytics, Urdu language option with RTL layout (intl), final README update with
     an architecture diagram (Mermaid) and the full course-topic mapping, release APK.
+
+---
+
+# PHASE 3: Premium UI (Milestones 18–20)
+
+Goal: replace the basic, default-looking UI with a premium, consistent "dream" design.
+**No new packages.** Everything uses Flutter's own tools, so every effect can be explained in the viva:
+`BackdropFilter` + `ImageFilter.blur` (glassmorphism), `CustomPainter`, `AnimationController`,
+`TweenAnimationBuilder`, `AnimatedSwitcher`, `Hero`, `PageRouteBuilder`, staggered `Interval` curves.
+
+## Phase 3 design rules
+- **Design tokens** in `lib/app/design_tokens.dart`: spacing (4, 8, 12, 16, 24, 32), radii (12, 20, 28),
+  durations (fast 150ms, normal 300ms, slow 600ms), standard curves (easeOutCubic, easeInOutCubic),
+  glass settings (blur, fill opacity, border opacity). No magic numbers in widgets.
+- **Glassmorphism** only where it adds depth: cards over the animated background, the bottom
+  navigation, the drawer, bottom sheets, dialogs and the app bar when content scrolls under it.
+  Glass = blur 16–24, fill white 6–10%, 1px gradient border (white 18% → 4%), soft coloured glow
+  instead of hard shadows. Frosted white version for the light theme.
+- **Performance**: at most 2–3 blurred layers visible at once. Wrap animated parts in `RepaintBoundary`.
+  Keep 60 fps on a mid-range phone.
+- **Respect the user**: if `MediaQuery.disableAnimations` is on (reduce motion) or battery-aware mode is
+  active, skip decorative animations and use plain fades; replace blur with a solid translucent fill
+  in battery-aware mode.
+- **Accessibility**: text contrast stays readable on glass (minimum 4.5:1 for body text),
+  Semantics labels on loaders ("Loading"), large text sizes must not break layouts.
+- Keep MVVM: visual widgets live in `lib/views/widgets/`, no business logic in them.
+- Update widget tests that break, add tests for the new shared widgets, and keep flutter analyze clean.
+- Add a "Phase 3: UI" section to README.md explaining each technique and where it is used.
+
+## Phase 3 milestones
+
+18. **Design system, candle loader and splash**
+    - `design_tokens.dart` (see rules above) and `DreamBackground`: a slow animated gradient
+      (midnight → dream purple) with soft teal and gold glow blobs drifting, used behind all main screens.
+    - `GlassCard`, `GlassSheet`, `GlassDialog`, `GlassAppBar` shared widgets.
+    - `CandleLoader` (CustomPainter): the logo's candles (teal and gold, same layout as the logo,
+      with the spinning-top stem and dot). Each candle blinks/pulses in a wave from left to right
+      (opacity + slight height change, staggered with `Interval`), the stem dot glows. Sizes:
+      `CandleLoader.badge` (20–24px, inline in buttons and list tiles), `.medium` (48px, in cards),
+      `.large` (120px, full-screen loading). Replace EVERY `CircularProgressIndicator` and loading
+      spinner in the app with it (keep shimmer skeletons for list placeholders).
+    - Custom pull-to-refresh that shows the CandleLoader.
+    - New splash: candles rise one by one from a baseline (staggered), the stem grows and the dot
+      appears, the whole logo does one smooth spin and settles, then the wordmark fades and
+      letter-spaces in ("Dream" light + "floor" teal) with the tagline. Max 2.5 s, tap to skip,
+      then a fade-through transition to the next screen.
+
+19. **Navigation: drawer, bottom bar and transitions**
+    - Drawer redesign as a glass panel over the blurred app:
+      - Header: avatar with an animated **XP progress ring** and level badge, username,
+        member since, and a mini glass card with portfolio value + today's P&L (teal/coral).
+      - Grouped sections with small captions: **Account** (Profile, Progress & badges),
+        **Learn** (Totem, Replay), **Tools** (The Kick, Optimiser, Scan strategy QR),
+        **Community** (Leaderboard), **App** (Settings).
+      - Each item: icon inside a tinted rounded square, title + one-line subtitle, optional badge
+        count (e.g. active alerts, unclaimed daily challenge), animated highlight for the current page.
+      - Items slide and fade in with a stagger when the drawer opens.
+      - Footer: theme toggle, app version, Log out styled in coral with confirmation.
+    - Floating glass **bottom navigation bar** with rounded corners, an animated pill indicator that
+      slides between tabs, and icons that scale/fill when selected.
+    - Custom page transitions with `PageRouteBuilder`: shared-axis (slide + fade) for forward
+      navigation, fade-through between tabs, and keep the existing coin Hero animation.
+
+20. **Screen-by-screen premium restyle and micro-interactions**
+    - Login/Register: glass form card over the animated background, CandleLoader in the button while
+      signing in, shake animation on a wrong password.
+    - The Dream: glass hero card with balance, today's P&L and a portfolio sparkline; staggered
+      entrance of coin cards; press-scale feedback on cards; refined price flash.
+    - Price detail: chart line/candles draw in on load, gradient fill under the line, glass stat chips,
+      Buy/Sell buttons with glow; order fill success animation (check mark morph + small burst of
+      tiny candles).
+    - Reality Check: allocation donut with an animated sweep, glass metric tiles with count-up numbers.
+    - Profile: gradient cover, avatar with XP ring, stat tiles, badges grid where earned badges glow
+      and locked ones are dimmed.
+    - Leaderboard: animated podium for the top 3, your own row pinned at the bottom in glass.
+    - Progress: animated XP bar and level-up celebration.
+    - Settings, The Kick, Totem, Replay, Deeper Level, The Architect: grouped glass sections,
+      consistent spacing and typography, animated empty states drawn with CustomPainter
+      (floating candles).
+    - Charts and loaders must look right in the light theme as well.

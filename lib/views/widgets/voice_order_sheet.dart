@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'candle_loader.dart';
 import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../engine/trading_engine.dart';
@@ -136,7 +137,7 @@ class _VoiceOrderSheetState extends State<VoiceOrderSheet> {
             onChanged: (_) => setState(() => _error = null),
           ),
           const SizedBox(height: 8),
-          if (_isListening) const LinearProgressIndicator(),
+          if (_isListening) const Center(child: CandleLoader.medium()),
           if (heard != null)
             Text(
               context.tr(

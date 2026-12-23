@@ -66,7 +66,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colors,
-      scaffoldBackgroundColor: colors.surface,
+      // See-through, so the DreamBackground behind each screen shows.
+      scaffoldBackgroundColor: Colors.transparent,
       fontFamily: 'Poppins', // bundled in assets/fonts (see pubspec.yaml)
       textTheme: const TextTheme(titleLarge: heading), // page headings
       appBarTheme: AppBarTheme(

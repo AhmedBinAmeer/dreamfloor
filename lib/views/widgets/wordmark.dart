@@ -4,9 +4,10 @@ import '../../app/theme.dart';
 
 /// The two-colour "Dreamfloor" name. Only used on dark backgrounds.
 class Wordmark extends StatelessWidget {
-  const Wordmark({super.key, this.fontSize = 24});
+  const Wordmark({super.key, this.fontSize = 24, this.letterSpacing = 0});
 
   final double fontSize;
+  final double letterSpacing; // animated by the splash
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +27,11 @@ class Wordmark extends StatelessWidget {
             ),
           ],
         ),
-        style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+          letterSpacing: letterSpacing,
+        ),
       ),
     );
   }

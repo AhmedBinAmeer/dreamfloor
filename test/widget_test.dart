@@ -103,6 +103,21 @@ Future<void> openHome(WidgetTester tester) async {
 }
 
 void main() {
+  // The background and loader animate for ever, which pumpAndSettle would
+  // wait on, so the app runs with reduce motion on.
+  setUp(() {
+    TestWidgetsFlutterBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+  });
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher
+        .clearAccessibilityFeaturesTestValue();
+  });
+
   testWidgets('the guard asks for a login and then opens home', (tester) async {
     final account = FakeAccountRepository(signedIn: false);
     await tester.pumpWidget(app(null, null, null, null, account));
@@ -1678,18 +1693,27 @@ void main() {
     final server = FakeSocketServer();
     await tester.pumpWidget(app(null, null, server, null, null, fakes));
     await finishSplash(tester);
+    // This test is about animations, so switch reduce motion off again. From
+    // here pump() is used: endless animations never "settle".
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    Future<void> wait() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await wait();
     bool still() => MediaQuery.disableAnimationsOf(
       tester.element(find.byType(BottomNavigationBar)),
     );
     expect(still(), isFalse);
 
     fakes.battery.changes.add(true);
-    await tester.pumpAndSettle();
+    await wait();
     expect(still(), isTrue);
     expect(find.textContaining('Low battery'), findsOneWidget);
 
     fakes.battery.changes.add(false);
-    await tester.pumpAndSettle();
+    await wait();
     expect(still(), isFalse);
   });
 
@@ -1849,5 +1873,20 @@ void main() {
       Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('a tap skips the splash', (tester) async {
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pumpWidget(app());
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Trade in the dream. Win in reality.'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    // The fade-through takes 300 ms; the splash is 2.2 s without the tap.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Trade in the dream. Win in reality.'), findsNothing);
+    // The splash's safety timeout must still be allowed to finish.
+    await tester.pump(const Duration(seconds: 6));
   });
 }

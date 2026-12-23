@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/candle_loader.dart';
 import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
@@ -192,7 +193,7 @@ class _DeeperLevelScreenState extends State<DeeperLevelScreen> {
         if (viewModel.error != null)
           Text(viewModel.error!, style: TextStyle(color: context.colors.error)),
         if (busy) ...[
-          const LinearProgressIndicator(), // progress while we wait
+          const Center(child: CandleLoader.medium()), // while we wait
           const SizedBox(height: 8),
           Text(viewModel.status!, textAlign: TextAlign.center),
           const SizedBox(height: 8),

@@ -204,7 +204,7 @@ integration_test/ one journey on a real device
 | Topic | Where |
 |---|---|
 | **Hero animation** between two routes | `widgets/coin_card.dart`, `screens/price_detail_screen.dart` |
-| **Explicit animation**: `AnimationController`, ticker mixin, `Transform` | `screens/splash_screen.dart`, `widgets/spinning_top.dart` |
+| **Explicit animation**: `AnimationController`, ticker mixin, `Transform` | `screens/splash_screen.dart` |
 | **Implicit animation**: `TweenAnimationBuilder` | `widgets/animated_number.dart` |
 | **CustomPainter** and Canvas | `widgets/sparkline.dart`, `widgets/empty_state.dart` |
 | Skeleton loaders (`shimmer`) | `widgets/skeleton.dart` |
@@ -286,6 +286,29 @@ integration_test/ one journey on a real device
 | **Crash reporting** | `services/crash_service.dart` |
 | **Localisation and right-to-left layout** (`Localizations`, delegates, `intl`) | `l10n/translations.dart`, `l10n/urdu.dart`, `test/l10n_test.dart` |
 | **Directional layout** (start and end instead of left and right) | `widgets/coin_card.dart`, the charts |
+
+## Phase 3: UI
+
+Built only with Flutter's own tools (no new packages). Sizes, durations,
+curves and glass settings are kept in `app/design_tokens.dart`.
+
+### Milestone 18: design system, candle loader and splash
+
+| Technique | How it works | Where (under `lib/`) |
+|---|---|---|
+| Design tokens | Named spacing, radii, timing and curves instead of numbers in widgets | `app/design_tokens.dart` |
+| Animated background | A `CustomPainter` draws a gradient and two radial glows; a repeating `AnimationController` moves them | `views/widgets/dream_background.dart` |
+| Glassmorphism | `BackdropFilter` + `ImageFilter.blur`, clipped, with a gradient border painted on top | `views/widgets/glass.dart` |
+| Candle loader | One 1200 ms loop; candle *i* uses `Interval(i × 0.075, i × 0.075 + 0.4)` and a sine pulse, so a wave runs left to right | `views/widgets/candle_loader.dart` |
+| Drawing the logo | The logo's rectangles, measured once and drawn with `Canvas` | `views/widgets/logo_art.dart` |
+| Pull-to-refresh | `RefreshIndicator.noSpinner` detects the pull; our loader is stacked on top | `views/widgets/candle_refresh.dart` |
+| Staggered splash | One controller, one `Interval` per step: candles, stem, dot, spin, name. A tap skips it | `views/screens/splash_screen.dart` |
+| Page transition | `PageRouteBuilder` fade-through from the splash | `app/routes.dart` |
+| Performance | `RepaintBoundary` round animated parts; painters repaint without rebuilding widgets | the files above |
+| Respecting the user | Reduce motion and battery saving stop the animations; battery saving also removes the blur | the files above |
+
+The glass widgets are built and tested in this milestone; screens start using
+them in Milestones 19 and 20.
 
 ## Market data
 

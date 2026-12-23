@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/candle_loader.dart';
 import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/progress.dart';
@@ -126,7 +127,7 @@ class _ReplayScreenState extends State<ReplayScreen>
         const SizedBox(height: 16),
         if (viewModel.error != null)
           Text(viewModel.error!, style: TextStyle(color: context.colors.error)),
-        if (viewModel.isLoading) const LinearProgressIndicator(),
+        if (viewModel.isLoading) const Center(child: CandleLoader.medium()),
         FilledButton(
           onPressed: viewModel.isLoading
               ? null

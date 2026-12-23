@@ -15,6 +15,7 @@ import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/settings_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
+import '../widgets/candle_refresh.dart';
 import '../widgets/coin_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_message.dart';
@@ -125,7 +126,7 @@ class _DreamScreenState extends State<DreamScreen> {
       if (ticker != null) prices[position.symbol] = ticker.price;
     }
 
-    return RefreshIndicator(
+    return CandleRefresh(
       onRefresh: viewModel.load, // pull down to refresh
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

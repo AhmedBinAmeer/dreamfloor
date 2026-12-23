@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../views/widgets/dream_background.dart';
+import 'design_tokens.dart';
+
 import '../engine/optimiser.dart';
 import '../models/backtest_result.dart';
 import '../models/lesson.dart';
@@ -66,12 +69,63 @@ class AppRoutes {
     if (settings.name != scan) return null;
     return MaterialPageRoute<String>(
       settings: settings,
-      builder: (context) => const RouteGuard(child: ScanScreen()),
+      builder: (context) =>
+          const DreamBackground(child: RouteGuard(child: ScanScreen())),
     );
   }
 
-  // Maps each route name to the function that builds its screen.
+  // Maps each route name to the function that builds its screen, with the
+  // animated background behind it. The splash paints its own.
   static Map<String, WidgetBuilder> get routes => {
+    for (final MapEntry(key: name, value: build) in _screens.entries)
+      name: name == splash
+          ? build
+          : (context) => DreamBackground(child: Builder(builder: build)),
+  };
+
+  /// Fade-through: the old screen fades out, then the new one fades and grows
+  /// in. With reduce motion it is a plain fade.
+  static Route<void> fadeThrough(BuildContext context, String name) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final cover = Theme.of(context).colorScheme.surface;
+    final screen = routes[name]!;
+    return PageRouteBuilder<void>(
+      settings: RouteSettings(name: name),
+      transitionDuration: Timing.normal,
+      pageBuilder: (context, _, _) => screen(context),
+      transitionsBuilder: (context, animation, _, child) {
+        if (still) return FadeTransition(opacity: animation, child: child);
+        final enter = CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.35, 1, curve: AppCurves.enter),
+        );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // Hides the old screen during the first third. It goes away once
+            // the new screen covers everything.
+            if (!animation.isCompleted)
+              FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: animation,
+                  curve: const Interval(0, 0.35),
+                ),
+                child: ColoredBox(color: cover),
+              ),
+            FadeTransition(
+              opacity: enter,
+              child: ScaleTransition(
+                scale: Tween(begin: 0.92, end: 1.0).animate(enter),
+                child: child,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static Map<String, WidgetBuilder> get _screens => {
     splash: (context) => const SplashScreen(),
     home: (context) => const RouteGuard(child: HomeScreen()),
     // No guard: it is shown before anyone has logged in.

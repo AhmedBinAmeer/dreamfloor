@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/translations.dart';
 import '../../app/theme.dart';
+import 'candle_loader.dart';
 
 /// The layout and fields shared by the Login and Register screens.
 class AuthForm extends StatelessWidget {
@@ -66,9 +67,8 @@ class AuthForm extends StatelessWidget {
                     FilledButton(
                       onPressed: isBusy ? null : onSubmit,
                       child: isBusy
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                          ? CandleLoader.badge(
+                              color: context.colors.onSurfaceVariant,
                             )
                           : Text(submitLabel),
                     ),

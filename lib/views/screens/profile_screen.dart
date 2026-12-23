@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:provider/provider.dart';
 
+import '../widgets/candle_loader.dart';
 import '../../l10n/translations.dart';
 import '../../models/trading_stats.dart';
 import '../../viewmodels/leaderboard_view_model.dart';
@@ -50,7 +51,7 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ),
-          if (profile.isBusy) const LinearProgressIndicator(),
+          if (profile.isBusy) const Center(child: CandleLoader.medium()),
           ListTile(
             title: Text(
               profile.username.isEmpty

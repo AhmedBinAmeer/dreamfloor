@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/candle_loader.dart';
+import '../widgets/candle_refresh.dart';
 import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/leaderboard_entry.dart';
@@ -30,7 +32,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final viewModel = context.watch<LeaderboardViewModel>();
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Leaderboard'))),
-      body: RefreshIndicator(
+      body: CandleRefresh(
         onRefresh: viewModel.refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -42,7 +44,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            if (viewModel.isBusy) const LinearProgressIndicator(),
+            if (viewModel.isBusy) const Center(child: CandleLoader.medium()),
             if (viewModel.error != null)
               Text(
                 viewModel.error!,

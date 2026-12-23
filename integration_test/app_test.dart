@@ -39,6 +39,10 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('log in, buy a coin and see it in Reality Check', (tester) async {
+    // Endless animations (background, loader) would stall pumpAndSettle.
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final fakes = Fakes();
     final account = FakeAccountRepository(signedIn: false);
     await tester.pumpWidget(app(null, null, null, null, account, fakes));
