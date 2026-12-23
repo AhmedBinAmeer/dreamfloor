@@ -24,6 +24,15 @@ class EquityChart extends StatelessWidget {
       color: colour,
       barWidth: 2,
       dotData: const FlDotData(show: false),
+      // A soft gradient under the line, fading to nothing at the bottom.
+      belowBarData: BarAreaData(
+        show: true,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [colour.withValues(alpha: 0.22), colour.withValues(alpha: 0)],
+        ),
+      ),
     );
   }
 

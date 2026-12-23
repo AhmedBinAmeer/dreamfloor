@@ -4,12 +4,41 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 
-/// What a list shows while it has nothing in it: a small picture and a hint.
-class EmptyState extends StatelessWidget {
+/// What a list shows while it has nothing in it: candles floating around the
+/// icon, and a hint.
+class EmptyState extends StatefulWidget {
   const EmptyState({super.key, required this.icon, required this.message});
 
   final IconData icon; // says what is missing
   final String message;
+
+  @override
+  State<EmptyState> createState() => _EmptyStateState();
+}
+
+class _EmptyStateState extends State<EmptyState>
+    with SingleTickerProviderStateMixin {
+  // One slow loop; each candle bobs on its own part of it (a phase).
+  late final AnimationController _float = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _float.stop();
+    } else if (!_float.isAnimating) {
+      _float.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _float.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,17 +57,20 @@ class EmptyState extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: _DreamPainter(
-                        context.colors.primary,
-                        context.colors.secondary,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _DreamPainter(
+                          _float,
+                          context.colors.primary,
+                          context.colors.secondary,
+                        ),
                       ),
                     ),
                   ),
                   CircleAvatar(
                     radius: 24,
                     backgroundColor: context.colors.surfaceContainerHigh,
-                    child: Icon(icon, color: context.colors.onSurface),
+                    child: Icon(widget.icon, color: context.colors.onSurface),
                   ),
                 ],
               ),
@@ -46,7 +78,7 @@ class EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            message,
+            widget.message,
             textAlign: TextAlign.center,
             style: TextStyle(color: context.colors.onSurfaceVariant),
           ),
@@ -56,24 +88,30 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Faded candles and a dashed orbit, like the logo.
+/// Faded candles that float up and down, and a dashed orbit that turns
+/// slowly, like the logo.
 class _DreamPainter extends CustomPainter {
-  _DreamPainter(this.teal, this.gold);
+  _DreamPainter(this.float, this.teal, this.gold) : super(repaint: float);
 
+  final Animation<double> float; // 0 to 1, repeating
   final Color teal;
   final Color gold;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // x position, candle height (both as a fraction of the space), colour.
+    final turn = float.value * 2 * math.pi;
+    // x position, candle height (both as a fraction of the space), colour,
+    // and where in the loop it is highest.
     final candles = [
-      (0.08, 0.35, gold),
-      (0.22, 0.60, teal),
-      (0.78, 0.55, teal),
-      (0.92, 0.30, gold),
+      (0.08, 0.35, gold, 0.0),
+      (0.22, 0.60, teal, 1.5),
+      (0.78, 0.55, teal, 3.0),
+      (0.92, 0.30, gold, 4.5),
     ];
-    for (final (x, height, colour) in candles) {
-      final centre = Offset(size.width * x, size.height / 2);
+    for (final (x, height, colour, phase) in candles) {
+      // Up and down by a tenth of the height, each at its own time.
+      final bob = math.sin(turn + phase) * size.height * 0.1;
+      final centre = Offset(size.width * x, size.height / 2 + bob);
       final paint = Paint()..color = colour.withValues(alpha: 0.45);
       canvas.drawRect(
         Rect.fromCenter(
@@ -96,7 +134,7 @@ class _DreamPainter extends CustomPainter {
       );
     }
 
-    // A dashed ellipse: short arcs with gaps between them.
+    // A dashed ellipse: short arcs with gaps between them, turning slowly.
     final orbit = Rect.fromCenter(
       center: size.center(Offset.zero),
       width: size.width * 0.75,
@@ -110,7 +148,7 @@ class _DreamPainter extends CustomPainter {
     for (var i = 0; i < dashes; i++) {
       canvas.drawArc(
         orbit,
-        i * 2 * math.pi / dashes,
+        i * 2 * math.pi / dashes + turn / dashes,
         math.pi / dashes,
         false,
         line,

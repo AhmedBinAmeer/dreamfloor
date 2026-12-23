@@ -13,6 +13,13 @@ import '../../viewmodels/profile_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../widgets/account_dialogs.dart';
 import '../widgets/formatters.dart';
+import '../../app/design_tokens.dart';
+import '../../app/theme.dart';
+import '../../models/progress.dart';
+import '../../viewmodels/progress_view_model.dart';
+import '../widgets/badge_grid.dart';
+import '../widgets/glass.dart';
+import '../widgets/xp_ring.dart';
 
 /// Who you are, your trading numbers, and the account's security settings.
 class ProfileScreen extends StatelessWidget {
@@ -25,6 +32,7 @@ class ProfileScreen extends StatelessWidget {
     final lock = context.watch<LockViewModel>();
     final stats = TradingStats.from(context.watch<TradingViewModel>().history);
     final strategies = context.watch<ArchitectViewModel>().strategies.length;
+    final progress = context.watch<ProgressViewModel>().progress;
     if (user == null) return const Scaffold(); // just logged out
 
     final since = user.createdAt;
@@ -34,21 +42,70 @@ class ProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Center(
-            child: Semantics(
-              label: context.tr('Change profile picture'),
-              button: true,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: profile.isBusy ? null : () => _chooseAvatar(context),
-                child: CircleAvatar(
-                  radius: 48,
-                  backgroundImage: avatar == null ? null : MemoryImage(avatar),
-                  child: avatar == null
-                      ? const Icon(Icons.add_a_photo, size: 32)
-                      : null,
+          // A gradient cover with the picture and its XP ring in front.
+          SizedBox(
+            height: 190,
+            child: Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                Container(
+                  height: 130,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(Radii.lg),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        context.colors.primary.withValues(alpha: 0.55),
+                        AppColors.dreamPurple.withValues(alpha: 0.85),
+                        context.colors.secondary.withValues(alpha: 0.55),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                Positioned(
+                  bottom: 0,
+                  child: Semantics(
+                    label: context.tr('Change profile picture'),
+                    button: true,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: profile.isBusy
+                          ? null
+                          : () => _chooseAvatar(context),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          XpAvatar(
+                            name: profile.username.isNotEmpty
+                                ? profile.username
+                                : user.name,
+                            picture: avatar,
+                            level: progress.level,
+                            progress:
+                                progress.xpIntoLevel / Progress.xpPerLevel,
+                            size: 112,
+                          ),
+                          // A small camera: the picture can be changed.
+                          PositionedDirectional(
+                            start: 0,
+                            bottom: 0,
+                            child: CircleAvatar(
+                              radius: 16,
+                              backgroundColor: context.colors.primary,
+                              child: Icon(
+                                Icons.add_a_photo,
+                                size: 16,
+                                color: context.colors.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           if (profile.isBusy) const Center(child: CandleLoader.medium()),
@@ -77,33 +134,43 @@ class ProfileScreen extends StatelessWidget {
               onPressed: () => _editUsername(context),
             ),
           ),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  title: Text(context.tr('Trading stats')),
-                  subtitle: Text(context.tr('Trades made on this phone')),
-                ),
-                _stat(context, context.tr('Trades'), '${stats.trades}'),
-                _stat(
-                  context,
-                  context.tr('Buys / sells'),
-                  '${stats.buys} / ${stats.sells}',
-                ),
-                _stat(
-                  context,
-                  context.tr('Volume'),
-                  '${formatPrice(stats.volume)} USDT',
-                ),
-                _stat(
-                  context,
-                  context.tr('Most traded'),
-                  stats.favouriteSymbol ?? '-',
-                ),
-                _stat(context, context.tr('Saved strategies'), '$strategies'),
-              ],
-            ),
+          ListTile(
+            title: Text(context.tr('Trading stats')),
+            subtitle: Text(context.tr('Trades made on this phone')),
           ),
+          StatTiles(
+            columns: 2,
+            tiles: [
+              _stat(context, context.tr('Trades'), '${stats.trades}'),
+              _stat(
+                context,
+                context.tr('Buys / sells'),
+                '${stats.buys} / ${stats.sells}',
+              ),
+              _stat(
+                context,
+                context.tr('Volume'),
+                '${formatPrice(stats.volume)} USDT',
+              ),
+              _stat(
+                context,
+                context.tr('Most traded'),
+                stats.favouriteSymbol ?? '-',
+              ),
+              _stat(context, context.tr('Saved strategies'), '$strategies'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            context.tr('Badges ({0} of {1})', [
+              progress.badges.length,
+              Achievement.values.length,
+            ]),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          BadgeGrid(earned: progress.badges),
+          const SizedBox(height: 8),
           SwitchListTile(
             title: Text(context.tr('App lock')),
             subtitle: Text(context.tr('Ask for a PIN after 30 seconds away')),
@@ -142,26 +209,9 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // A plain Row: a ListTile cannot fit a long value at large font sizes.
+  // One glass tile: a caption above the value.
   Widget _stat(BuildContext context, String label, String value) =>
-      MergeSemantics(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(child: Text(label)), // wraps if it must
-              const SizedBox(width: 12),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Text(context.ltr(value)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      StatTile(label: label, value: Text(context.ltr(value)));
 
   void _say(ScaffoldMessengerState messenger, String text) =>
       messenger.showSnackBar(SnackBar(content: Text(text)));

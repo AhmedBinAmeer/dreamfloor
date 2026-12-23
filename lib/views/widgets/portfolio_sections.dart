@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/design_tokens.dart';
+
 import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
@@ -11,12 +13,20 @@ import 'formatters.dart';
 import 'glass.dart';
 import 'rupee_text.dart';
 import 'targets_sheet.dart';
+import 'sparkline.dart';
 
 /// The virtual wallet balance at the top of The Dream.
 class BalanceHeader extends StatelessWidget {
-  const BalanceHeader({super.key, required this.trading});
+  const BalanceHeader({
+    super.key,
+    required this.trading,
+    this.today = 0,
+    this.history = const [],
+  });
 
   final TradingViewModel trading;
+  final double today; // what the coins held did in the last 24 hours
+  final List<double> history; // portfolio value over the last 24 hours
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +54,32 @@ class BalanceHeader extends StatelessWidget {
               ),
             ),
             RupeeText(usdt: trading.wallet.balance),
+            // Only with coins held: cash alone does not move.
+            if (trading.positions.isNotEmpty) ...[
+              const SizedBox(height: Space.sm),
+              Row(
+                children: [
+                  Text(
+                    context.tr('Today'),
+                    style: TextStyle(color: context.colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  Text(
+                    context.ltr(
+                      '${today >= 0 ? '+' : '-'}${formatMoney(today.abs())} USDT',
+                    ),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: today >= 0
+                          ? context.colors.primary
+                          : context.colors.error,
+                    ),
+                  ),
+                  const SizedBox(width: Space.md),
+                  Expanded(child: Sparkline(values: history, height: 32)),
+                ],
+              ),
+            ],
             if (held > 0.005)
               Text(
                 context.tr('{0} held for pending orders', [formatMoney(held)]),

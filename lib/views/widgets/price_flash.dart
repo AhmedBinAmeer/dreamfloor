@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../app/design_tokens.dart';
+
 import '../../app/theme.dart';
 
 /// Tints its child teal or coral for a moment when [price] goes up or down.
@@ -34,7 +36,7 @@ class _PriceFlashState extends State<PriceFlash> {
       alpha: 0.3,
     );
     _timer?.cancel();
-    _timer = Timer(const Duration(milliseconds: 500), () {
+    _timer = Timer(Timing.slow, () {
       setState(() => _color = Colors.transparent);
     });
   }
@@ -47,15 +49,23 @@ class _PriceFlashState extends State<PriceFlash> {
 
   @override
   Widget build(BuildContext context) {
-    // AnimatedContainer fades from the old colour to the new one.
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: _color,
-        borderRadius: BorderRadius.circular(6),
+    final flashing = _color != Colors.transparent;
+    // AnimatedContainer fades from the old colour to the new one, and the
+    // number grows a touch while it is lit.
+    return AnimatedScale(
+      scale: flashing ? 1.06 : 1,
+      duration: Timing.fast,
+      curve: AppCurves.enter,
+      child: AnimatedContainer(
+        duration: Timing.normal,
+        curve: AppCurves.enter,
+        padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+        decoration: BoxDecoration(
+          color: _color,
+          borderRadius: BorderRadius.circular(Space.sm),
+        ),
+        child: widget.child,
       ),
-      child: widget.child,
     );
   }
 }

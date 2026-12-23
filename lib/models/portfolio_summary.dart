@@ -41,4 +41,33 @@ class PortfolioSummary {
     }
     return change;
   }
+
+  /// The portfolio's value at each point of the coins' recent closes
+  /// (oldest first), for a small chart. Coins without closes count at what
+  /// was paid for them. Empty when no coin held has closes.
+  static List<double> history(
+    double cash,
+    List<Position> positions,
+    Map<String, List<double>> closes,
+  ) {
+    final series = [
+      for (final p in positions)
+        if ((closes[p.symbol] ?? const []).length >= 2) p.symbol,
+    ];
+    if (series.isEmpty) return const [];
+    // The shortest series sets the length; all end at the same moment.
+    final length = series
+        .map((s) => closes[s]!.length)
+        .reduce((a, b) => a < b ? a : b);
+    return [
+      for (var i = 0; i < length; i++)
+        positions.fold(cash, (sum, p) {
+          final c = closes[p.symbol];
+          final price = c != null && c.length >= 2
+              ? c[c.length - length + i]
+              : p.averagePrice;
+          return sum + p.quantity * price;
+        }),
+    ];
+  }
 }

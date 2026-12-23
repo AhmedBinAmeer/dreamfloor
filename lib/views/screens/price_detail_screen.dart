@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/design_tokens.dart';
+
 import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/order.dart';
@@ -19,6 +21,8 @@ import '../widgets/order_sheet.dart';
 import '../widgets/price_chart.dart';
 import '../widgets/price_flash.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/glass.dart';
+import '../widgets/motion.dart';
 
 /// Live price, chart and 24h statistics of one coin.
 class PriceDetailScreen extends StatelessWidget {
@@ -36,22 +40,35 @@ class PriceDetailScreen extends StatelessWidget {
 
     Widget tradeButton(String label, OrderSide side, Color color) {
       return Expanded(
-        child: FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: color),
-          // A null onPressed greys the button out.
-          onPressed: canTrade
-              ? () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true, // lets the sheet grow taller
-                  useSafeArea: true,
-                  builder: (context) => OrderSheet(
-                    symbol: viewModel.symbol,
-                    price: ticker!.price,
-                    side: side,
-                  ),
-                )
-              : null,
-          child: Text(label),
+        // The glow: a soft light of the button's own colour around it.
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Radii.lg),
+            boxShadow: [
+              if (canTrade)
+                BoxShadow(
+                  color: color.withValues(alpha: 0.45),
+                  blurRadius: GlassStyle.glowRadius,
+                ),
+            ],
+          ),
+          child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: color),
+            // A null onPressed greys the button out.
+            onPressed: canTrade
+                ? () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true, // lets the sheet grow taller
+                    useSafeArea: true,
+                    builder: (context) => OrderSheet(
+                      symbol: viewModel.symbol,
+                      price: ticker!.price,
+                      side: side,
+                    ),
+                  )
+                : null,
+            child: Text(label),
+          ),
         ),
       );
     }
@@ -211,9 +228,13 @@ class PriceDetailScreen extends StatelessWidget {
                         ),
                       )
               // A new key per timeframe resets zoom and selection.
-              : PriceChart(
+              // Drawn in from the left; again for each timeframe.
+              : DrawIn(
                   key: ValueKey(viewModel.interval),
-                  candles: viewModel.candles,
+                  child: PriceChart(
+                    key: ValueKey(viewModel.interval),
+                    candles: viewModel.candles,
+                  ),
                 ),
         ),
         Text(
@@ -224,52 +245,23 @@ class PriceDetailScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
-        Card(
-          child: Column(
-            children: [
-              _stat(context, context.tr('24h high'), formatPrice(ticker.high)),
-              _stat(context, context.tr('24h low'), formatPrice(ticker.low)),
-              _stat(
-                context,
-                context.tr('24h volume'),
-                '${formatPrice(ticker.volume)} ${coinName(ticker.symbol)}',
-              ),
-            ],
-          ),
+        // Three glass chips side by side.
+        StatTiles(
+          tiles: [
+            _stat(context, context.tr('24h high'), formatPrice(ticker.high)),
+            _stat(context, context.tr('24h low'), formatPrice(ticker.low)),
+            _stat(
+              context,
+              context.tr('24h volume'),
+              '${formatPrice(ticker.volume)} ${coinName(ticker.symbol)}',
+            ),
+          ],
         ),
       ],
     );
   }
 
-  /// One line of the statistics card. A ListTile cannot fit a long value
-  /// beside its title at large font sizes, so this is a plain Row.
-  Widget _stat(BuildContext context, String label, String value) {
-    // MergeSemantics: a screen reader says the label and value together.
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            Text(label),
-            const SizedBox(width: 12),
-            Expanded(
-              // scaleDown shrinks the number instead of overflowing.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerEnd,
-                child: Text(
-                  context.ltr(value),
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: context.colors.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  /// One glass chip: a caption above the value.
+  Widget _stat(BuildContext context, String label, String value) =>
+      StatTile(label: label, value: Text(context.ltr(value)));
 }

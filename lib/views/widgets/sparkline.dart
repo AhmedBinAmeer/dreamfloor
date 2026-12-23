@@ -58,6 +58,20 @@ class _LinePainter extends CustomPainter {
           : size.height * (1 - (values[i] - low) / range);
       i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
     }
+    // The area under the line, fading to nothing at the bottom.
+    final area = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [colour.withValues(alpha: 0.28), colour.withValues(alpha: 0)],
+        ).createShader(Offset.zero & size),
+    );
     canvas.drawPath(
       path,
       Paint()

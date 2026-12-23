@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +9,7 @@ import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
 import '../widgets/glass.dart';
+import '../widgets/allocation_donut.dart';
 import '../widgets/animated_number.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
@@ -39,6 +39,25 @@ class RealityCheckScreen extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       children: [
         _totals(context, summary),
+        const SizedBox(height: 8),
+        // Glass tiles whose numbers count up when the tab opens.
+        StatTiles(
+          tiles: [
+            for (final (label, value) in [
+              (context.tr('Cash'), summary.cash),
+              (context.tr('In coins'), summary.total - summary.cash),
+              (context.tr('Profit'), summary.profit),
+            ])
+              StatTile(
+                label: label,
+                value: AnimatedNumber(
+                  value: value,
+                  countUp: true,
+                  format: formatMoney,
+                ),
+              ),
+          ],
+        ),
         _heading(context.tr('Allocation')),
         _allocation(context, summary),
         _heading(context.tr('Trade history')),
@@ -70,6 +89,7 @@ class RealityCheckScreen extends StatelessWidget {
             ),
             AnimatedNumber(
               value: summary.total,
+              countUp: true,
               format: (value) => '${formatMoney(value)} USDT',
               style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600),
             ),
@@ -119,17 +139,11 @@ class RealityCheckScreen extends StatelessWidget {
               ? Center(child: Text(context.tr('Nothing to show.')))
               // The legend below says the same in words.
               : ExcludeSemantics(
-                  child: PieChart(
-                    PieChartData(
-                      centerSpaceRadius: 50,
-                      sections: [
+                  child: Center(
+                    child: AllocationDonut(
+                      slices: [
                         for (final (_, value, colour) in slices)
-                          PieChartSectionData(
-                            value: value,
-                            color: colour,
-                            radius: 45,
-                            showTitle: false, // the legend says it better
-                          ),
+                          (value, colour),
                       ],
                     ),
                   ),

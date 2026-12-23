@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../app/design_tokens.dart';
 import 'candle_loader.dart';
 import 'glass.dart';
+import 'motion.dart';
 
 /// The layout and fields shared by the Login and Register screens.
 class AuthForm extends StatelessWidget {
@@ -43,45 +44,50 @@ class AuthForm extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: GlassCard(
-                padding: const EdgeInsets.all(Space.xl),
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Image.asset('assets/images/logo_icon.png', height: 88),
-                      const SizedBox(height: 16),
-                      Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 24),
-                      for (final field in fields) ...[
-                        field,
-                        const SizedBox(height: 12),
-                      ],
-                      if (error != null)
+              // Shakes when a log in or sign up comes back with an error.
+              child: _ShakeOnFailure(
+                isBusy: isBusy,
+                error: error,
+                child: GlassCard(
+                  padding: const EdgeInsets.all(Space.xl),
+                  child: Form(
+                    key: formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Image.asset('assets/images/logo_icon.png', height: 88),
+                        const SizedBox(height: 16),
                         Text(
-                          error!,
-                          style: TextStyle(color: context.colors.error),
+                          title,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall,
                         ),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: isBusy ? null : onSubmit,
-                        child: isBusy
-                            ? CandleLoader.badge(
-                                color: context.colors.onSurfaceVariant,
-                              )
-                            : Text(submitLabel),
-                      ),
-                      ...extras,
-                      TextButton(
-                        onPressed: isBusy ? null : onSwitch,
-                        child: Text(switchLabel),
-                      ),
-                    ],
+                        const SizedBox(height: 24),
+                        for (final field in fields) ...[
+                          field,
+                          const SizedBox(height: 12),
+                        ],
+                        if (error != null)
+                          Text(
+                            error!,
+                            style: TextStyle(color: context.colors.error),
+                          ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: isBusy ? null : onSubmit,
+                          child: isBusy
+                              ? CandleLoader.badge(
+                                  color: context.colors.onSurfaceVariant,
+                                )
+                              : Text(submitLabel),
+                        ),
+                        ...extras,
+                        TextButton(
+                          onPressed: isBusy ? null : onSwitch,
+                          child: Text(switchLabel),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -91,6 +97,37 @@ class AuthForm extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Counts the attempts that ended with an error, and shakes for each.
+class _ShakeOnFailure extends StatefulWidget {
+  const _ShakeOnFailure({
+    required this.isBusy,
+    required this.error,
+    required this.child,
+  });
+
+  final bool isBusy;
+  final String? error;
+  final Widget child;
+
+  @override
+  State<_ShakeOnFailure> createState() => _ShakeOnFailureState();
+}
+
+class _ShakeOnFailureState extends State<_ShakeOnFailure> {
+  int _failures = 0;
+
+  @override
+  void didUpdateWidget(_ShakeOnFailure old) {
+    super.didUpdateWidget(old);
+    // The request has just finished, and it failed.
+    if (old.isBusy && !widget.isBusy && widget.error != null) _failures++;
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Shake(count: _failures, child: widget.child);
 }
 
 /// An email box that checks the format.

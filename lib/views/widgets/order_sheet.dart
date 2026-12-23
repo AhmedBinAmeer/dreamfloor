@@ -13,6 +13,7 @@ import '../../viewmodels/progress_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import 'formatters.dart';
 import 'progress_messages.dart';
+import 'celebration.dart';
 
 /// The Buy/Sell form, shown in a ModalBottomSheet.
 class OrderSheet extends StatefulWidget {
@@ -228,6 +229,8 @@ class _OrderSheetState extends State<OrderSheet> {
               [formatQuantity(order.quantity), coin],
             )
           : context.tr('Limit order saved. It is waiting for your price.');
+      // The check mark and burst, drawn above every screen.
+      if (order.status == OrderStatus.filled) celebrate(context);
       navigator.pop(); // close the sheet
       messenger.showSnackBar(SnackBar(content: Text(message)));
       if (order.status == OrderStatus.filled) {

@@ -466,4 +466,11 @@ const urdu = <String, String>{
   'Version {0}': 'ورژن {0}',
   'Switch to dark theme': 'گہری تھیم پر جائیں',
   'Switch to light theme': 'ہلکی تھیم پر جائیں',
+  // Milestone 20.
+  'In coins': 'سکوں میں',
+  'Profit': 'منافع',
+  'Your place: #{0}': 'آپ کا نمبر: #{0}',
+  'Appearance': 'ظاہری شکل',
+  'Trading': 'ٹریڈنگ',
+  'Data': 'ڈیٹا',
 };

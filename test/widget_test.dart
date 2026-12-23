@@ -17,6 +17,7 @@ import 'package:dreamfloor/views/widgets/sparkline.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:dreamfloor/viewmodels/leaderboard_view_model.dart';
 import 'package:dreamfloor/views/widgets/xp_ring.dart';
+import 'package:dreamfloor/views/widgets/allocation_donut.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1002,7 +1003,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('100,000.00 USDT'), findsOneWidget);
-    expect(find.byType(PieChart), findsOneWidget);
+    expect(find.byType(AllocationDonut), findsOneWidget);
     // The table is below the chart, so scroll the list down to it.
     await tester.drag(find.byType(ListView), const Offset(0, -600));
     await tester.pumpAndSettle();

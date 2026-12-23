@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
+
+import '../../app/design_tokens.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../l10n/translations.dart';
 import '../../app/theme.dart';
 import '../../models/progress.dart';
 import '../../viewmodels/progress_view_model.dart';
+import '../widgets/badge_grid.dart';
 
 /// Level, daily challenge and badges. Opened from the Drawer.
 class ProgressScreen extends StatelessWidget {
   const ProgressScreen({super.key});
-
-  static const _icons = {
-    Achievement.firstTrade: Icons.swap_horiz,
-    Achievement.profitableBacktest: Icons.trending_up,
-    Achievement.survivedDrawdown: Icons.shield,
-    Achievement.weekStreak: Icons.local_fire_department,
-    Achievement.scholar: Icons.school,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -41,14 +37,27 @@ class ProgressScreen extends StatelessWidget {
                     style: titles.headlineSmall,
                   ),
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: progress.xpIntoLevel / Progress.xpPerLevel,
-                    color: context.colors.secondary,
-                    // The unfilled part must not look like the filled one.
-                    backgroundColor: context.colors.secondary.withValues(
-                      alpha: 0.2,
+                  // Fills from empty each time the screen opens.
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(
+                      begin: 0,
+                      end: progress.xpIntoLevel / Progress.xpPerLevel,
                     ),
-                    semanticsLabel: context.tr('Progress to the next level'),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : Timing.slow * 2,
+                    curve: AppCurves.enter,
+                    builder: (context, shown, _) => LinearProgressIndicator(
+                      value: shown,
+                      minHeight: 10,
+                      borderRadius: BorderRadius.circular(Radii.sm),
+                      color: context.colors.secondary,
+                      // The unfilled part must not look like the filled one.
+                      backgroundColor: context.colors.secondary.withValues(
+                        alpha: 0.2,
+                      ),
+                      semanticsLabel: context.tr('Progress to the next level'),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -106,7 +115,7 @@ class ProgressScreen extends StatelessWidget {
         : context.colors.onSurfaceVariant;
     return Card(
       child: ListTile(
-        leading: Icon(_icons[badge], color: colour),
+        leading: Icon(badgeIcons[badge], color: colour),
         title: Text(badge.title),
         subtitle: Text(badge.description),
         trailing: Icon(

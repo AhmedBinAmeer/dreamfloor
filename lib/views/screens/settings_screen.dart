@@ -11,6 +11,7 @@ import '../../viewmodels/trading_view_model.dart';
 import '../widgets/formatters.dart';
 import '../widgets/logout_dialog.dart';
 import '../widgets/pkr_rate_tile.dart';
+import '../widgets/glass.dart';
 
 /// App settings. Opened from the Drawer.
 class SettingsScreen extends StatelessWidget {
@@ -88,103 +89,128 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ListTile(
-            title: Text(context.tr('Theme')),
-            subtitle: Text(context.tr(_themeNames[settings.themeMode]!)),
-            trailing: PopupMenuButton<ThemeMode>(
-              tooltip: context.tr('Choose theme'),
-              icon: const Icon(Icons.palette),
-              initialValue: settings.themeMode,
-              onSelected: settings.setThemeMode,
-              itemBuilder: (context) => [
-                for (final entry in _themeNames.entries)
-                  PopupMenuItem(
-                    value: entry.key,
-                    child: Text(context.tr(entry.value)),
-                  ),
-              ],
-            ),
-          ),
-          ListTile(
-            title: Text(context.tr('Language')),
-            // Each language is named in itself, so it can always be found.
-            subtitle: Text(_languages[settings.locale.languageCode]!),
-            trailing: PopupMenuButton<String>(
-              tooltip: context.tr('Choose language'),
-              icon: const Icon(Icons.language),
-              initialValue: settings.locale.languageCode,
-              onSelected: settings.setLanguage,
-              itemBuilder: (context) => [
-                for (final entry in _languages.entries)
-                  PopupMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-            ),
-          ),
-          ListTile(title: Text(context.tr('Notifications'))),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            // Scrolls sideways if a very large font makes the buttons too wide.
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              // Each button switches on and off by itself.
-              child: ToggleButtons(
-                isSelected: [settings.priceAlerts, settings.orderFills],
-                onPressed: (index) => index == 0
-                    ? settings.setPriceAlerts(!settings.priceAlerts)
-                    : settings.setOrderFills(!settings.orderFills),
-                borderRadius: BorderRadius.circular(8),
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 110),
-                children: [
-                  Text(context.tr('Price alerts')),
-                  Text(context.tr('Order fills')),
-                ],
+          GlassSection(
+            title: context.tr('Appearance'),
+            children: [
+              ListTile(
+                title: Text(context.tr('Theme')),
+                subtitle: Text(context.tr(_themeNames[settings.themeMode]!)),
+                trailing: PopupMenuButton<ThemeMode>(
+                  tooltip: context.tr('Choose theme'),
+                  icon: const Icon(Icons.palette),
+                  initialValue: settings.themeMode,
+                  onSelected: settings.setThemeMode,
+                  itemBuilder: (context) => [
+                    for (final entry in _themeNames.entries)
+                      PopupMenuItem(
+                        value: entry.key,
+                        child: Text(context.tr(entry.value)),
+                      ),
+                  ],
+                ),
               ),
-            ),
+              ListTile(
+                title: Text(context.tr('Language')),
+                // Each language is named in itself, so it can always be found.
+                subtitle: Text(_languages[settings.locale.languageCode]!),
+                trailing: PopupMenuButton<String>(
+                  tooltip: context.tr('Choose language'),
+                  icon: const Icon(Icons.language),
+                  initialValue: settings.locale.languageCode,
+                  onSelected: settings.setLanguage,
+                  itemBuilder: (context) => [
+                    for (final entry in _languages.entries)
+                      PopupMenuItem(value: entry.key, child: Text(entry.value)),
+                  ],
+                ),
+              ),
+            ],
           ),
-          SwitchListTile(
-            title: Text(context.tr('Shake to refresh')),
-            subtitle: Text(context.tr('Shake the phone on The Dream tab')),
-            value: settings.shakeToRefresh,
-            onChanged: settings.setShakeToRefresh,
-          ),
-          SwitchListTile(
-            title: Text(context.tr('Show values in rupees')),
-            subtitle: Text(
-              context.tr('Adds a PKR estimate under your balance'),
-            ),
-            value: settings.showPkr,
-            onChanged: settings.setShowPkr,
-          ),
-          if (settings.showPkr) const PkrRateTile(),
-          SwitchListTile(
-            title: Text(context.tr('Weekly leaderboard')),
-            subtitle: Text(
-              leaderboard.error ??
-                  context.tr(
-                    'Show your username and weekly return to other users',
+          GlassSection(
+            title: context.tr('Notifications'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                // Scrolls sideways if a very large font makes the buttons too wide.
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  // Each button switches on and off by itself.
+                  child: ToggleButtons(
+                    isSelected: [settings.priceAlerts, settings.orderFills],
+                    onPressed: (index) => index == 0
+                        ? settings.setPriceAlerts(!settings.priceAlerts)
+                        : settings.setOrderFills(!settings.orderFills),
+                    borderRadius: BorderRadius.circular(8),
+                    constraints: const BoxConstraints(
+                      minHeight: 44,
+                      minWidth: 110,
+                    ),
+                    children: [
+                      Text(context.tr('Price alerts')),
+                      Text(context.tr('Order fills')),
+                    ],
                   ),
-            ),
-            value: leaderboard.isJoined,
-            onChanged: leaderboard.isBusy
-                ? null
-                : (on) => on ? leaderboard.join() : leaderboard.leave(),
+                ),
+              ),
+            ],
           ),
-          if (kDebugMode)
-            ListTile(
-              leading: const Icon(Icons.bug_report_outlined),
-              title: Text(context.tr('Send a test crash report')),
-              onTap: CrashService.sendTestReport,
-            ),
-          ListTile(
-            title: Text(context.tr('Reset wallet')),
-            subtitle: Text(context.tr('Start again with 100,000 virtual USDT')),
-            trailing: IconButton(
-              tooltip: context.tr('Reset wallet'),
-              icon: const Icon(Icons.restart_alt),
-              color: Theme.of(context).colorScheme.error,
-              onPressed: () => _resetWallet(context),
-            ),
+          GlassSection(
+            title: context.tr('Trading'),
+            children: [
+              SwitchListTile(
+                title: Text(context.tr('Shake to refresh')),
+                subtitle: Text(context.tr('Shake the phone on The Dream tab')),
+                value: settings.shakeToRefresh,
+                onChanged: settings.setShakeToRefresh,
+              ),
+              SwitchListTile(
+                title: Text(context.tr('Show values in rupees')),
+                subtitle: Text(
+                  context.tr('Adds a PKR estimate under your balance'),
+                ),
+                value: settings.showPkr,
+                onChanged: settings.setShowPkr,
+              ),
+              if (settings.showPkr) const PkrRateTile(),
+              SwitchListTile(
+                title: Text(context.tr('Weekly leaderboard')),
+                subtitle: Text(
+                  leaderboard.error ??
+                      context.tr(
+                        'Show your username and weekly return to other users',
+                      ),
+                ),
+                value: leaderboard.isJoined,
+                onChanged: leaderboard.isBusy
+                    ? null
+                    : (on) => on ? leaderboard.join() : leaderboard.leave(),
+              ),
+            ],
           ),
+          GlassSection(
+            title: context.tr('Data'),
+            children: [
+              if (kDebugMode)
+                ListTile(
+                  leading: const Icon(Icons.bug_report_outlined),
+                  title: Text(context.tr('Send a test crash report')),
+                  onTap: CrashService.sendTestReport,
+                ),
+              ListTile(
+                title: Text(context.tr('Reset wallet')),
+                subtitle: Text(
+                  context.tr('Start again with 100,000 virtual USDT'),
+                ),
+                trailing: IconButton(
+                  tooltip: context.tr('Reset wallet'),
+                  icon: const Icon(Icons.restart_alt),
+                  color: Theme.of(context).colorScheme.error,
+                  onPressed: () => _resetWallet(context),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
         ],
       ),
     );

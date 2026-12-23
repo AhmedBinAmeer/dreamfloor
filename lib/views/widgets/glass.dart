@@ -290,3 +290,111 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
     ),
   );
 }
+
+/// A group of settings or rows: a small caption and a glass card around
+/// the rows, so long screens read as clear sections.
+class GlassSection extends StatelessWidget {
+  const GlassSection({super.key, required this.title, required this.children});
+
+  final String title; // already translated
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.md,
+            Space.lg,
+            Space.md,
+            Space.xs,
+          ),
+          child: Text(
+            title.toUpperCase(), // Urdu has no capitals, so it is unchanged
+            style: TextStyle(
+              color: context.colors.onSurfaceVariant,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+        Card(
+          clipBehavior: Clip.antiAlias, // keeps row ripples in the corners
+          child: Column(children: children),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small glass tile with a caption above a number, for rows of figures.
+class StatTile extends StatelessWidget {
+  const StatTile({super.key, required this.label, required this.value});
+
+  final String label; // already translated
+  final Widget value; // e.g. a Text or an AnimatedNumber
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: GlassTile(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 2,
+              style: TextStyle(
+                color: context.colors.onSurfaceVariant,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: Space.xs),
+            // scaleDown shrinks a long number instead of overflowing.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: DefaultTextStyle.merge(
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+                child: value,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tiles in rows of [columns] that all share the width; one per row when the
+/// text is very large.
+class StatTiles extends StatelessWidget {
+  const StatTiles({super.key, required this.tiles, this.columns = 3});
+
+  final List<Widget> tiles;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) {
+    final large = MediaQuery.textScalerOf(context).scale(10) > 15;
+    final perRow = large ? 1 : columns;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - Space.sm * (perRow - 1)) / perRow;
+        return Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.sm,
+          children: [
+            for (final tile in tiles) SizedBox(width: width, child: tile),
+          ],
+        );
+      },
+    );
+  }
+}

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/translations.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
+import '../../models/portfolio_summary.dart';
 import '../../models/ticker.dart';
 import '../../services/shake_detector.dart';
 import '../../viewmodels/battery_view_model.dart';
@@ -20,6 +21,7 @@ import '../widgets/coin_card.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/error_message.dart';
 import '../widgets/formatters.dart';
+import '../widgets/motion.dart';
 import '../widgets/offline_banner.dart';
 import '../widgets/portfolio_sections.dart';
 import '../widgets/skeleton.dart';
@@ -132,7 +134,23 @@ class _DreamScreenState extends State<DreamScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(8),
         children: [
-          BalanceHeader(trading: trading),
+          BalanceHeader(
+            trading: trading,
+            today: PortfolioSummary.dayChange(trading.positions, {
+              for (final t in tickers) t.symbol: t,
+              for (final p in trading.positions)
+                if (live.latest(p.symbol) != null)
+                  p.symbol: live.latest(p.symbol)!,
+            }),
+            history: PortfolioSummary.history(
+              trading.wallet.balance,
+              trading.positions,
+              {
+                for (final p in trading.positions)
+                  p.symbol: viewModel.sparkline(p.symbol),
+              },
+            ),
+          ),
           ..._watchlist(context, viewModel, tickers, isOffline),
           if (trading.pendingOrders.isNotEmpty)
             _heading(context.tr('Pending orders')),
@@ -242,7 +260,9 @@ class _DreamScreenState extends State<DreamScreen> {
               mainAxisExtent: cardHeight,
             ),
             itemCount: tickers.length,
-            itemBuilder: card,
+            // The cards come in one after another.
+            itemBuilder: (context, index) =>
+                StaggeredEntrance(index: index, child: card(context, index)),
           );
         },
       ),

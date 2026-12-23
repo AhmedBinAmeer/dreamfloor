@@ -310,7 +310,7 @@ curves and glass settings are kept in `app/design_tokens.dart`.
 The glass widgets are built and tested in this milestone; screens start using
 them in Milestones 19 and 20.
 
-### Milestone 19: navigation (in progress)
+### Milestone 19: navigation
 
 | Technique | How it works | Where (under `lib/`) |
 |---|---|---|
@@ -332,6 +332,30 @@ them in Milestones 19 and 20.
 | Blur only where it counts | List cards are see-through but not blurred (a screen can show ten); the blurred `GlassCard` is kept for one hero card per screen (balance on The Dream, totals on Reality Check, the login form) plus the bar and the menu, so at most 2–3 blurs are on screen | `views/widgets/portfolio_sections.dart`, `views/screens/reality_check_screen.dart`, `views/widgets/auth_form.dart` |
 | See-through app bars | `AppBarTheme` with a transparent background, so the animated background runs behind the title | `app/theme.dart` |
 | Readable glass | A test blends the card fill over the top and bottom of the background and checks every text colour reaches 4.5:1 | `test/theme_test.dart` |
+
+### Milestone 20: screen-by-screen restyle and micro-interactions
+
+| Technique | How it works | Where (under `lib/`) |
+|---|---|---|
+| Staggered list entrance | `TweenAnimationBuilder` with an `Interval` that waits `index × 60 ms`, then fades and slides the card up | `views/widgets/motion.dart` (`StaggeredEntrance`), used on The Dream |
+| Press feedback | A `Listener` watches the finger and an `AnimatedScale` dips the card to 97% | `views/widgets/motion.dart` (`PressScale`), `views/widgets/coin_card.dart` |
+| Shake on a wrong password | `AnimationController` + `sin` for three swings that die away; it plays when a login comes back with an error | `views/widgets/motion.dart` (`Shake`), `views/widgets/auth_form.dart` |
+| Chart draws in | A `CustomClipper` reveals the chart from left to right | `views/widgets/motion.dart` (`DrawIn`), `views/screens/price_detail_screen.dart` |
+| Gradient under lines | A fading `LinearGradient` under the sparklines (`Path` closed to the bottom) and the equity curve (`BarAreaData`) | `views/widgets/sparkline.dart`, `views/widgets/equity_chart.dart` |
+| Richer balance card | Today's P&L (`PortfolioSummary.dayChange`) and a portfolio sparkline from `PortfolioSummary.history` (unit-tested) | `views/widgets/portfolio_sections.dart`, `models/portfolio_summary.dart` |
+| Glass chips and glowing buttons | `StatTile`s on the coin page; a coloured `BoxShadow` behind Buy and Sell | `views/widgets/glass.dart`, `views/screens/price_detail_screen.dart` |
+| Order filled celebration | An `OverlayEntry` above every screen: a ring then a check mark drawn with `PathMetric.extractPath`, and a burst of tiny candles | `views/widgets/celebration.dart`, `views/widgets/order_sheet.dart` |
+| Level-up celebration | `ProgressViewModel.levelUps` counts new levels (not loading); `LevelUpListener` plays the celebration with the level number | `viewmodels/progress_view_model.dart`, `views/widgets/celebration.dart` |
+| Sweeping donut | Our own `CustomPainter` doughnut; `TweenAnimationBuilder` grows the drawn angle from 0 to 360° | `views/widgets/allocation_donut.dart`, Reality Check |
+| Count-up numbers | `AnimatedNumber(countUp: true)` starts its tween at 0 | `views/widgets/animated_number.dart`, Reality Check tiles |
+| Profile cover and badges | A gradient cover, the XP ring avatar, stat tiles, and a badge grid where earned badges glow gold and locked ones are dimmed | `views/screens/profile_screen.dart`, `views/widgets/badge_grid.dart` |
+| Leaderboard podium | Steps for the top 3 grow from the floor (first place last); your own place is pinned on a glass bar at the bottom | `views/widgets/podium.dart`, `views/screens/leaderboard_screen.dart` |
+| Animated XP bar | The level bar fills from empty with `TweenAnimationBuilder` | `views/screens/progress_screen.dart` |
+| Grouped settings | `GlassSection`: a small caption over a glass card of rows | `views/widgets/glass.dart`, `views/screens/settings_screen.dart` |
+| Floating empty states | The candles bob on a repeating controller with a different phase each, and the dashed orbit turns | `views/widgets/empty_state.dart` (every empty list) |
+
+Every animation above checks reduce motion (and battery saving) and then shows
+the finished state instead. Tests: `test/premium_ui_test.dart`.
 
 ## Market data
 

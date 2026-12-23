@@ -14,8 +14,13 @@ class ProgressViewModel extends ChangeNotifier {
   final engine = ProgressEngine();
 
   Progress _progress = const Progress();
+  int _levelUps = 0;
 
   Progress get progress => _progress;
+
+  /// Goes up by one each time something earns a new level, so the screen
+  /// can celebrate. Loading saved progress does not count.
+  int get levelUps => _levelUps;
   int get streak => _progress.streakOn(_clock());
   bool get challengeDone => _progress.challengeDoneOn(_clock());
   String get challenge =>
@@ -57,6 +62,7 @@ class ProgressViewModel extends ChangeNotifier {
     return _oneAtATime(() async {
       final update = change();
       await _repository.save(update.progress);
+      if (update.progress.level > _progress.level) _levelUps++;
       _progress = update.progress;
       notifyListeners();
       return update.messages;

@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../app/design_tokens.dart';
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../l10n/translations.dart';
+import '../../viewmodels/progress_view_model.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/celebration.dart';
 import '../widgets/glass.dart';
 import '../widgets/strategy_import.dart';
 import '../widgets/voice_order_sheet.dart';
@@ -50,79 +53,84 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr(_titles[_selectedIndex])),
-        actions: [
-          if (_selectedIndex == 0)
-            IconButton(
-              tooltip: context.tr('Voice order'),
-              icon: const Icon(Icons.mic),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                useSafeArea: true,
-                builder: (context) => const VoiceOrderSheet(),
-              ),
-            ),
-          if (_selectedIndex == 0)
-            IconButton(
-              tooltip: context.tr('Search coins'),
-              icon: const Icon(Icons.search),
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
-            ),
-        ],
-      ),
-      // Adds the menu button to the AppBar.
-      drawer: AppDrawer(
-        onOpenTab: _select,
-        onScan: () => scanStrategy(context),
-      ),
-      // Fade-through between tabs: the old tab fades out while the new one
-      // fades and grows in. The key tells AnimatedSwitcher the tab changed.
-      body: AnimatedSwitcher(
-        duration: still ? Duration.zero : Timing.normal,
-        switchInCurve: AppCurves.enter,
-        switchOutCurve: AppCurves.enter,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween(begin: 0.97, end: 1.0).animate(animation),
-            child: child,
-          ),
-        ),
-        child: KeyedSubtree(
-          key: ValueKey(_selectedIndex),
-          child: _screens[_selectedIndex],
-        ),
-      ),
-      bottomNavigationBar: _FloatingBar(
-        index: _selectedIndex,
-        count: _screens.length,
-        // "fixed" keeps all four labels visible (the default hides them).
-        bar: BottomNavigationBar(
-          type: BottomNavigationBarType.fixed,
-          currentIndex: _selectedIndex,
-          // setState rebuilds the screen with the newly selected tab.
-          onTap: _select,
-          items: [
-            for (var i = 0; i < _titles.length; i++)
-              BottomNavigationBarItem(
-                icon: Icon(_icons[i].$1),
-                // Filled when selected, and it grows a little. Transform.scale
-                // only changes how it is drawn, not the layout, so the label
-                // does not move.
-                activeIcon: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 1, end: 1.15),
-                  duration: still ? Duration.zero : Timing.normal,
-                  curve: AppCurves.enter,
-                  builder: (context, scale, icon) =>
-                      Transform.scale(scale: scale, child: icon),
-                  child: Icon(_icons[i].$2),
+    final progress = context.watch<ProgressViewModel>();
+    return LevelUpListener(
+      levelUps: progress.levelUps,
+      level: progress.progress.level,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(context.tr(_titles[_selectedIndex])),
+          actions: [
+            if (_selectedIndex == 0)
+              IconButton(
+                tooltip: context.tr('Voice order'),
+                icon: const Icon(Icons.mic),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (context) => const VoiceOrderSheet(),
                 ),
-                label: context.tr(_titles[i]),
+              ),
+            if (_selectedIndex == 0)
+              IconButton(
+                tooltip: context.tr('Search coins'),
+                icon: const Icon(Icons.search),
+                onPressed: () => Navigator.pushNamed(context, AppRoutes.search),
               ),
           ],
+        ),
+        // Adds the menu button to the AppBar.
+        drawer: AppDrawer(
+          onOpenTab: _select,
+          onScan: () => scanStrategy(context),
+        ),
+        // Fade-through between tabs: the old tab fades out while the new one
+        // fades and grows in. The key tells AnimatedSwitcher the tab changed.
+        body: AnimatedSwitcher(
+          duration: still ? Duration.zero : Timing.normal,
+          switchInCurve: AppCurves.enter,
+          switchOutCurve: AppCurves.enter,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween(begin: 0.97, end: 1.0).animate(animation),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey(_selectedIndex),
+            child: _screens[_selectedIndex],
+          ),
+        ),
+        bottomNavigationBar: _FloatingBar(
+          index: _selectedIndex,
+          count: _screens.length,
+          // "fixed" keeps all four labels visible (the default hides them).
+          bar: BottomNavigationBar(
+            type: BottomNavigationBarType.fixed,
+            currentIndex: _selectedIndex,
+            // setState rebuilds the screen with the newly selected tab.
+            onTap: _select,
+            items: [
+              for (var i = 0; i < _titles.length; i++)
+                BottomNavigationBarItem(
+                  icon: Icon(_icons[i].$1),
+                  // Filled when selected, and it grows a little. Transform.scale
+                  // only changes how it is drawn, not the layout, so the label
+                  // does not move.
+                  activeIcon: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 1, end: 1.15),
+                    duration: still ? Duration.zero : Timing.normal,
+                    curve: AppCurves.enter,
+                    builder: (context, scale, icon) =>
+                        Transform.scale(scale: scale, child: icon),
+                    child: Icon(_icons[i].$2),
+                  ),
+                  label: context.tr(_titles[i]),
+                ),
+            ],
+          ),
         ),
       ),
     );

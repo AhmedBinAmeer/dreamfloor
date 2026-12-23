@@ -9,6 +9,8 @@ import '../../models/leaderboard_entry.dart';
 import '../../viewmodels/leaderboard_view_model.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
+import '../widgets/glass.dart';
+import '../widgets/podium.dart';
 
 /// This week's returns of everyone who joined.
 class LeaderboardScreen extends StatefulWidget {
@@ -30,7 +32,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<LeaderboardViewModel>();
+    final rank = viewModel.entries.indexWhere((e) => e.uid == viewModel.uid);
     return Scaffold(
+      // Your own place stays in view at the bottom, however long the list.
+      bottomNavigationBar: rank < 0
+          ? null
+          : _ownPlace(context, rank + 1, viewModel.entries[rank]),
       appBar: AppBar(title: Text(context.tr('Leaderboard'))),
       body: CandleRefresh(
         onRefresh: viewModel.refresh,
@@ -70,7 +77,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 icon: Icons.leaderboard_outlined,
                 message: context.tr("Nobody is on this week's list yet."),
               ),
-            for (var i = 0; i < viewModel.entries.length; i++)
+            if (viewModel.entries.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Podium(
+                top: viewModel.entries.take(3).toList(),
+                ownUid: viewModel.uid,
+              ),
+              const SizedBox(height: 8),
+            ],
+            // Everyone after the top three.
+            for (var i = 3; i < viewModel.entries.length; i++)
               _row(context, i + 1, viewModel.entries[i], viewModel.uid),
           ],
         ),
@@ -98,6 +114,30 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           style: TextStyle(
             fontWeight: FontWeight.w600,
             color: up ? context.colors.primary : context.colors.error,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Your rank and return, on a glass bar at the bottom of the screen.
+  Widget _ownPlace(BuildContext context, int rank, LeaderboardEntry entry) {
+    final up = entry.returnPercent >= 0;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: GlassSurface(
+          borderRadius: BorderRadius.circular(20),
+          child: ListTile(
+            leading: Icon(Icons.person_pin, color: context.colors.primary),
+            title: Text(context.tr('Your place: #{0}', [rank])),
+            trailing: Text(
+              context.ltr(formatPercent(entry.returnPercent)),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: up ? context.colors.primary : context.colors.error,
+              ),
+            ),
           ),
         ),
       ),
