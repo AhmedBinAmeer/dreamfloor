@@ -117,7 +117,6 @@ class KickScreen extends StatelessWidget {
         AlignmentDirectional.centerEnd,
       ),
       child: Card(
-        color: context.colors.surfaceContainer,
         child: ListTile(
           leading: Icon(
             alert.isAbove ? Icons.trending_up : Icons.trending_down,

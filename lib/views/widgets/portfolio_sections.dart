@@ -8,6 +8,7 @@ import '../../models/position.dart';
 import '../../viewmodels/trading_view_model.dart';
 import 'animated_number.dart';
 import 'formatters.dart';
+import 'glass.dart';
 import 'rupee_text.dart';
 import 'targets_sheet.dart';
 
@@ -21,8 +22,9 @@ class BalanceHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final held = trading.wallet.balance - trading.availableBalance;
 
-    return Card(
-      color: context.colors.surfaceContainerHigh,
+    // The one blurred card on The Dream.
+    return GlassCard(
+      padding: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -70,7 +72,6 @@ class PendingOrderCard extends StatelessWidget {
         ? context.tr('Buy')
         : context.tr('Sell');
     return Card(
-      color: context.colors.surfaceContainer,
       child: ListTile(
         title: Text(
           '$side ${context.ltr('${formatQuantity(order.quantity)} ${coinName(order.symbol)}')}',
@@ -98,7 +99,6 @@ class PositionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final gain = pnl;
     return Card(
-      color: context.colors.surfaceContainer,
       child: ListTile(
         onTap: () => Navigator.pushNamed(
           context,

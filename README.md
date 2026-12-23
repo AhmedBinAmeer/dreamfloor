@@ -310,6 +310,29 @@ curves and glass settings are kept in `app/design_tokens.dart`.
 The glass widgets are built and tested in this milestone; screens start using
 them in Milestones 19 and 20.
 
+### Milestone 19: navigation (in progress)
+
+| Technique | How it works | Where (under `lib/`) |
+|---|---|---|
+| Glass menu | The `Drawer` is see-through; a stronger `BackdropFilter` blur, a top-to-bottom white gradient and teal/gold glows painted inside make the frosted panel | `views/widgets/app_drawer.dart`, `views/widgets/glass.dart` |
+| XP ring | A `CustomPainter` draws the track and a `SweepGradient` arc; `TweenAnimationBuilder` fills it from empty | `views/widgets/xp_ring.dart` |
+| Staggered entrance | One controller; row *i* uses `Interval(0.4·i/n, 0.4·i/n + 0.6)` with `FadeTransition` + `SlideTransition` (from the right in Urdu) | `views/widgets/app_drawer.dart` |
+| Grouped rows | A `Map` of caption → rows; tinted icon squares and `Badge.count` (active alerts, today's challenge) | `views/widgets/app_drawer.dart` |
+| Tap highlight | `AnimatedContainer` fades a tinted highlight in behind the tapped row as the menu closes | `views/widgets/app_drawer.dart` |
+| Today's P&L | `PortfolioSummary.dayChange` works out what the held coins gained in 24 hours from each ticker's % change (unit-tested) | `models/portfolio_summary.dart` |
+| Floating bottom bar | The `BottomNavigationBar` is made see-through and laid over a `GlassSurface`; an `AnimatedAlign` pill slides to the selected tab; selected icons are larger and filled (`activeIcon`) | `views/screens/home_screen.dart` |
+| Shared-axis transitions | A `PageTransitionsBuilder` set in the theme: the new screen slides and fades in, the old one slides and fades out (a plain fade with reduce motion) | `app/transitions.dart`, `app/theme.dart` |
+| Fade-through between tabs | `AnimatedSwitcher` keyed by the tab index, with `FadeTransition` + `ScaleTransition` | `views/screens/home_screen.dart` |
+
+### Glass on every screen
+
+| Technique | How it works | Where (under `lib/`) |
+|---|---|---|
+| Theme-level glass | `CardThemeData`, `cardColor`, dialog, bottom sheet and text-box themes use a see-through white fill and a faint 1px edge, so every `Card`, `ExpansionPanel`, sheet and form on every screen matches without changing each screen | `app/theme.dart` |
+| Blur only where it counts | List cards are see-through but not blurred (a screen can show ten); the blurred `GlassCard` is kept for one hero card per screen (balance on The Dream, totals on Reality Check, the login form) plus the bar and the menu, so at most 2–3 blurs are on screen | `views/widgets/portfolio_sections.dart`, `views/screens/reality_check_screen.dart`, `views/widgets/auth_form.dart` |
+| See-through app bars | `AppBarTheme` with a transparent background, so the animated background runs behind the title | `app/theme.dart` |
+| Readable glass | A test blends the card fill over the top and bottom of the background and checks every text colour reaches 4.5:1 | `test/theme_test.dart` |
+
 ## Market data
 
 Public Binance API, no key needed (crypto trades 24/7, which is handy for demos):

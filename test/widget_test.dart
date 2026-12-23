@@ -16,6 +16,7 @@ import 'package:dreamfloor/views/widgets/price_chart.dart';
 import 'package:dreamfloor/views/widgets/sparkline.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:dreamfloor/viewmodels/leaderboard_view_model.dart';
+import 'package:dreamfloor/views/widgets/xp_ring.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,6 +101,25 @@ Widget app([
 Future<void> openHome(WidgetTester tester) async {
   await tester.pumpWidget(app());
   await finishSplash(tester);
+}
+
+/// Opens a Drawer item from the home screen.
+Future<void> openFromDrawer(WidgetTester tester, String name) async {
+  await tester.tap(find.byTooltip('Open navigation menu'));
+  await tester.pumpAndSettle();
+  final item = find.widgetWithText(ListTile, name);
+  // On a short screen the menu has to be scrolled.
+  await tester.scrollUntilVisible(
+    item,
+    100,
+    scrollable: find
+        .descendant(of: find.byType(Drawer), matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.ensureVisible(item);
+  await tester.pumpAndSettle();
+  await tester.tap(item);
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -238,10 +258,7 @@ void main() {
 
   testWidgets('signing out goes back to the login screen', (tester) async {
     await openHome(tester);
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Settings'));
-    await tester.pumpAndSettle();
+    await openFromDrawer(tester, 'Settings');
     expect(find.text('ali@example.com'), findsOneWidget);
 
     await tester.tap(find.text('Log out'));
@@ -290,10 +307,7 @@ void main() {
     };
 
     for (final item in items.entries) {
-      await tester.tap(find.byTooltip('Open navigation menu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(item.key));
-      await tester.pumpAndSettle();
+      await openFromDrawer(tester, item.key);
       expect(find.text(item.value), findsOneWidget);
 
       await tester.pageBack();
@@ -788,10 +802,7 @@ void main() {
   });
 
   Future<void> openKick(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('The Kick'));
-    await tester.pumpAndSettle();
+    await openFromDrawer(tester, 'The Kick');
   }
 
   testWidgets('create an alert, swipe it away and undo', (tester) async {
@@ -884,28 +895,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.star), findsNothing);
   });
-
-  /// Opens a Drawer item from the home screen.
-  Future<void> openFromDrawer(WidgetTester tester, String name) async {
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    final item = find.widgetWithText(ListTile, name);
-    // On a short screen the menu has to be scrolled.
-    await tester.scrollUntilVisible(
-      item,
-      100,
-      scrollable: find
-          .descendant(
-            of: find.byType(Drawer),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    await tester.ensureVisible(item);
-    await tester.pumpAndSettle();
-    await tester.tap(item);
-    await tester.pumpAndSettle();
-  }
 
   testWidgets('the introduction shows once, with three pages', (tester) async {
     final fakes = Fakes()..settings.onboardingDone = false;
@@ -1772,11 +1761,7 @@ void main() {
     final fakes = Fakes();
     await tester.pumpWidget(app(null, null, null, null, null, fakes));
     await finishSplash(tester);
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Leaderboard'));
-    await tester.tap(find.text('Leaderboard'));
-    await tester.pumpAndSettle();
+    await openFromDrawer(tester, 'Leaderboard');
 
     expect(find.text('sara'), findsOneWidget);
     expect(fakes.leaderboard.entries.keys, ['u9']); // nothing published yet
@@ -1802,11 +1787,7 @@ void main() {
     final fakes = Fakes()..leaderboard.username = '';
     await tester.pumpWidget(app(null, null, null, null, null, fakes));
     await finishSplash(tester);
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Leaderboard'));
-    await tester.tap(find.text('Leaderboard'));
-    await tester.pumpAndSettle();
+    await openFromDrawer(tester, 'Leaderboard');
     await tester.tap(find.text('Join the leaderboard'));
     await tester.pumpAndSettle();
 
@@ -1888,5 +1869,100 @@ void main() {
     expect(find.text('Trade in the dream. Win in reality.'), findsNothing);
     // The splash's safety timeout must still be allowed to finish.
     await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('the menu shows the level, groups and badge counts', (
+    tester,
+  ) async {
+    final fakes = Fakes();
+    fakes.alerts.alerts.addAll([
+      for (final price in [10.0, 20.0])
+        Alert(
+          id: price.toInt(),
+          symbol: 'BTCUSDT',
+          targetPrice: price,
+          isAbove: false, // the fake prices stay above, so they wait
+          createdAt: DateTime(2026),
+        ),
+    ]);
+    await tester.pumpWidget(app(null, null, null, null, null, fakes));
+    await finishSplash(tester);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(XpAvatar), findsOneWidget);
+    expect(find.text('Portfolio value'), findsOneWidget);
+    for (final caption in ['ACCOUNT', 'LEARN', 'TOOLS', 'COMMUNITY', 'APP']) {
+      await tester.scrollUntilVisible(
+        find.text(caption),
+        100,
+        scrollable: find
+            .descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      expect(find.text(caption), findsOneWidget);
+    }
+    // Two active alerts on The Kick; today's challenge is waiting.
+    final kick = find.widgetWithText(ListTile, 'The Kick');
+    expect(find.descendant(of: kick, matching: find.text('2')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Progress'),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+
+    // The theme button switches to the other theme.
+    expect(fakes.settings.themeName, 'dark');
+    await tester.tap(find.byTooltip('Switch to light theme'));
+    await tester.pumpAndSettle();
+    expect(fakes.settings.themeName, 'light');
+  });
+
+  testWidgets('Optimiser in the menu opens Deeper Level', (tester) async {
+    await openHome(tester);
+    await openFromDrawer(tester, 'Optimiser');
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Deeper Level'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the pill in the bottom bar follows the selected tab', (
+    tester,
+  ) async {
+    await openHome(tester);
+    final pill = find.byKey(const Key('tab-pill'));
+    final first = tester.getRect(pill);
+    expect(first.height, greaterThan(20)); // it is really drawn
+    // The selected tab's label and icon sit fully inside the pill.
+    final label = tester.getRect(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text('The Dream'),
+      ),
+    );
+    final icon = tester.getRect(find.byIcon(Icons.candlestick_chart));
+    for (final part in [label, icon]) {
+      expect(first.contains(part.topLeft), isTrue, reason: '$part in $first');
+      expect(first.contains(part.bottomRight), isTrue, reason: '$part');
+    }
+    final bar = find.byType(BottomNavigationBar);
+    await tester.tap(
+      find.descendant(of: bar, matching: find.text('Reality Check')),
+    );
+    await tester.pumpAndSettle();
+    final last = tester.getRect(pill);
+    // From under the first tab to under the last one.
+    expect(first.center.dx, lessThan(tester.getCenter(bar).dx));
+    expect(last.center.dx, greaterThan(tester.getCenter(bar).dx));
+    expect(last.width, closeTo(first.width, 0.1));
   });
 }

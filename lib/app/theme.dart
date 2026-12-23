@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+
+import 'design_tokens.dart';
+import 'transitions.dart';
 
 /// Brand colours, kept in one place so no screen hard-codes a hex value.
 /// Screens do not use these directly: they read `context.colors`, which gives
@@ -63,6 +67,21 @@ class AppTheme {
       fontWeight: FontWeight.w600,
     );
 
+    final dark = colors.brightness == Brightness.dark;
+    // Glass without blur: white at a low (dark) or high (light) opacity, so
+    // the animated background shows through cards, panels and text boxes.
+    final glass = Colors.white.withValues(
+      alpha: dark ? GlassStyle.cardDarkFill : GlassStyle.cardLightFill,
+    );
+    final edge = BorderSide(
+      color: (dark ? Colors.white : colors.onSurface).withValues(
+        alpha: GlassStyle.cardEdge,
+      ),
+    );
+    final popup = colors.surfaceContainer.withValues(
+      alpha: GlassStyle.popupFill,
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: colors,
@@ -70,27 +89,116 @@ class AppTheme {
       scaffoldBackgroundColor: Colors.transparent,
       fontFamily: 'Poppins', // bundled in assets/fonts (see pubspec.yaml)
       textTheme: const TextTheme(titleLarge: heading), // page headings
+      // Every forward navigation slides and fades (see transitions.dart).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: SharedAxisTransitionsBuilder(),
+          TargetPlatform.iOS: SharedAxisTransitionsBuilder(),
+        },
+      ),
+      // See-through bars: the background flows behind the title.
       appBarTheme: AppBarTheme(
-        backgroundColor: colors.surfaceContainer,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        // A see-through bar cannot tell Android which status bar icons to
+        // use, so say it: light icons on dark, dark icons on light.
+        systemOverlayStyle: dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         foregroundColor: colors.onSurface,
         titleTextStyle: heading.copyWith(fontSize: 20, color: colors.onSurface),
       ),
-      cardTheme: CardThemeData(color: colors.surfaceContainer),
-      drawerTheme: DrawerThemeData(backgroundColor: colors.surfaceContainer),
+      cardColor: glass, // also used by ExpansionPanel (Totem)
+      cardTheme: CardThemeData(
+        color: glass,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.md),
+          side: edge,
+        ),
+      ),
+      // Dialogs and sheets sit over a dimmed app, so they are nearly solid.
+      dialogTheme: DialogThemeData(
+        backgroundColor: popup,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.lg),
+          side: edge,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: popup,
+        modalBackgroundColor: popup,
+        elevation: 0,
+        modalElevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(Radii.lg),
+          ),
+          side: edge,
+        ),
+      ),
+      // Rounded, frosted text boxes.
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white.withValues(
+          alpha: dark ? GlassStyle.fieldDarkFill : GlassStyle.fieldLightFill,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Radii.sm),
+          borderSide: edge,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Radii.sm),
+          borderSide: edge,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Radii.sm),
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
+        ),
+      ),
+      tabBarTheme: const TabBarThemeData(dividerColor: Colors.transparent),
+      chipTheme: ChipThemeData(
+        backgroundColor: glass,
+        side: edge,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.sm),
+        ),
+      ),
+      // The menu is glass: the darkened, blurred app shows through it.
+      drawerTheme: DrawerThemeData(
+        backgroundColor: colors.surfaceContainer,
+        scrimColor: AppColors.midnight.withValues(alpha: GlassStyle.scrim),
+      ),
       // Thin, faded line (used under the Drawer header).
       dividerTheme: DividerThemeData(
         color: colors.onSurfaceVariant.withValues(alpha: 0.25),
         thickness: 0.5,
       ),
+      // Sits inside the floating glass bar (see home_screen.dart).
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: colors.surfaceContainer,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        // The same size selected or not, so every label stays on one line
+        // (the selected icon is scaled up by a transform, in home_screen.dart).
+        selectedIconTheme: const IconThemeData(size: 24),
+        unselectedIconTheme: const IconThemeData(size: 24),
         selectedItemColor: colors.primary,
         unselectedItemColor: colors.onSurfaceVariant,
         // Heavier and a little larger than the default, to be easier to read.
+        // The same size selected or not, so "Reality Check" fits.
+        // Not bolder when selected: bold "Reality Check" would not fit the
+        // pill. The colour and the pill show which tab is selected.
+        selectedLabelStyle: const TextStyle(
+          fontFamily: 'Poppins',
+          fontWeight: FontWeight.w500,
+          fontSize: 11.5,
+        ),
         unselectedLabelStyle: const TextStyle(
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w500,
-          fontSize: 13,
+          fontSize: 11.5,
         ),
       ),
     );

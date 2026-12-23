@@ -46,4 +46,31 @@ void main() {
       expect(contrast(c.onError, c.error), greaterThanOrEqualTo(4.5));
     });
   }
+
+  // Glass cards are see-through: check the text on the colour they become
+  // over the top and the bottom of the animated background.
+  for (final entry in {
+    'light': AppTheme.light,
+    'dark': AppTheme.dark,
+  }.entries) {
+    test('text on ${entry.key} glass cards is easy to read', () {
+      final theme = entry.value;
+      final c = theme.colorScheme;
+      final bottom = theme.brightness == Brightness.dark
+          ? AppColors.dreamPurple
+          : c.surfaceContainer;
+      for (final behind in [c.surface, bottom]) {
+        final card = Color.alphaBlend(theme.cardTheme.color!, behind);
+        for (final text in [
+          c.onSurface,
+          c.onSurfaceVariant,
+          c.primary,
+          c.error,
+          c.secondary,
+        ]) {
+          expect(contrast(text, card), greaterThanOrEqualTo(4.5));
+        }
+      }
+    });
+  }
 }

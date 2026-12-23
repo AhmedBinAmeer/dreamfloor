@@ -9,6 +9,7 @@ import '../../models/portfolio_summary.dart';
 import '../../viewmodels/live_price_view_model.dart';
 import '../../viewmodels/trading_view_model.dart';
 import '../../viewmodels/watchlist_view_model.dart';
+import '../widgets/glass.dart';
 import '../widgets/animated_number.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/formatters.dart';
@@ -55,8 +56,9 @@ class RealityCheckScreen extends StatelessWidget {
 
   Widget _totals(BuildContext context, PortfolioSummary summary) {
     final gain = summary.profit >= 0;
-    return Card(
-      color: context.colors.surfaceContainerHigh,
+    // The one blurred card on Reality Check.
+    return GlassCard(
+      padding: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

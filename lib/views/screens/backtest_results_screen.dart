@@ -247,7 +247,6 @@ class BacktestResultsScreen extends StatelessWidget {
     Color? colour,
   ) {
     return Card(
-      color: context.colors.surfaceContainer,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

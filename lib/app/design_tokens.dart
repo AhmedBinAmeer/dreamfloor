@@ -48,4 +48,22 @@ class GlassStyle {
   static const borderWidth = 1.0;
   static const glow = 0.18;
   static const glowRadius = 24.0;
+
+  // Panels (the menu) sit over the whole app, so they are more visible:
+  // a stronger blur, a fill that fades from top to bottom and coloured light.
+  static const panelBlur = 24.0;
+  static const panelDarkFill = (0.16, 0.06); // white, top and bottom
+  static const panelLightFill = (0.78, 0.55);
+  static const panelLight = 0.22; // the teal and gold glows inside
+  static const tileFill = 0.07; // a tile on glass: no second blur
+  static const scrim = 0.35; // darkens the app behind the menu
+
+  // Cards in lists: see-through, but not blurred. A screen can show ten of
+  // them, and a blur each would be too slow (see the performance rule).
+  static const cardDarkFill = 0.07; // white over the dark background
+  static const cardLightFill = 0.62; // white over the light background
+  static const cardEdge = 0.12; // the 1px edge
+  static const popupFill = 0.92; // dialogs and sheets over a dimmed app
+  static const fieldDarkFill = 0.06; // text boxes
+  static const fieldLightFill = 0.7;
 }

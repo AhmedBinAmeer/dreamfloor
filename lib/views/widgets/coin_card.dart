@@ -33,7 +33,6 @@ class CoinCard extends StatelessWidget {
         : context.colors.error;
 
     return Card(
-      color: context.colors.surfaceContainer,
       clipBehavior: Clip.antiAlias, // keeps the tap ripple inside the corners
       child: Center(
         child: ListTile(

@@ -15,11 +15,13 @@ class GlassSurface extends StatelessWidget {
     required this.child,
     this.borderRadius = const BorderRadius.all(Radius.circular(Radii.md)),
     this.glow = true,
+    this.strong = false,
   });
 
   final Widget child;
   final BorderRadius borderRadius;
   final bool glow; // a soft coloured light instead of a hard shadow
+  final bool strong; // the panel version: more blur, fill and colour
 
   @override
   Widget build(BuildContext context) {
@@ -36,18 +38,28 @@ class GlassSurface extends StatelessWidget {
           );
     // A white edge would vanish on a light background.
     final edge = dark ? Colors.white : context.colors.onSurface;
+    final panel = strong && !saving;
+    final blur = strong ? GlassStyle.panelBlur : GlassStyle.blur;
 
     Widget pane = CustomPaint(
       foregroundPainter: _BorderPainter(borderRadius, edge),
       // Material, so that ListTiles and buttons inside can draw their ripple.
-      child: Material(color: fill, child: child),
+      child: Material(
+        type: MaterialType.transparency,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: panel ? null : fill,
+            gradient: panel ? _panelFill(dark) : null,
+          ),
+          child: panel
+              ? CustomPaint(painter: _GlowPainter(context.colors), child: child)
+              : child,
+        ),
+      ),
     );
     if (!saving) {
       pane = BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: GlassStyle.blur,
-          sigmaY: GlassStyle.blur,
-        ),
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: pane,
       );
     }
@@ -66,6 +78,79 @@ class GlassSurface extends StatelessWidget {
       ),
       // The clip keeps the blur inside the rounded corners.
       child: ClipRRect(borderRadius: borderRadius, child: pane),
+    );
+  }
+}
+
+/// The panel fill: stronger at the top, fading towards the bottom.
+LinearGradient _panelFill(bool dark) {
+  final (top, bottom) = dark
+      ? GlassStyle.panelDarkFill
+      : GlassStyle.panelLightFill;
+  return LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      Colors.white.withValues(alpha: top),
+      Colors.white.withValues(alpha: bottom),
+    ],
+  );
+}
+
+/// Teal light at the top and gold light at the bottom, inside the glass, as
+/// if the frosted pane were lit from behind.
+class _GlowPainter extends CustomPainter {
+  const _GlowPainter(this.colors);
+
+  final ColorScheme colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final all = Offset.zero & size;
+    void glow(Color color, Offset centre, double radius) {
+      canvas.drawRect(
+        all,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              color.withValues(alpha: GlassStyle.panelLight),
+              color.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: centre, radius: radius)),
+      );
+    }
+
+    glow(colors.primary, Offset(0, size.height * 0.05), size.width);
+    glow(colors.secondary, Offset(size.width, size.height), size.width * 0.9);
+  }
+
+  @override
+  bool shouldRepaint(_GlowPainter old) => old.colors != colors;
+}
+
+/// A tile that sits on a glass panel: a faint fill and an edge, but no blur
+/// of its own (blurring glass again costs a lot and adds little).
+class GlassTile extends StatelessWidget {
+  const GlassTile({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final edge = dark ? Colors.white : context.colors.onSurface;
+    const radius = BorderRadius.all(Radius.circular(Radii.md));
+    return CustomPaint(
+      foregroundPainter: _BorderPainter(radius, edge),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          color: (dark ? Colors.white : context.colors.primary).withValues(
+            alpha: GlassStyle.tileFill,
+          ),
+        ),
+        child: Padding(padding: const EdgeInsets.all(Space.md), child: child),
+      ),
     );
   }
 }
@@ -106,14 +191,19 @@ class GlassCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(Space.lg),
+    this.margin = const EdgeInsets.all(Space.xs), // like a Card
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
 
   @override
-  Widget build(BuildContext context) => GlassSurface(
-    child: Padding(padding: padding, child: child),
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: GlassSurface(
+      child: Padding(padding: padding, child: child),
+    ),
   );
 }
 

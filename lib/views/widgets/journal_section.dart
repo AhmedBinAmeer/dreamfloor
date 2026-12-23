@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/translations.dart';
-import '../../app/theme.dart';
 import '../../models/journal_entry.dart';
 import '../../models/order.dart';
 import '../../viewmodels/journal_view_model.dart';
@@ -73,7 +72,6 @@ class JournalSection extends StatelessWidget {
         ),
         for (final order in written)
           Card(
-            color: context.colors.surfaceContainer,
             child: ListTile(
               onTap: () => openJournal(context, order),
               title: Text(_describe(context, order)),

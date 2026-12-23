@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/translations.dart';
 import '../../app/theme.dart';
+import '../../app/design_tokens.dart';
 import 'candle_loader.dart';
+import 'glass.dart';
 
 /// The layout and fields shared by the Login and Register screens.
 class AuthForm extends StatelessWidget {
@@ -41,43 +43,46 @@ class AuthForm extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Image.asset('assets/images/logo_icon.png', height: 88),
-                    const SizedBox(height: 16),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 24),
-                    for (final field in fields) ...[
-                      field,
-                      const SizedBox(height: 12),
-                    ],
-                    if (error != null)
+              child: GlassCard(
+                padding: const EdgeInsets.all(Space.xl),
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Image.asset('assets/images/logo_icon.png', height: 88),
+                      const SizedBox(height: 16),
                       Text(
-                        error!,
-                        style: TextStyle(color: context.colors.error),
+                        title,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: isBusy ? null : onSubmit,
-                      child: isBusy
-                          ? CandleLoader.badge(
-                              color: context.colors.onSurfaceVariant,
-                            )
-                          : Text(submitLabel),
-                    ),
-                    ...extras,
-                    TextButton(
-                      onPressed: isBusy ? null : onSwitch,
-                      child: Text(switchLabel),
-                    ),
-                  ],
+                      const SizedBox(height: 24),
+                      for (final field in fields) ...[
+                        field,
+                        const SizedBox(height: 12),
+                      ],
+                      if (error != null)
+                        Text(
+                          error!,
+                          style: TextStyle(color: context.colors.error),
+                        ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: isBusy ? null : onSubmit,
+                        child: isBusy
+                            ? CandleLoader.badge(
+                                color: context.colors.onSurfaceVariant,
+                              )
+                            : Text(submitLabel),
+                      ),
+                      ...extras,
+                      TextButton(
+                        onPressed: isBusy ? null : onSwitch,
+                        child: Text(switchLabel),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

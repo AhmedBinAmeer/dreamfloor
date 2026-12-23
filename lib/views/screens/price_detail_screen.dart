@@ -225,7 +225,6 @@ class PriceDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Card(
-          color: context.colors.surfaceContainer,
           child: Column(
             children: [
               _stat(context, context.tr('24h high'), formatPrice(ticker.high)),

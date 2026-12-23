@@ -3,11 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/translations.dart';
 import '../../app/routes.dart';
-import '../../app/theme.dart';
-import '../../engine/strategy_code.dart';
 import '../../models/strategy_config.dart';
 import '../../viewmodels/architect_view_model.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/strategy_import.dart';
 import '../widgets/strategy_qr.dart';
 import '../widgets/strategy_summary.dart';
 
@@ -56,7 +55,7 @@ class ArchitectScreen extends StatelessWidget {
                 label: Text(context.tr('New strategy')),
               ),
               OutlinedButton.icon(
-                onPressed: () => _scan(context),
+                onPressed: () => scanStrategy(context),
                 icon: const Icon(Icons.qr_code_scanner),
                 label: Text(context.tr('Scan QR')),
               ),
@@ -69,7 +68,6 @@ class ArchitectScreen extends StatelessWidget {
 
   Widget _card(BuildContext context, StrategyConfig strategy) {
     return Card(
-      color: context.colors.surfaceContainer,
       child: ListTile(
         // Tap to edit: the saved strategy is passed to the form.
         onTap: () => Navigator.pushNamed(
@@ -96,51 +94,6 @@ class ArchitectScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  /// Scan, check, show what was found, and save only after a yes.
-  Future<void> _scan(BuildContext context) async {
-    final viewModel = context.read<ArchitectViewModel>();
-    final messenger = ScaffoldMessenger.of(context);
-    final code = await Navigator.pushNamed<String>(context, AppRoutes.scan);
-    if (code == null || !context.mounted) return;
-
-    final StrategyConfig scanned;
-    try {
-      scanned = decodeStrategy(code, DateTime.now());
-    } on FormatException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-      return;
-    }
-    // A new strategy under a free name, so nothing saved is changed.
-    final strategy = StrategyConfig(
-      name: freeName(scanned.name, viewModel.strategies.map((s) => s.name)),
-      type: scanned.type,
-      params: scanned.params,
-      createdAt: scanned.createdAt,
-    );
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('Save this strategy?')),
-        content: Text('${strategy.name}\n${describeStrategy(strategy)}'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.tr('Cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.tr('Save')),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    if (!context.mounted) return;
-    final saved = context.tr('"{0}" saved', [strategy.name]);
-    await viewModel.save(strategy);
-    messenger.showSnackBar(SnackBar(content: Text(saved)));
   }
 
   Future<void> _confirmDelete(
