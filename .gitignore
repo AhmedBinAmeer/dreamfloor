@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Leaderboard demo seeder: the admin key and npm packages stay on this PC.
+/tools/seed_leaderboard/service-account*.json
+/tools/seed_leaderboard/node_modules/

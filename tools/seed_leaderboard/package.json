@@ -1,0 +1,12 @@
+{
+  "name": "dreamfloor-seed-leaderboard",
+  "private": true,
+  "description": "Adds or removes 50 demo lines on the Dreamfloor weekly leaderboard.",
+  "scripts": {
+    "seed": "node seed.js",
+    "remove": "node seed.js --delete"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

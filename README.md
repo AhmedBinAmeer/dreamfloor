@@ -8,15 +8,24 @@ No real money is ever involved. *Virtual money only. Not financial advice.*
 
 Built as the semester project for **CS-281 Mobile Computing (Air University)** with Flutter and Dart.
 
+## Download
+
+**[Download the Android app (APK)](https://github.com/AhmedBinAmeer/dreamfloor/releases/latest/download/dreamfloor.apk)**
+· [All releases](https://github.com/AhmedBinAmeer/dreamfloor/releases)
+
+Android 7.0 or newer. Open the file on the phone and allow "Install unknown apps" for your browser or
+file manager when Android asks. The repository is private, so the link works for people who have been
+added to it. The APK is signed with the debug key: fine for coursework, not for the Play Store.
+
 ## Screenshots
 
-| Introduction | The Dream | Reality Check |
+| Splash | The Dream | Coin and chart |
 |---|---|---|
-| ![Introduction](docs/screenshots/onboarding.png) | ![The Dream](docs/screenshots/the-dream.png) | ![Reality Check](docs/screenshots/reality-check.png) |
+| ![Splash](docs/screenshots/splash.png) | ![The Dream](docs/screenshots/the-dream.png) | ![Coin and chart](docs/screenshots/price-detail.png) |
 
-| Totem | Settings | Light theme |
+| Reality Check | Menu | Progress |
 |---|---|---|
-| ![Totem](docs/screenshots/totem.png) | ![Settings](docs/screenshots/settings.png) | ![Light theme](docs/screenshots/the-dream-light.png) |
+| ![Reality Check](docs/screenshots/reality-check.png) | ![Menu](docs/screenshots/menu.png) | ![Progress](docs/screenshots/progress.png) |
 
 ## Features
 
@@ -48,6 +57,11 @@ loss; an optimiser that tries many settings; export to CSV.
 Each coin card has a 24-hour sparkline, turning the phone sideways on a coin shows the chart full
 screen, and order fills and alerts vibrate the phone.
 
+**Look and feel:** a slowly moving "dream" background, frosted-glass cards, menu and bottom bar, a
+loading animation made from the logo's candles, an animated splash, and small animations throughout
+(cards that slide in, a check mark when an order fills, a celebration on a new level). English and
+Urdu (right to left), light and dark themes, and large text sizes are supported.
+
 Also: offline-first (cached prices and candles with an "Offline" banner), prices stream only while the
 app is in the foreground, and an account (email and password) whose wallet, positions, strategies and
 alerts follow you to another phone.
@@ -59,6 +73,8 @@ and password instead" always works as a fallback.
 ## How to run
 
 You need the Flutter SDK (Dart 3.13 or newer), Android Studio with an emulator or a phone with USB debugging.
+The app is made for Android only, so the project has no iOS, web or desktop folders
+(`flutter create --platforms=ios .` would add one back).
 
 ```bash
 flutter pub get
@@ -92,6 +108,16 @@ coursework but not for the Play Store (that needs your own keystore).
 
 The app icon is generated from `assets/images/logo_icon.png` with
 `dart run flutter_launcher_icons` (settings in `flutter_launcher_icons.yaml`).
+
+**Firestore rules.** Paste [firestore.rules](firestore.rules) into the Firebase console
+(**Firestore Database → Rules → Publish**). Without them the leaderboard says "The cloud database
+refused access".
+
+**Demo leaderboard.** `tools/seed_leaderboard/` adds 50 demo players to this week's leaderboard (ids
+starting `demo_`, no login accounts) with the Firebase Admin SDK. Put a service account key from
+**Project settings → Service accounts** in that folder as `service-account.json` (it is git-ignored),
+then run `npm install` and `node seed.js` there; `node seed.js --delete` removes them. Run it again
+after each Monday, when a new week starts. Say in a demo that these players are made up.
 
 ## Architecture
 
@@ -142,6 +168,8 @@ lib/
   views/          screens/ and widgets/
 test/             unit and widget tests
 integration_test/ one journey on a real device
+docs/             Firebase set-up, screenshots and the original logo designs
+tools/            the demo leaderboard seeder (not part of the app)
 ```
 
 ## Course topics and where to find them
@@ -384,7 +412,7 @@ Lesson articles open from Wikipedia.
 - Leaderboard returns are worked out on each phone, so a modified app could send a false number.
   A real contest would calculate them on a server.
 - A week's return starts from the portfolio value when the app first ran that week (or when the user
-  joined), and only updates while the app is open. Usernames are not unique.
+  joined), and only updates while the app is open.
 - Stop-loss and take-profit are watched only while the app is open, and sell at the price seen then,
   which can be past the target if the market jumps.
 - Price alerts and backtests offer the five default coins only.
