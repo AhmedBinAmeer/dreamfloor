@@ -1,0 +1,31 @@
+%% Dreamfloor: placing a market order from the coin page
+sequenceDiagram
+    autonumber
+    actor User
+    participant Sheet as OrderSheet (View)
+    participant TVM as TradingViewModel
+    participant Eng as TradingEngine
+    participant Repo as TradingRepository
+    participant DB as DatabaseHelper (SQLite)
+    participant Cloud as AccountRepository / FirebaseService
+    participant Prog as ProgressViewModel
+
+    User->>Sheet: Tap Buy, type amount, Review order
+    Sheet->>Sheet: Form validates amount (> 0, <= available)
+    Sheet->>User: AlertDialog "Buy 0.4236 BTC for 19,979.85 USDT?"
+    User->>Sheet: Confirm
+    Sheet->>Sheet: Check the price is recent and the phone is online
+    Sheet->>TVM: placeOrder(symbol, side, type, quantity, marketPrice)
+    Note over TVM: _oneAtATime: trades run one after another
+    TVM->>Eng: placeOrder(..., wallet, position, pending, now)
+    Eng->>Eng: 0.1% fee, check balance, new average price
+    Eng-->>TVM: TradeResult(order filled, new wallet, new position)
+    TVM->>Repo: saveTrade(trade)
+    Repo->>DB: saveTrade (one SQL transaction: orders, wallet, positions)
+    Repo->>Cloud: portfolioChanged()
+    Cloud-->>Cloud: write users/{uid}/portfolio/summary
+    TVM->>TVM: _reload() and notifyListeners()
+    TVM-->>Sheet: Order (filled)
+    Sheet->>User: Haptic, check-mark celebration, SnackBar "Bought 0.4236 BTC"
+    Sheet->>Prog: record(ActivityType.trade)
+    Prog-->>Sheet: messages (XP, new badge, new level)

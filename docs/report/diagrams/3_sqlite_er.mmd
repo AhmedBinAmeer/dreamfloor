@@ -1,0 +1,90 @@
+%% Dreamfloor: SQLite schema (database version 5, raw SQL in DatabaseHelper)
+%% There are no foreign keys in SQL; the dashed lines show which column refers to which.
+erDiagram
+    wallet {
+        INTEGER id PK "CHECK (id = 1): one wallet"
+        REAL balance
+    }
+    orders {
+        INTEGER id PK "AUTOINCREMENT"
+        TEXT symbol
+        TEXT side "buy or sell"
+        TEXT type "market or limit"
+        REAL quantity
+        REAL price
+        INTEGER createdAt
+        TEXT status "pending, filled, cancelled"
+    }
+    positions {
+        TEXT symbol PK
+        REAL quantity
+        REAL averagePrice
+        REAL stopLoss "added in v4"
+        REAL takeProfit "added in v4"
+    }
+    journal {
+        INTEGER orderId PK "the order it describes"
+        TEXT mood
+        TEXT note
+    }
+    candles {
+        TEXT symbol PK
+        TEXT interval PK
+        INTEGER openTime PK
+        REAL open
+        REAL high
+        REAL low
+        REAL close
+        REAL volume
+    }
+    tickers {
+        TEXT symbol PK
+        REAL price
+        REAL changePercent
+        REAL high
+        REAL low
+        REAL volume
+    }
+    strategies {
+        INTEGER id PK "AUTOINCREMENT"
+        TEXT name
+        TEXT type
+        TEXT params "JSON"
+        INTEGER createdAt
+    }
+    alerts {
+        INTEGER id PK "AUTOINCREMENT"
+        TEXT symbol
+        REAL targetPrice
+        INTEGER isAbove
+        INTEGER isActive
+        INTEGER createdAt
+    }
+    account {
+        INTEGER id PK "CHECK (id = 1)"
+        TEXT ownerUid "whose data this is (v2)"
+    }
+    favourites {
+        TEXT symbol PK "v3"
+    }
+    coins {
+        TEXT symbol PK "all USDT pairs (v4)"
+    }
+    progress {
+        INTEGER id PK "CHECK (id = 1), v5"
+        INTEGER xp
+        TEXT badges
+        INTEGER streak
+        TEXT lastChallengeDay
+    }
+    quiz_scores {
+        TEXT lesson PK "v5"
+        INTEGER score
+    }
+
+    orders ||--o| journal : "orderId"
+    coins ||--o| positions : "symbol"
+    coins ||--o| favourites : "symbol"
+    coins ||--o{ candles : "symbol"
+    coins ||--o| tickers : "symbol"
+    coins ||--o{ alerts : "symbol"

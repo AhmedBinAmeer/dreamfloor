@@ -1,0 +1,29 @@
+$ dart run docs/report/scripts/sample_backtest.dart
+
+Data: BTCUSDT 1h, 500 candles, 2026-12-03 02:00 to 2026-12-23 21:00 UTC
+Strategy: SMA crossover, fast 10, slow 30
+Start balance: 10,000 USDT, fee 0.1% per trade
+Signals are traded at the NEXT candle's open (no look-ahead).
+
+Metrics
+  Total return       11.03 %
+  Buy and hold       -20.96 %
+  Versus buy & hold  31.98 points
+  Max drawdown       7.17 %
+  Trades             7
+  Win rate           71.43 %
+  Average win        273.89 USDT
+  Average loss       -133.42 USDT
+  Profit factor      5.13
+  Sharpe ratio       4.07 (yearly, risk-free rate 0)
+  End balance        11102.60 USDT
+
+First 10 trades
+  #   Entry (UTC)        Entry price   Exit (UTC)         Exit price    Profit USDT   Profit %
+  1   2026-12-06 09:00     43966.80   2026-12-08 05:00     47311.64        739.26       7.39
+  2   2026-12-08 13:00     47632.38   2026-12-08 18:00     46924.11       -180.83      -1.68
+  3   2026-12-09 03:00     47035.10   2026-12-10 09:00     47625.00        111.06       1.05
+  4   2026-12-12 02:00     47473.78   2026-12-13 18:00     48004.70         97.77       0.92
+  5   2026-12-17 04:00     45107.17   2026-12-18 06:00     44836.44        -86.01      -0.80
+  6   2026-12-18 22:00     46027.35   2026-12-20 05:00     46398.99         64.73       0.61
+  7   2026-12-22 10:00     45377.22   2026-12-23 21:00     46976.95        356.61       3.32

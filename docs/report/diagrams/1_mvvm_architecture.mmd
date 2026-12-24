@@ -1,0 +1,33 @@
+%% Dreamfloor: MVVM architecture (View -> ViewModel -> Repository -> Service)
+flowchart TD
+    subgraph UI["UI layer"]
+        V["Views<br/>26 screens, 47 widget files"]
+        VM["ViewModels<br/>21 ChangeNotifiers"]
+    end
+    subgraph Domain["Rules (pure Dart)"]
+        E["Engines<br/>trading, backtest, optimiser,<br/>progress, leaderboard"]
+        ST["Strategies<br/>abstract Strategy + 6 subclasses,<br/>StrategyFactory"]
+        AD["BinanceCandleAdapter"]
+    end
+    subgraph Data["Data layer"]
+        R["Repositories (14)"]
+        S["Services (17)"]
+    end
+    DB[("SQLite (sqflite)<br/>shared_preferences")]
+    FB[("Firebase Auth,<br/>Cloud Firestore,<br/>Crashlytics")]
+    API[("Binance REST<br/>and WebSocket")]
+    PH["Phone features<br/>camera, mic, accelerometer,<br/>notifications, battery, widget"]
+    BG["WorkManager isolate<br/>background alert checks"]
+
+    V -- "user actions" --> VM
+    VM -- "state via provider<br/>(notifyListeners)" --> V
+    VM --> R
+    VM --> E
+    E --> ST
+    R --> S
+    R --> AD
+    S --> DB
+    S --> FB
+    S --> API
+    S --> PH
+    BG --> R

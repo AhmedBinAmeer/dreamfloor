@@ -1,0 +1,237 @@
+$ flutter test --reporter expanded
+
+00:00 +0: loading c:/projects/dreamfloor/test/account_repository_test.dart
+00:00 +0: c:/projects/dreamfloor/test/account_repository_test.dart: (setUpAll)
+00:01 +0: c:/projects/dreamfloor/test/backtest_engine_test.dart: a signal trades at the next open, with both fees
+00:01 +1: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +2: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +3: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +4: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +5: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +6: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +7: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +8: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +9: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +10: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +11: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:01 +12: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:02 +13: c:/projects/dreamfloor/test/account_repository_test.dart: a new account uploads what is on the phone
+00:02 +14: c:/projects/dreamfloor/test/binance_candle_adapter_test.dart: converts one Binance array into a Candle
+00:02 +15: c:/projects/dreamfloor/test/backtest_repository_test.dart: long ranges are downloaded in pages of 1000
+00:02 +16: c:/projects/dreamfloor/test/backtest_repository_test.dart: long ranges are downloaded in pages of 1000
+00:02 +17: c:/projects/dreamfloor/test/backtest_repository_test.dart: long ranges are downloaded in pages of 1000
+00:02 +18: c:/projects/dreamfloor/test/backtest_repository_test.dart: long ranges are downloaded in pages of 1000
+00:02 +19: c:/projects/dreamfloor/test/backtest_repository_test.dart: long ranges are downloaded in pages of 1000
+00:03 +20: c:/projects/dreamfloor/test/backtest_repository_test.dart: long ranges are downloaded in pages of 1000
+00:03 +21: c:/projects/dreamfloor/test/backtest_repository_test.dart: long ranges are downloaded in pages of 1000
+00:04 +22: c:/projects/dreamfloor/test/account_repository_test.dart: alerts follow the account; favourites are cleared
+00:05 +23: c:/projects/dreamfloor/test/backtest_repository_test.dart: offline, the cache is used only if it covers the range
+00:05 +24: c:/projects/dreamfloor/test/backtest_repository_test.dart: offline, the cache is used only if it covers the range
+00:06 +25: c:/projects/dreamfloor/test/backtest_repository_test.dart: offline, the cache is used only if it covers the range
+00:06 +26: c:/projects/dreamfloor/test/backtest_repository_test.dart: offline, the cache is used only if it covers the range
+00:06 +27: c:/projects/dreamfloor/test/backtest_repository_test.dart: offline, the cache is used only if it covers the range
+00:06 +28: c:/projects/dreamfloor/test/account_repository_test.dart: (tearDownAll)
+00:07 +28: c:/projects/dreamfloor/test/database_helper_test.dart: (setUpAll)
+00:07 +28: c:/projects/dreamfloor/test/database_helper_test.dart: candles: insert, fetch, update, delete
+00:08 +29: c:/projects/dreamfloor/test/database_helper_test.dart: tickers: insert, fetch, update, delete
+00:09 +30: c:/projects/dreamfloor/test/database_helper_test.dart: wallet starts at 100,000 and reopening keeps the balance
+00:09 +31: c:/projects/dreamfloor/test/database_helper_test.dart: orders: insert, fetch, update, delete
+00:09 +32: c:/projects/dreamfloor/test/database_helper_test.dart: positions: insert, fetch, update, delete
+00:10 +33: c:/projects/dreamfloor/test/database_helper_test.dart: strategies: insert, fetch, update, delete
+00:10 +34: c:/projects/dreamfloor/test/database_helper_test.dart: alerts: insert, fetch, update, delete
+00:10 +35: c:/projects/dreamfloor/test/database_helper_test.dart: a trade is saved in full and survives reopening
+00:11 +36: c:/projects/dreamfloor/test/database_helper_test.dart: a pending order fills once when the price reaches it
+00:11 +37: c:/projects/dreamfloor/test/database_helper_test.dart: targets, coins and journal entries are saved
+00:12 +38: c:/projects/dreamfloor/test/database_helper_test.dart: progress and quiz scores are saved, and cleared with the user
+00:12 +39: c:/projects/dreamfloor/test/design_system_test.dart: the loader wave moves from left to right
+00:12 +40: c:/projects/dreamfloor/test/database_helper_test.dart: (tearDownAll)
+00:12 +40: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:17 +41: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:17 +42: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:17 +43: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:17 +44: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:17 +45: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:17 +46: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:20 +47: c:/projects/dreamfloor/test/design_system_test.dart: the loader has three sizes and says "Loading"
+00:20 +48: c:/projects/dreamfloor/test/lock_test.dart: the app locks only after 30 seconds away
+00:20 +49: c:/projects/dreamfloor/test/lock_test.dart: five wrong PINs sign the user out
+00:20 +50: c:/projects/dreamfloor/test/design_system_test.dart: reduce motion stops the loader and the background
+00:21 +51: c:/projects/dreamfloor/test/design_system_test.dart: glass widgets work in both themes with very large text
+00:25 +52: c:/projects/dreamfloor/test/market_repository_test.dart: fetched data can still be read when the internet fails
+00:25 +53: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:26 +54: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:26 +55: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +56: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +57: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +58: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +59: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +60: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +61: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +62: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +63: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +64: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:27 +65: c:/projects/dreamfloor/test/design_system_test.dart: pulling down shows the loader while refreshing
+00:28 +66: c:/projects/dreamfloor/test/mobile_extras_test.dart: a low battery redraws prices at most every five seconds
+00:30 +67: c:/projects/dreamfloor/test/mobile_extras_test.dart: a loss too small to show is not painted as a loss
+00:31 +68: c:/projects/dreamfloor/test/portfolio_summary_test.dart: adds cash and positions at the current price
+00:31 +69: c:/projects/dreamfloor/test/portfolio_summary_test.dart: a coin with no price is valued at its cost
+00:31 +70: c:/projects/dreamfloor/test/portfolio_summary_test.dart: today's change is what the coins held gained in 24 hours
+00:37 +71: c:/projects/dreamfloor/test/premium_ui_test.dart: portfolio history adds cash and each coin at every close
+00:37 +72: c:/projects/dreamfloor/test/price_socket_test.dart: the address asks for every symbol on one connection
+00:37 +73: c:/projects/dreamfloor/test/price_socket_test.dart: the address asks for every symbol on one connection
+00:37 +74: c:/projects/dreamfloor/test/premium_ui_test.dart: a new level counts as a level-up; loading saved XP does not
+00:37 +75: c:/projects/dreamfloor/test/price_socket_test.dart: backoff doubles and stops at 30 seconds
+00:37 +76: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:38 +77: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:38 +78: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:40 +79: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:40 +80: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:40 +81: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:40 +82: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:40 +83: c:/projects/dreamfloor/test/premium_ui_test.dart: a staggered row starts hidden and ends in place
+00:45 +84: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:45 +85: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +86: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +87: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +88: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +89: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +90: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +91: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +92: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +93: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +94: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +95: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +96: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +97: c:/projects/dreamfloor/test/price_chart_test.dart: dragging shows the price under the finger
+00:46 +98: c:/projects/dreamfloor/test/premium_ui_test.dart: the celebration plays once and removes itself
+00:46 +99: c:/projects/dreamfloor/test/premium_ui_test.dart: the celebration plays once and removes itself
+00:46 +100: c:/projects/dreamfloor/test/premium_ui_test.dart: the celebration plays once and removes itself
+00:47 +101: c:/projects/dreamfloor/test/premium_ui_test.dart: the celebration plays once and removes itself
+00:47 +102: c:/projects/dreamfloor/test/premium_ui_test.dart: the celebration plays once and removes itself
+00:49 +103: c:/projects/dreamfloor/test/price_chart_test.dart: pinching out shows fewer candles, pinching in more
+00:49 +104: c:/projects/dreamfloor/test/progress_test.dart: play moves at the chosen speed and stops at the end
+00:49 +105: c:/projects/dreamfloor/test/progress_test.dart: play moves at the chosen speed and stops at the end
+00:50 +106: c:/projects/dreamfloor/test/progress_test.dart: play moves at the chosen speed and stops at the end
+00:50 +107: c:/projects/dreamfloor/test/premium_ui_test.dart: badges say whether they are earned
+00:51 +108: c:/projects/dreamfloor/test/premium_ui_test.dart: empty states float, and keep still with reduce motion
+00:52 +109: c:/projects/dreamfloor/test/strategies_test.dart: SMA crossover buys on the upward cross and sells on the downward
+00:52 +110: c:/projects/dreamfloor/test/strategies_test.dart: SMA crossover says nothing until it has enough candles
+00:52 +111: c:/projects/dreamfloor/test/strategies_test.dart: RSI is 100 when prices only rise and 0 when they only fall
+00:52 +112: c:/projects/dreamfloor/test/strategies_test.dart: RSI matches a hand calculation
+00:52 +113: c:/projects/dreamfloor/test/strategies_test.dart: RSI buys when oversold and sells when overbought
+00:52 +114: c:/projects/dreamfloor/test/strategies_test.dart: buy and hold always says buy
+00:52 +115: c:/projects/dreamfloor/test/strategies_test.dart: the factory builds each subclass with its settings
+00:52 +116: c:/projects/dreamfloor/test/strategies_test.dart: the factory rejects unknown types and contradictory settings
+00:52 +117: c:/projects/dreamfloor/test/strategies_test.dart: SMA and EMA match hand calculations
+00:52 +118: c:/projects/dreamfloor/test/strategies_test.dart: EMA crossover buys on the upward cross and sells on the downward
+00:52 +119: c:/projects/dreamfloor/test/strategies_test.dart: MACD waits for its signal line, then follows the crosses
+00:52 +120: c:/projects/dreamfloor/test/strategies_test.dart: Bollinger bands buy below the lower band and sell above the upper
+00:52 +121: c:/projects/dreamfloor/test/strategies_test.dart: a signal never changes when later candles arrive
+00:52 +122: c:/projects/dreamfloor/test/strategies_test.dart: the factory builds the new strategies
+00:54 +123: c:/projects/dreamfloor/test/theme_test.dart: the light theme is easy to read
+00:55 +124: c:/projects/dreamfloor/test/theme_test.dart: the dark theme is easy to read
+00:55 +125: c:/projects/dreamfloor/test/theme_test.dart: text on light glass cards is easy to read
+00:55 +126: c:/projects/dreamfloor/test/theme_test.dart: text on dark glass cards is easy to read
+00:55 +127: c:/projects/dreamfloor/test/trading_engine_test.dart: a market buy takes the cost plus 0.1% fee
+00:55 +128: c:/projects/dreamfloor/test/trading_engine_test.dart: a market sell pays out minus the fee and keeps the average
+00:55 +129: c:/projects/dreamfloor/test/trading_engine_test.dart: selling everything leaves a quantity of zero
+00:55 +130: c:/projects/dreamfloor/test/trading_engine_test.dart: buying again gives the weighted average price
+00:55 +131: c:/projects/dreamfloor/test/trading_engine_test.dart: the whole balance can be spent, fee included
+00:55 +132: c:/projects/dreamfloor/test/trading_engine_test.dart: not enough balance is rejected, counting the fee
+00:55 +133: c:/projects/dreamfloor/test/trading_engine_test.dart: selling more than owned is rejected
+00:55 +134: c:/projects/dreamfloor/test/trading_engine_test.dart: bad amounts and a missing limit price are rejected
+00:55 +135: c:/projects/dreamfloor/test/trading_engine_test.dart: a limit order away from the price waits
+00:55 +136: c:/projects/dreamfloor/test/trading_engine_test.dart: a limit order already reachable fills at the current price
+00:55 +137: c:/projects/dreamfloor/test/trading_engine_test.dart: a pending order fills once the price reaches it
+00:55 +138: c:/projects/dreamfloor/test/trading_engine_test.dart: pending orders hold back money and coins
+00:55 +139: c:/projects/dreamfloor/test/trading_engine_test.dart: unrealised profit and loss
+00:55 +140: c:/projects/dreamfloor/test/trading_engine_test.dart: stop-loss and take-profit a target is hit at or beyond its price
+00:55 +141: c:/projects/dreamfloor/test/trading_engine_test.dart: stop-loss and take-profit closing sells everything and charges the fee
+00:55 +142: c:/projects/dreamfloor/test/trading_engine_test.dart: stop-loss and take-profit targets on the wrong side of the price are refused
+00:55 +143: c:/projects/dreamfloor/test/trading_engine_test.dart: stop-loss and take-profit buying more keeps the targets
+00:58 +144: c:/projects/dreamfloor/test/widget_test.dart: the guard asks for a login and then opens home
+01:12 +145: c:/projects/dreamfloor/test/widget_test.dart: a saved session restarts the waiting uploads
+01:13 +146: c:/projects/dreamfloor/test/widget_test.dart: register checks that the passwords match
+01:17 +147: c:/projects/dreamfloor/test/widget_test.dart: register can go back to login
+01:18 +148: c:/projects/dreamfloor/test/widget_test.dart: a signed-in user skips login and register
+01:20 +149: c:/projects/dreamfloor/test/widget_test.dart: Logout in the drawer asks, then shows login
+01:24 +150: c:/projects/dreamfloor/test/widget_test.dart: signing out goes back to the login screen
+01:28 +151: c:/projects/dreamfloor/test/widget_test.dart: splash shows the logo and then opens home
+01:30 +152: c:/projects/dreamfloor/test/widget_test.dart: bottom bar switches between the four tabs
+01:32 +153: c:/projects/dreamfloor/test/widget_test.dart: drawer opens each screen and back returns home
+01:39 +154: c:/projects/dreamfloor/test/widget_test.dart: watchlist shows five coins and opens the detail
+01:41 +155: c:/projects/dreamfloor/test/widget_test.dart: a failed request shows a retry button that works
+01:42 +156: c:/projects/dreamfloor/test/widget_test.dart: the offline banner follows the network
+01:43 +157: c:/projects/dreamfloor/test/widget_test.dart: offline shows the last saved prices
+01:44 +158: c:/projects/dreamfloor/test/widget_test.dart: a confirmed buy shows up as a position
+01:50 +159: c:/projects/dreamfloor/test/widget_test.dart: Buy and Sell are disabled while offline
+01:52 +160: c:/projects/dreamfloor/test/widget_test.dart: a limit order waits as pending and can be cancelled
+01:58 +161: c:/projects/dreamfloor/test/widget_test.dart: the dialog says a met limit fills at the current price
+02:02 +162: c:/projects/dreamfloor/test/widget_test.dart: live prices update the watchlist and position P&L
+02:03 +163: c:/projects/dreamfloor/test/widget_test.dart: a live price fills a pending order
+02:07 +164: c:/projects/dreamfloor/test/widget_test.dart: the socket closes in the background and reopens
+02:08 +165: c:/projects/dreamfloor/test/widget_test.dart: choosing a timeframe, the two buttons and the chart
+02:10 +166: c:/projects/dreamfloor/test/widget_test.dart: the chart is fetched again after the feed returns
+02:12 +167: c:/projects/dreamfloor/test/widget_test.dart: the socket is reopened at once when the network returns
+02:13 +168: c:/projects/dreamfloor/test/widget_test.dart: create, edit and delete a strategy
+02:17 +169: c:/projects/dreamfloor/test/widget_test.dart: a fast period above the slow one cannot be saved
+02:20 +170: c:/projects/dreamfloor/test/widget_test.dart: running a backtest shows the three result tabs
+02:23 +171: c:/projects/dreamfloor/test/widget_test.dart: the DatePicker changes the start date of a backtest
+02:27 +172: c:/projects/dreamfloor/test/widget_test.dart: compare strategies, see the price chart and export CSV
+02:31 +173: c:/projects/dreamfloor/test/widget_test.dart: the optimiser lists settings and saves a copy
+02:34 +174: c:/projects/dreamfloor/test/widget_test.dart: create an alert, swipe it away and undo
+02:38 +175: c:/projects/dreamfloor/test/widget_test.dart: a live price triggers the alert
+02:39 +176: c:/projects/dreamfloor/test/widget_test.dart: shaking The Dream refreshes the prices
+02:40 +177: c:/projects/dreamfloor/test/widget_test.dart: a long press adds and removes a favourite
+02:42 +178: c:/projects/dreamfloor/test/widget_test.dart: the introduction shows once, with three pages
+02:43 +179: c:/projects/dreamfloor/test/widget_test.dart: a Totem lesson opens
+02:46 +180: c:/projects/dreamfloor/test/widget_test.dart: the theme and notification settings are saved
+02:50 +181: c:/projects/dreamfloor/test/widget_test.dart: Reset wallet asks first, then clears everything
+02:54 +182: c:/projects/dreamfloor/test/widget_test.dart: Reality Check shows value, allocation and history
+02:55 +183: c:/projects/dreamfloor/test/widget_test.dart: the first-trade walkthrough steps through to the end
+02:59 +184: c:/projects/dreamfloor/test/widget_test.dart: a saved session opens locked until the PIN is right
+03:01 +185: c:/projects/dreamfloor/test/widget_test.dart: a fingerprint unlocks without the PIN
+03:02 +186: c:/projects/dreamfloor/test/widget_test.dart: the password fallback signs out and removes the PIN
+03:04 +187: c:/projects/dreamfloor/test/widget_test.dart: forgot password sends a reset email
+03:05 +188: c:/projects/dreamfloor/test/widget_test.dart: Continue with Google signs in
+03:06 +189: c:/projects/dreamfloor/test/widget_test.dart: Profile saves a username and turns the lock on
+03:09 +190: c:/projects/dreamfloor/test/widget_test.dart: deleting the account asks for the password
+03:11 +191: c:/projects/dreamfloor/test/widget_test.dart: lock and verify screens fit: portrait
+03:13 +192: c:/projects/dreamfloor/test/widget_test.dart: backtest screens fit: portrait
+03:16 +193: c:/projects/dreamfloor/test/widget_test.dart: every screen fits: portrait, light theme
+03:30 +194: c:/projects/dreamfloor/test/widget_test.dart: lock and verify screens fit: landscape
+03:32 +195: c:/projects/dreamfloor/test/widget_test.dart: backtest screens fit: landscape
+03:36 +196: c:/projects/dreamfloor/test/widget_test.dart: every screen fits: landscape, light theme
+03:51 +197: c:/projects/dreamfloor/test/widget_test.dart: lock and verify screens fit: large font
+03:54 +198: c:/projects/dreamfloor/test/widget_test.dart: backtest screens fit: large font
+03:58 +199: c:/projects/dreamfloor/test/widget_test.dart: every screen fits: large font, light theme
+04:13 +200: c:/projects/dreamfloor/test/widget_test.dart: lock and verify screens fit: largest font
+04:14 +201: c:/projects/dreamfloor/test/widget_test.dart: backtest screens fit: largest font
+04:18 +202: c:/projects/dreamfloor/test/widget_test.dart: every screen fits: largest font, light theme
+04:31 +203: c:/projects/dreamfloor/test/widget_test.dart: lock and verify screens fit: small phone
+04:33 +204: c:/projects/dreamfloor/test/widget_test.dart: backtest screens fit: small phone
+04:36 +205: c:/projects/dreamfloor/test/widget_test.dart: every screen fits: small phone, light theme
+04:47 +206: c:/projects/dreamfloor/test/widget_test.dart: a phone turned sideways shows the chart full screen
+04:50 +207: c:/projects/dreamfloor/test/widget_test.dart: each coin card draws a sparkline and is a Hero
+04:51 +208: c:/projects/dreamfloor/test/widget_test.dart: a filled order and a fired alert vibrate the phone
+04:53 +209: c:/projects/dreamfloor/test/widget_test.dart: a stop-loss set on a position sells it at that price
+04:55 +210: c:/projects/dreamfloor/test/widget_test.dart: a searched coin can be starred and then streams
+04:57 +211: c:/projects/dreamfloor/test/widget_test.dart: a trade gets a mood and a note in the journal
+05:00 +212: c:/projects/dreamfloor/test/widget_test.dart: rupees use the downloaded rate, or one typed by hand
+05:05 +213: c:/projects/dreamfloor/test/widget_test.dart: a quiz is scored, saved and shown in Totem
+05:09 +214: c:/projects/dreamfloor/test/widget_test.dart: replay and progress screens work and fit at large text
+05:11 +215: c:/projects/dreamfloor/test/widget_test.dart: a typed voice order only fills in the form
+05:13 +216: c:/projects/dreamfloor/test/widget_test.dart: the home widget follows the portfolio and the login
+05:15 +217: c:/projects/dreamfloor/test/widget_test.dart: a low battery slows redraws and stops animations
+05:17 +218: c:/projects/dreamfloor/test/widget_test.dart: a scanned strategy is saved only after a yes
+05:19 +219: c:/projects/dreamfloor/test/widget_test.dart: the leaderboard shows the user only after joining
+05:21 +220: c:/projects/dreamfloor/test/widget_test.dart: joining needs a username
+05:23 +221: c:/projects/dreamfloor/test/widget_test.dart: choosing Urdu translates and mirrors the app
+05:26 +222: c:/projects/dreamfloor/test/widget_test.dart: every tab and drawer screen lays out in Urdu
+05:35 +223: c:/projects/dreamfloor/test/widget_test.dart: a tap skips the splash
+05:36 +224: c:/projects/dreamfloor/test/widget_test.dart: the menu shows the level, groups and badge counts
+05:37 +225: c:/projects/dreamfloor/test/widget_test.dart: Optimiser in the menu opens Deeper Level
+05:39 +226: c:/projects/dreamfloor/test/widget_test.dart: the pill in the bottom bar follows the selected tab
+05:41 +227: All tests passed!
+
+[exit code 0]

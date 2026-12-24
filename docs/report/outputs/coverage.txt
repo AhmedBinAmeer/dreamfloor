@@ -1,0 +1,19 @@
+$ flutter test --coverage
+05:37 +225: c:/projects/dreamfloor/test/widget_test.dart: Optimiser in the menu opens Deeper Level
+05:38 +226: c:/projects/dreamfloor/test/widget_test.dart: the pill in the bottom bar follows the selected tab
+05:43 +227: All tests passed!
+
+$ dart run docs/report/scripts/coverage_summary.dart
+
+Files measured: 167
+Overall line coverage: 87.1% (6637 of 7621 lines)
+
+Folder         Coverage   Lines hit / found
+engine            99.4%   308 / 310
+strategies        97.0%   164 / 169
+services          59.1%   397 / 672
+repositories      62.5%   195 / 312
+viewmodels        92.9%   884 / 952
+models            93.8%   271 / 289
+adapters         100.0%   10 / 10
+views             90.5%   4073 / 4501

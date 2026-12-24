@@ -1,0 +1,14 @@
+%% Dreamfloor: Cloud Firestore structure (see firestore.rules)
+flowchart LR
+    ROOT[("Firestore")]
+    ROOT --> USERS["users (collection)"]
+    ROOT --> LB["leaderboard (collection)<br/>read: any signed-in user<br/>write: own line only"]
+
+    USERS --> U["users/{uid}<br/>profile: username, avatar (base64 under 100 KB)<br/>read/write: only this user"]
+    U --> P["portfolio/summary<br/>balance, positions"]
+    U --> S["strategies/{createdAt}<br/>name, type, params"]
+    U --> A["alerts/{createdAt}<br/>symbol, targetPrice, isAbove, isActive"]
+    U --> PR["progress/summary<br/>xp, badges, streak, quizScores"]
+    U --> SO["social/summary<br/>optedIn, week, startValue"]
+
+    LB --> L["leaderboard/{uid}<br/>username (letters, digits, _; no @)<br/>week (Monday, e.g. 2026-12-21)<br/>returnPercent<br/>updatedAt"]

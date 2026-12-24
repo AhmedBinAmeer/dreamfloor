@@ -1,0 +1,35 @@
+%% Dreamfloor: live price stream and the app lifecycle
+sequenceDiagram
+    autonumber
+    participant OS as Android (activity lifecycle)
+    participant LW as LifecycleWatcher (WidgetsBindingObserver)
+    participant LVM as LivePriceViewModel
+    participant Sock as PriceSocket
+    participant WS as Binance WebSocket
+    participant Repo as MarketRepository (SQLite)
+    participant UI as Coin cards, positions, alerts
+
+    Note over LVM,Sock: App start: track(BTC, ETH, ... + held, starred, alerted coins)
+    LVM->>Sock: watch(symbols) and connect()
+    Sock->>WS: open wss://stream.binance.com:9443/stream?streams=...@ticker
+    loop about once a second per coin
+        WS-->>Sock: ticker JSON
+        Sock->>Sock: Ticker.fromStreamJson, restart 15 s silence timer
+        Sock-->>LVM: Stream<Ticker>
+        LVM-->>UI: notifyListeners (price flash, P&L, sparkline end)
+        LVM->>LVM: onPrices: check alerts, stop-loss, take-profit, limit orders
+    end
+    alt silence 15 s, error or server closed
+        Sock->>Sock: _drop(), retry after 1 s, 2 s, 4 s ... (backoff)
+        Sock->>WS: reopen
+    end
+    OS->>LW: onPause / onStop (app hidden)
+    LW->>LVM: pause()
+    LVM->>Sock: disconnect()
+    Sock->>WS: close
+    LVM->>Repo: saveTicker(latest) for each coin
+    Note over UI: Offline banner / cached prices meanwhile
+    OS->>LW: onResume (app visible)
+    LW->>LVM: resume()
+    LVM->>Sock: connect()
+    Sock->>WS: open again

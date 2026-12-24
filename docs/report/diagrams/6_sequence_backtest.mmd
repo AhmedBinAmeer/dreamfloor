@@ -1,0 +1,41 @@
+%% Dreamfloor: running a backtest in Deeper Level
+sequenceDiagram
+    autonumber
+    actor User
+    participant Screen as DeeperLevelScreen (View)
+    participant VM as DeeperLevelViewModel
+    participant F as StrategyFactory
+    participant Repo as BacktestRepository
+    participant API as ApiClient (Binance REST)
+    participant DB as DatabaseHelper (candle cache)
+    participant Iso as Background isolate
+    participant Eng as BacktestEngine
+
+    User->>Screen: Pick strategy, coin, timeframe, DateRangePicker, balance
+    User->>Screen: Tap Run backtest
+    Screen->>VM: run(config, balance, ...)
+    VM->>F: create(type, params)
+    F-->>VM: Strategy (e.g. SmaCrossoverStrategy 10/30)
+    VM->>Repo: history(symbol, interval, from - warm-up, to)
+    Repo->>DB: cached candles?
+    alt online
+        Repo->>API: GET /api/v3/klines (pages of 1000)
+        API-->>Repo: JSON arrays
+        Repo->>Repo: BinanceCandleAdapter.adapt(row)
+        Repo->>DB: save candles
+    else offline
+        DB-->>Repo: cached candles only
+    end
+    Repo-->>VM: List<Candle>
+    VM->>Screen: status "Running the backtest..." (CandleLoader)
+    VM->>Iso: compute(runBacktest, request)
+    Iso->>Eng: run(request)
+    loop every candle i
+        Eng->>Eng: signal from candle i-1, trade at candle i's open
+        Eng->>Eng: equity, drawdown
+    end
+    Eng-->>Iso: BacktestResult (equity, trades, metrics, buy and hold)
+    Iso-->>VM: result
+    VM-->>Screen: result
+    Screen->>Screen: pushNamed('/results', arguments: result)
+    Note over Screen: TabBar: Chart, Price, Trades (DataTable), Stats

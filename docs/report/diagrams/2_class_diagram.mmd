@@ -1,0 +1,145 @@
+%% Dreamfloor: main models and the Strategy hierarchy
+classDiagram
+    direction LR
+    class Candle {
+        +DateTime openTime
+        +double open
+        +double high
+        +double low
+        +double close
+        +double volume
+    }
+    class Ticker {
+        +String symbol
+        +double price
+        +double changePercent
+        +double high
+        +double low
+        +double volume
+        +bool isUp
+        +fromJson(json)$ Ticker
+    }
+    class Wallet {
+        -double _balance
+        +double balance
+        +fromJson(json)$ Wallet
+    }
+    class Order {
+        -int? _id
+        -String _symbol
+        -OrderSide _side
+        -OrderType _type
+        -double _quantity
+        -double _price
+        -DateTime _createdAt
+        -OrderStatus _status
+        +total double
+    }
+    class Position {
+        -String _symbol
+        -double _quantity
+        -double _averagePrice
+        -double? _stopLoss
+        -double? _takeProfit
+        +cost double
+        +withTargets(stopLoss, takeProfit) Position
+    }
+    class Alert {
+        +int? id
+        +String symbol
+        +double targetPrice
+        +bool isAbove
+        +bool isActive
+        +isReachedBy(price) bool
+        +triggered() Alert
+    }
+    class StrategyConfig {
+        +int? id
+        +String name
+        +String type
+        +Map~String,num~ params
+        +DateTime createdAt
+    }
+    class OrderSide {
+        <<enumeration>>
+        buy
+        sell
+    }
+    class OrderType {
+        <<enumeration>>
+        market
+        limit
+    }
+    class OrderStatus {
+        <<enumeration>>
+        pending
+        filled
+        cancelled
+    }
+    class Signal {
+        <<enumeration>>
+        buy
+        sell
+        hold
+    }
+    class Strategy {
+        <<abstract>>
+        +int warmup*
+        +signals(List~Candle~ candles)* List~Signal~
+        +priceLines(candles) Map
+        +panelLines(candles) Map
+    }
+    class SmaCrossoverStrategy {
+        +int fast
+        +int slow
+    }
+    class EmaCrossoverStrategy
+    class RsiStrategy
+    class MacdStrategy
+    class BollingerBandsStrategy
+    class BuyAndHoldStrategy
+    class StrategyFactory {
+        +types$ Map
+        +create(type, params)$ Strategy
+    }
+    class BinanceCandleAdapter {
+        +adapt(List row) Candle
+    }
+    class BacktestEngine {
+        +run(BacktestRequest) BacktestResult
+        +simulate(request, strategy) BacktestRun
+    }
+    class BacktestRun {
+        +List~double~ equity
+        +List~BacktestTrade~ trades
+        +double totalReturn
+        +double maxDrawdown
+        +double sharpe
+        +winRate double
+        +profitFactor double?
+    }
+    class BacktestTrade {
+        +DateTime entryTime
+        +double entryPrice
+        +DateTime exitTime
+        +double exitPrice
+        +double profit
+    }
+
+    Strategy <|-- SmaCrossoverStrategy
+    Strategy <|-- EmaCrossoverStrategy
+    Strategy <|-- RsiStrategy
+    Strategy <|-- MacdStrategy
+    Strategy <|-- BollingerBandsStrategy
+    Strategy <|-- BuyAndHoldStrategy
+    StrategyFactory ..> Strategy : creates
+    StrategyFactory ..> StrategyConfig : reads type and params
+    Strategy ..> Signal
+    Strategy ..> Candle
+    BinanceCandleAdapter ..> Candle : creates
+    BacktestEngine ..> Strategy : uses
+    BacktestEngine ..> BacktestRun : produces
+    BacktestRun "1" *-- "*" BacktestTrade
+    Order --> OrderSide
+    Order --> OrderType
+    Order --> OrderStatus

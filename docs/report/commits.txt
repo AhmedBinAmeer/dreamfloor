@@ -1,0 +1,27 @@
+1c2569d Final clean-up: Android only, design images moved to docs, new screenshots, download link and demo leaderboard tool
+e57af50 Milestone 20: screen-by-screen restyle and micro-interactions
+f327021 Milestone 19: glass menu, floating bottom bar, page transitions and glass on every screen
+9b6a407 Milestone 18: design tokens, dream background, glass widgets, candle loader and new splash
+30c91b7 Milestone 17: widget and integration tests, GitHub Actions, Crashlytics, Urdu
+a72646d Milestone 16: weekly leaderboard and sharing strategies by QR code
+6737873 Milestone 15: home widget, background alerts, battery-aware mode and voice orders
+9af64e1 Milestone 14: replay mode, quizzes, XP, badges and daily challenge
+3db376d Milestone 13: backtesting depth
+5d84235 Milestone 12: trading depth
+4e538e7 Milestone 11: UI polish
+2756ba5 Milestone 10: email verification, password reset, Google sign-in, app lock and profile
+d850bb8 Remove unused platform entries from metadata
+f07784f Milestone 9 polish: first-trade walkthrough, layout and contrast fixes, no backup
+1217aa0 Milestone 9: Totem, Reality Check, Settings, themes, app icon and README
+1bb6487 Milestone 8: The Kick price alerts, shake to refresh, share, favourites
+1f032c1 Milestone 7 follow-up: Register screen, drawer Logout, resume uploads
+c1740a1 Milestone 7: Firebase login, route guard and Firestore sync
+7e9cc34 Milestone 6: The Architect and Deeper Level
+090c29c Milestone 5: Live prices, lifecycle and chart
+d88a7ed Milestone 4: The Dream paper trading
+0ec6d78 Milestone 3: SQLite, offline cache, wallet
+9dee757 Milestone 2: models, ApiClient, Binance adapter, watchlist and price detail
+e1aba16 Add market data models and API client for Binance integration
+a8e2f7f Milestone 1 polish: logo icon, two-colour drawer wordmark, clearer bottom bar labels
+c9f9e4a Milestone 1: theme, splash, named routes, bottom navigation and drawer
+1f12d0e Initial Flutter project
